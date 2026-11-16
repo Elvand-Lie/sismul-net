@@ -43,6 +43,8 @@ for actual results. The database-backed localhost dashboard is on port 8081.
 
 For the university demo, use scripts/windows/Start-Demo.ps1; docs/DEMO.md records
 startup, endpoint-only recovery and current verification limits. Endpoint discovery
-is read-only. Changed-address repair, WSL shutdown/restart rehearsals, the isolated
-client test in docs/CLIENT_TEST_REVIEW.md and Stage 2 in docs/STAGE2_REVIEW.md still
-require separate approval. Never activate overlapping Windows tunnels.
+is read-only. Changed-address repair, WSL shutdown/restart rehearsals and Stage 2 in
+docs/STAGE2_REVIEW.md still require separate approval. The isolated-client test was
+approved and passed: a new web-issued Linux client completed a handshake, pinged the gateway,
+appeared active, and lost access after web revocation. Its namespace/interface/secrets
+were removed; see docs/CLIENT_TEST_VERIFICATION.md. Never activate overlapping Windows tunnels.

@@ -1,4 +1,8 @@
-# Separate-client handshake test — pending approval
+# Separate-client handshake test — approved and verified
+
+The owner approved this exact scope. The test passed and all temporary resources
+were removed; see [actual results](CLIENT_TEST_VERIFICATION.md). The sequence below
+records the reviewed procedure, not a request to rerun it automatically.
 
 The original Windows tunnel must remain active: it carries both SSH identities.
 There is no second machine/VM currently available, and WSL's NAT address is not
@@ -14,9 +18,9 @@ This uses the [official WireGuard namespace mechanism](https://www.wireguard.com
 Do not move eth0, wg0 or any Docker interface. No veth, new host address, host route,
 forwarding/NAT, SSH or firewall rule is needed for gateway ping.
 
-**Approval scope:** create/delete the named namespace and new interface; configure
-only that client's keys/address and its namespace-local split route. These are new Linux
-networking operations and have not been performed. Recheck names are unused first.
+**Approved scope:** create/delete the named namespace and new interface; configure
+only that client's keys/address and its namespace-local split route. These Linux
+networking operations were performed only for this test and cleaned up. Recheck names are unused first.
 Use one web-created device and the exact allocated address; never `.1` or `.2`.
 
 After approval, save its one-time config outside the repository in an owner-only

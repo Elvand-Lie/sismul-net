@@ -135,10 +135,13 @@ not deleting known_hosts. Stop if `.2`, server identity or permissions differ.
   metadata apply/retry was tested only in the isolated PostgreSQL test schema.
 - Persistent server config, original client/status files, Linux firewall/NAT/Docker,
   Windows firewall/routes and the earlier verification reports matched the baseline.
+- A newly web-issued Linux client subsequently passed a fresh handshake, 3/3 isolated
+  gateway pings, dashboard activity and loss of access after revocation. Its temporary
+  interface, namespace and secrets were removed; see [the client report](CLIENT_TEST_VERIFICATION.md).
 - WSL systemd and all four enabled Linux units were inspected. **WSL shutdown/reboot,
-  changed-address repair, stopped-database cold start and a new client's handshake remain
-  unverified.** No disruptive restart was attempted. A WSL restart rehearsal needs a
+  changed-address repair and stopped-database cold start remain unverified.**
+  No disruptive restart was attempted. A WSL restart rehearsal needs a
   separate maintenance approval because it also interrupts Docker and the management VPN.
 
-New-client isolation proposal: [client test review](CLIENT_TEST_REVIEW.md).
+Completed client isolation test: [review](CLIENT_TEST_REVIEW.md) and [results](CLIENT_TEST_VERIFICATION.md).
 Unapplied Internet-egress proposal: [Stage 2 review](STAGE2_REVIEW.md).

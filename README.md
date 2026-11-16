@@ -36,6 +36,8 @@ For the presentation, use `scripts/windows/Start-Demo.ps1` (or `-CheckOnly`). Se
 [the demo and recovery runbook](docs/DEMO.md), [isolated-client test review](docs/CLIENT_TEST_REVIEW.md)
 and [unapplied Stage 2 plan](docs/STAGE2_REVIEW.md). No WSL shutdown or endpoint/network
 repair is performed by the launcher.
+The [isolated Linux client test](docs/CLIENT_TEST_VERIFICATION.md) now verifies a fresh
+handshake, gateway traffic, dashboard activity and lost access after web revocation.
 
 For a fresh installation, first create an owner-only external configuration directory
 and configure the reviewed status SSH identity. With PostgreSQL running and existing

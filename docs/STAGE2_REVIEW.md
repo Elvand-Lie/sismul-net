@@ -3,6 +3,8 @@
 Keep the original Windows split tunnel, its default route, both SSH listeners and
 Docker unchanged. Start with the isolated client in [the separate review](CLIENT_TEST_REVIEW.md),
 after its handshake is verified. A separate client test and Stage 2 need separate approvals.
+The [client prerequisite has now passed](CLIENT_TEST_VERIFICATION.md); Stage 2 itself
+remains unapproved and unapplied.
 
 ## Minimum proposed changes
 
