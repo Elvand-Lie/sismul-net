@@ -1,0 +1,9 @@
+secrets/
+*.conf
+*.key
+*.exe
+.env
+graphify-out/
+tmp/
+__pycache__/
+*.pyc
