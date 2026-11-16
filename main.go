@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
 	"html/template"
 	"log"
@@ -78,6 +79,23 @@ func previewDevice(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
+	configPath := flag.String("config", os.Getenv("SISMULNET_CONFIG"), "external application configuration file")
+	endpoint := flag.String("refresh-endpoint", "", "operator-reviewed IPv4 node endpoint; preview unless -apply-endpoint")
+	nodeID := flag.String("node", "local-1", "node to update during endpoint recovery")
+	applyEndpoint := flag.Bool("apply-endpoint", false, "persist the reviewed endpoint in PostgreSQL and external app config")
+	flag.Parse()
+	if *endpoint != "" || *applyEndpoint {
+		if err := refreshEndpoint(*configPath, *nodeID, *endpoint, *applyEndpoint); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if *configPath != "" {
+		if err := runApplication(*configPath); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	driver := node.SSHDriver{
 		Target:     os.Getenv("SISMULNET_SSH_TARGET"),
 		ConfigFile: os.Getenv("SISMULNET_SSH_CONFIG"),

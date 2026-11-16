@@ -1,9 +1,12 @@
 package node
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
+	"net/netip"
 	"os/exec"
 	"strings"
 	"time"
@@ -18,6 +21,7 @@ type Peer struct {
 	ReceiveBytes    uint64 `json:"receive_bytes"`
 	TransmitBytes   uint64 `json:"transmit_bytes"`
 	Activity        string `json:"activity"`
+	AllowedIPs      string `json:"allowed_ips"`
 }
 
 // Status keeps node health separate from peer handshake activity.
@@ -37,15 +41,82 @@ type Status struct {
 	LatestHandshake int64     `json:"latest_handshake"`
 }
 
-// NodeDriver exposes observation only; mutations stay with the operator.
-type NodeDriver interface{ Status(context.Context) Status }
+// NodeDriver separates observations and narrowly scoped peer operations from HTTP.
+// Only the reconciler calls ApplyPeer and RemovePeer.
+type NodeDriver interface {
+	Status(context.Context) Status
+	ApplyPeer(context.Context, PeerConfig) error
+	RemovePeer(context.Context, PeerConfig) error
+}
 
-// SSHDriver uses an operator-controlled SSH alias with status-only access on the node.
+type PeerConfig struct {
+	PublicKey string `json:"public_key"`
+	Address   string `json:"address"`
+}
+
+// SSHDriver keeps observation and peer management on separate restricted identities.
 type SSHDriver struct {
-	Target     string
-	ConfigFile string
-	Name       string
-	Region     string
+	Target               string
+	ConfigFile           string
+	Name                 string
+	Region               string
+	ManagementTarget     string
+	ManagementConfigFile string
+}
+
+func (d SSHDriver) ApplyPeer(ctx context.Context, p PeerConfig) error { return d.manage(ctx, "add", p) }
+func (d SSHDriver) RemovePeer(ctx context.Context, p PeerConfig) error {
+	return d.manage(ctx, "remove", p)
+}
+
+// manage sends validated JSON on stdin to a fixed forced command, never a shell string.
+func (d SSHDriver) manage(ctx context.Context, operation string, p PeerConfig) error {
+	ip, err := netip.ParseAddr(p.Address)
+	if !wireguard.ValidKey(p.PublicKey) || err != nil || !netip.MustParsePrefix("10.8.1.0/24").Contains(ip) || ip.Compare(netip.MustParseAddr("10.8.1.3")) < 0 || ip.Compare(netip.MustParseAddr("10.8.1.254")) > 0 {
+		return errors.New("invalid managed peer")
+	}
+	if d.ManagementTarget == "" || d.ManagementConfigFile == "" {
+		return errors.New("management SSH is not configured")
+	}
+	for _, c := range d.ManagementTarget {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_' || c == '.') {
+			return errors.New("invalid management SSH alias")
+		}
+	}
+	if strings.HasPrefix(d.ManagementTarget, "-") {
+		return errors.New("invalid management SSH alias")
+	}
+	request := struct {
+		Operation string `json:"operation"`
+		PeerConfig
+	}{operation, p}
+	payload, err := json.Marshal(request)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "ssh", "-F", d.ManagementConfigFile, "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ClearAllForwardings=yes", "-o", "PermitLocalCommand=no", "-o", "ConnectTimeout=5", d.ManagementTarget, "manage")
+	cmd.Stdin = bytes.NewReader(payload)
+	out, err := cmd.Output()
+	var reply struct {
+		OK    bool   `json:"ok"`
+		Error string `json:"error"`
+	}
+	decoded := json.Unmarshal(out, &reply) == nil
+	if decoded && !reply.OK {
+		switch reply.Error {
+		case "invalid_request", "protected_address", "protected_key", "unmanaged_peer", "ownership_mismatch", "address_conflict", "invalid_configuration", "unmanaged_configuration", "invalid_manifest", "verification_failed", "node_operation_failed":
+			return errors.New("node rejected peer operation: " + reply.Error)
+		}
+	}
+	if err != nil {
+		return errors.New("management SSH operation failed; retry retained")
+	}
+	if !decoded || !reply.OK {
+		return errors.New("management operation was not acknowledged")
+	}
+	return nil
 }
 
 // Status observes the node; an SSH failure never reuses an earlier healthy result.

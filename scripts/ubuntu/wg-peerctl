@@ -42,6 +42,9 @@ def status():
     for line in run('wg', 'show', 'wg0', 'transfer').splitlines():
         key, rx, tx = line.split()
         peers[key].update(receive_bytes=int(rx), transmit_bytes=int(tx))
+    for line in run('wg', 'show', 'wg0', 'allowed-ips').splitlines():
+        key, addresses = line.split(None, 1)
+        peers[key]['allowed_ips'] = addresses.strip()
     print(json.dumps(dict(interface_up=up, service_active=service, public_key=public, listen_port=port, peers=list(peers.values()))))
 
 

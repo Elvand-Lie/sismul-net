@@ -12,8 +12,39 @@ a real Windows-to-WSL handshake, gateway ping and transfer counters.
 real node through restricted SSH. Stage 2 Internet egress remains pending approval.
 The [SSH review](docs/STAGE3_REVIEW.md) and [rollback](docs/STAGE3_ROLLBACK.md) record its scope.
 
-No database is required for this milestone. The existing device form remains a preview;
-it does not claim to allocate or persist a real device. No simulated online nodes.
+The database-backed device dashboard is running at http://127.0.0.1:8081. Real web
+creation, provisioning, persistence across restart and revocation are now
+[verified](docs/DEVICE_MILESTONE.md) under the approved
+[management scope](docs/DEVICE_MANAGEMENT_REVIEW.md). The original monitoring
+application stays on port 8080; its legacy form remains a preview.
+
+The new mode uses an external credential/config file:
+
+```powershell
+go run . -config "$env:LOCALAPPDATA/SismulNet/control-plane/application.json"
+```
+
+Stop only the existing device-app process before starting another on port 8081.
+Use **Add device**, save the configuration from its one-time response, then open
+the device detail page to observe provisioning. Revocation completes only after
+the actual peer is absent. An active provisioned device can still have no handshake.
+`cmd/db-init` bootstraps dedicated databases into an already-protected external output
+directory; migrations run automatically and non-destructively at application startup.
+The app binds to localhost, has form/origin protections, and does not claim multi-user auth.
+
+For the presentation, use `scripts/windows/Start-Demo.ps1` (or `-CheckOnly`). See
+[the demo and recovery runbook](docs/DEMO.md), [isolated-client test review](docs/CLIENT_TEST_REVIEW.md)
+and [unapplied Stage 2 plan](docs/STAGE2_REVIEW.md). No WSL shutdown or endpoint/network
+repair is performed by the launcher.
+
+For a fresh installation, first create an owner-only external configuration directory
+and configure the reviewed status SSH identity. With PostgreSQL running and existing
+admin access available, use `go run ./cmd/db-init -output <external-application.json>
+-endpoint <actual-node-host:51820>`. It preserves existing databases/configuration and
+stops on conflicting ownership. It reads optional `SISMULNET_ADMIN_DSN` from the
+environment; do not put credentials in command arguments or weaken database authentication.
+Then run the device app to apply its schema. The management installer requires the
+separate live-change review documented above.
 
 ## Run locally
 
@@ -49,11 +80,14 @@ for what has actually been tested.
 - `scripts/windows/New-Client.ps1`: local CSPRNG WireGuard keys and ACL-protected config.
 - `scripts/windows/Test-Ssh.ps1`: pinned-host SSH connectivity check.
 - `scripts/windows/Verify-Tunnel.ps1`, `scripts/ubuntu/verify.sh`: fail on missing evidence.
-- `internal/node`: minimal read-only NodeDriver and real SSH implementation.
+- `internal/node`: NodeDriver with separate status and restricted management identities.
+- `internal/store`, `internal/reconcile`: PostgreSQL lifecycle and peer reconciliation.
+- `scripts/ubuntu/wg-manage`, `install-management.sh`: owned-peer helper and isolated listener.
+- `scripts/windows/Configure-Management.ps1`: separate management key and pinned host trust.
 
 Client configs default to `%LOCALAPPDATA%/SismulNet/clients/sismul-local/`, outside this
 workspace, with access restricted to the current user and LocalSystem. Server keys stay
 on Ubuntu in `/etc/wireguard/`. The ignored `secrets/` directory remains a safeguard. Never send
 private keys to chat, commit them, include them in reports, or run key commands with
-shell tracing/transcription. This folder was not a Git checkout when inspected;
-`.gitignore` protects future commits but does not replace reviewing staged files.
+shell tracing/transcription. Git checkpoint `55843c7` preserves the original verified
+baseline. `.gitignore` does not replace reviewing staged files for secrets.

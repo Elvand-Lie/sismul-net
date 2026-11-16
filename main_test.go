@@ -70,3 +70,6 @@ func TestDashboardShowsObservedSummary(t *testing.T) {
 		t.Fatal("unknown node was displayed as an observed empty node")
 	}
 }
+
+func (testDriver) ApplyPeer(context.Context, node.PeerConfig) error  { return nil }
+func (testDriver) RemovePeer(context.Context, node.PeerConfig) error { return nil }

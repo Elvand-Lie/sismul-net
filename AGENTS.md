@@ -32,3 +32,17 @@ only 10.8.1.1:2222, status-only authentication and the local Go dashboard. Its d
 service/socket masks and rollback are documented. Stage 2 forwarding/NAT additions still
 require separate approval. Preserve the live tunnel and monitor; see
 docs/STAGE1_VERIFICATION.md and docs/STAGE3_VERIFICATION.md for measured results.
+
+Device management was separately approved and verified: sismul-manage on
+10.8.1.1:2223, a dedicated pinned Windows identity, and only the argument-free JSON
+management helper through sudo. The reconciler may add/remove its owned peers in
+10.8.1.3–254. Preserve the original status identity/service, server key and .2 peer.
+No forwarding/NAT, Windows route/firewall, Docker or WSL mode changes were authorized.
+See docs/DEVICE_MANAGEMENT_REVIEW.md for scope/rollback and docs/DEVICE_MILESTONE.md
+for actual results. The database-backed localhost dashboard is on port 8081.
+
+For the university demo, use scripts/windows/Start-Demo.ps1; docs/DEMO.md records
+startup, endpoint-only recovery and current verification limits. Endpoint discovery
+is read-only. Changed-address repair, WSL shutdown/restart rehearsals, the isolated
+client test in docs/CLIENT_TEST_REVIEW.md and Stage 2 in docs/STAGE2_REVIEW.md still
+require separate approval. Never activate overlapping Windows tunnels.

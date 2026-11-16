@@ -35,7 +35,7 @@ class PeerctlTest(unittest.TestCase):
     def test_status_no_secrets(self):
         def output(*args):
             field = args[-1]
-            return {'public-key':'PUBLIC', 'listen-port':'51820', 'show':'[{"ifname":"wg0","flags":["UP"]}]', 'peers':'PEER', 'latest-handshakes':'PEER 123', 'transfer':'PEER 20 30'}[field]
+            return {'public-key':'PUBLIC', 'listen-port':'51820', 'show':'[{"ifname":"wg0","flags":["UP"]}]', 'peers':'PEER', 'latest-handshakes':'PEER 123', 'transfer':'PEER 20 30', 'allowed-ips':'PEER 10.8.1.2/32'}[field]
         with patch.object(ctl, 'run', side_effect=output) as calls, patch.object(ctl.subprocess, 'run') as service:
             service.return_value.returncode = 0
             out=io.StringIO()
