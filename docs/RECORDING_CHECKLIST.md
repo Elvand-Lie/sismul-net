@@ -30,26 +30,15 @@ Set-Location 'C:\sismul-net'
 | Keperluan | Akun, tab, atau data awal |
 | --- | --- |
 | Admin | Edge biasa. Login di `http://127.0.0.1:8081/login` sebagai `admin@sismulnet.local`. Untuk Video 1, siapkan tab `http://127.0.0.1:8081/admin/users` di kartu **Buat akun**. Untuk Video 2, biarkan admin login dan siap di `http://127.0.0.1:8081/admin`. |
-| Video 1 | Edge InPrivate (`Ctrl+Shift+N` dari Edge biasa), belum login, buka `http://127.0.0.1:8081/about`. Buat `video1.user@sismulnet.local` / `Demo Presentasi` dengan peran **Pengguna** saat segmen 01:40. Isi perangkat `Laptop Presentasi`, tipe **Laptop**, region **Prototipe WSL2 lokal**, **Seluruh trafik internet**. Simpan `sismulnet-video1.conf`. |
-| Video 2 | Edge InPrivate baru, belum login, mulai dengan tab kosong. Sebelum rekaman, admin buka **Pengguna** → gulir ke **Buat akun** → isi `video2.user@sismulnet.local`, `Demo Tutorial`, **Kata sandi awal**, pilih peran **Pengguna**, klik **Buat akun**. Konfirmasi baris `Demo Tutorial` aktif. Isi perangkat `Laptop Tutorial`, tipe **Laptop**, region **Prototipe WSL2 lokal**, **Seluruh trafik internet**. Simpan `sismulnet-video2.conf`. |
+| Video 1 | Buat email baru dengan PowerShell pada bagian **Sebelum merekam** di [naskah presentasi](VIDEO_1_PRESENTASI.md). Akun **Demo Presentasi** dibuat pada menit 01:40. Mulai dari `/about` di Edge InPrivate. Isi perangkat `Laptop Presentasi`, tipe **Laptop**, wilayah **Prototipe WSL2 lokal**, **Seluruh trafik internet**. Simpan `sismulnet-video1.conf`. |
+| Video 2 | Buat email baru dan akun **Demo Tutorial** pada bagian **Sebelum merekam** di [naskah tutorial](VIDEO_2_TUTORIAL.md). Mulai dengan Edge InPrivate kosong. Isi perangkat `Laptop Tutorial`, tipe **Laptop**, wilayah **Prototipe WSL2 lokal**, **Seluruh trafik internet**. Simpan `sismulnet-video2.conf`. |
 | Laporan cadangan | Buka `C:\sismul-net\docs\FINAL_VERIFICATION.md` pada bagian **Live end-to-end**. Buka juga `C:\sismul-net\docs\DEPLOYMENT.md` untuk Video 1. Gunakan penampil Markdown yang sudah ada. Jika tidak tersedia, buka dengan `notepad.exe 'C:\sismul-net\docs\FINAL_VERIFICATION.md'` atau `notepad.exe 'C:\sismul-net\docs\DEPLOYMENT.md'` dari PowerShell biasa. |
 | PowerShell privat | Jendela khusus kata sandi, penyamaran, dan persiapan. Keluarkan dari tangkapan. |
 | PowerShell rekaman | Jendela bersih tanpa riwayat perintah privat, untuk launcher, cek klien uji, dan log bukti. Tidak perlu jendela Ubuntu terpisah. |
 
-- [ ] Ambil kata sandi admin dari `%LOCALAPPDATA%\SismulNet\control-plane\admin-credentials.txt` hanya di layar privat atau pengelola kata sandi. Jangan buka file itu pada sumber yang direkam. Jangan tampilkan `application.json`, konfigurasi, direktori SSH, atau pengelola kata sandi.
-- [ ] Untuk membuat kata sandi sekali pakai tanpa mencetaknya, buka PowerShell privat dan biarkan jendela ini terbuka. Saat rekaman dijeda, salin kata sandi yang sesuai, tempel di field **Kata sandi awal** atau **Kata sandi**, dan timpa clipboard sesudahnya. Matikan **Clipboard history** dan sinkronisasi clipboard antarperangkat di pengaturan Windows sebelum memakai tombol **Salin** pada konfigurasi.
-
-```powershell
-$pw1 = [Guid]::NewGuid().ToString('N')
-$pw2 = [Guid]::NewGuid().ToString('N')
-# Pilih salah satu sebelum mengisi form, saat rekaman dijeda.
-Set-Clipboard -Value $pw1  # Video 1
-# Set-Clipboard -Value $pw2  # Video 2, jalankan baris ini tanpa awalan komentar
-# Setelah menempel di form atau mendemokan Salin:
-# Set-Clipboard -Value 'SismulNet demo'
-```
-
-- [ ] Pastikan akun dua video berbeda dari akun pengecekan atau anggota tim. Jika akun contoh sudah ada, di **Pengguna** cari email persis dengan `Ctrl+F`, gunakan **Aktifkan kembali** hanya untuk akun demo milik Anda yang kata sandinya diketahui. Jika tidak tahu kata sandinya, buat `video1.ulang@sismulnet.local` atau `video2.ulang@sismulnet.local`, dan gunakan email pengganti itu untuk semua langkah pengambilan yang bersangkutan. Bila ada perangkat dari percobaan sebelumnya, cabut dengan membuka namanya di **Dasbor**, klik **Cabut akses**, lalu **OK**. Riwayat lama akan tetap ada.
+- [ ] Ikuti bagian **Masuk sebagai admin** pada naskah untuk menyalin kata sandi dari `%LOCALAPPDATA%\SismulNet\control-plane\admin-credentials.txt` tanpa membukanya di layar. Jangan tampilkan file kredensial, `application.json`, direktori SSH, atau pengelola kata sandi.
+- [ ] Matikan riwayat dan sinkronisasi clipboard Windows. Biarkan PowerShell privat terbuka setelah membuat email dan `$demoPassword`. Catat hanya email yang dicetak. Jalankan `Set-Clipboard -Value $demoPassword` saat jeda untuk mengisi **Kata sandi awal** maupun **Kata sandi**. Timpa clipboard setelah menempel dengan `Set-Clipboard -Value 'SismulNet demo'`.
+- [ ] Buat email baru untuk setiap video atau pengambilan ulang. Nonaktifkan akun demo lama yang sudah selesai dipakai. Bila ada perangkat dari percobaan sebelumnya, cabut dengan membuka namanya di **Dasbor**, klik **Cabut akses**, lalu **OK**. Riwayat lama akan tetap ada.
 - [ ] Edge → buka `edge://settings/downloads` di jendela biasa. Aktifkan opsi yang meminta tindakan untuk setiap unduhan. Saat **Save As** terbuka dan perekam dijeda, tekan `Alt+D`, ketik `%LOCALAPPDATA%\SismulNet\recording`, lalu `Enter`. Isi **File name** dengan nama persis dari naskah dan klik **Save**. Jika browser langsung mengunduh, tekan `Ctrl+J`, pada unduhan `.conf` yang baru klik ikon **Show in folder**, gunakan `F2` untuk mengganti nama dan pindahkan dengan `Ctrl+X` / `Ctrl+V` ke folder privat. Jangan klik nama unduhan untuk membukanya. Verifikasi file yang tepat ada sebelum menjalankan `setup`.
 
 ## 3. Atur tangkapan dan cek materi
