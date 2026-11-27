@@ -1,8 +1,8 @@
-* text=auto
-*.go text eol=lf
-go.mod text eol=lf
-go.sum text eol=lf
-*.sql text eol=lf
+# Files executed or read on Linux nodes must keep LF line endings on every checkout.
 *.sh text eol=lf
-*.py text eol=lf
-scripts/ubuntu/* text eol=lf
+scripts/node/** text eol=lf
+scripts/ubuntu/** text eol=lf
+deploy/** text eol=lf
+*.service text eol=lf
+*.timer text eol=lf
+*.template text eol=lf
