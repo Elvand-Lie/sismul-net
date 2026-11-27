@@ -181,10 +181,10 @@ Almost. You're thinking of CRUD operations, which are commonly implemented using
 
 CRUD stands for:
 
-- C — Create: Create new data.
-- R — Read: Retrieve existing data.
-- U — Update: Modify existing data.
-- D — Delete: Remove existing data.
+- C (Create): Add new data.
+- R (Read): Retrieve data.
+- U (Update): Modify data.
+- D (Delete): Remove data.
 
 HTTP provides methods that commonly correspond to these operations.
 
@@ -329,8 +329,8 @@ But your HTML form submits to:
 
 Notice the difference:
 
-- `/device/new` — singular
-- `/devices/new` — plural
+- `/device/new` (singular)
+- `/devices/new` (plural)
 
 These are different URL paths.
 

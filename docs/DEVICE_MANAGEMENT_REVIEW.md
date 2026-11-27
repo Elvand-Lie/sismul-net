@@ -24,7 +24,7 @@ Run `scripts/windows/Configure-Management.ps1 -Apply` only after approval. It wi
   `sismul-manage ALL=(root) NOPASSWD: /usr/local/libexec/sismulnet-manage ""`.
   No arguments, arbitrary command, shell, or general sudo permission is granted.
 - Create root-only `/var/lib/sismulnet/managed-peers.json` for public-key ownership.
-  The helper accepts only add/remove, canonical public keys, and **10.8.1.3–254**.
+   The helper accepts only add/remove, canonical public keys, and addresses from **10.8.1.3** through **10.8.1.254**.
   It rejects unmanaged keys and address conflicts. Removing an absent, never-applied
   pending key is a harmless no-op. Ownership tombstones support lost acknowledgements.
 - Persist only owned peer blocks, then use targeted `wg set ... peer ...` operations.

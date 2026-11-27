@@ -1,6 +1,6 @@
 # Checklist Rekaman SismulNet
 
-**Tenggat pengumpulan** 23:59 WIB. Rekam [Video 1 — Presentasi Progres](VIDEO_1_PRESENTASI.md) sekitar 9:25 dan [Video 2 — Tutorial Penggunaan](VIDEO_2_TUTORIAL.md) sekitar 6:55. Sisakan waktu untuk memeriksa hasil ekspor dan menyelesaikan unggahan sebelum tenggat.
+**Tenggat pengumpulan** 23:59 WIB. Rekam [Video 1: Presentasi Progres](VIDEO_1_PRESENTASI.md) sekitar 9:25 dan [Video 2: Tutorial Penggunaan](VIDEO_2_TUTORIAL.md) sekitar 6:55. Sisakan waktu untuk memeriksa hasil ekspor dan menyelesaikan unggahan sebelum tenggat.
 
 ## 1. Cek aplikasi dan klien uji
 
@@ -56,6 +56,7 @@ Set-Clipboard -Value $pw1  # Video 1
 
 - [ ] Rekam 1920 × 1080, 30 fps, zoom browser 100% (`Ctrl+0`), jendela browser dimaksimalkan. Letakkan naskah di monitor kedua atau perangkat lain. Gunakan mode tangkap jendela dan pilih sumber **Pengguna**, **Admin**, atau **Bukti** sesuai naskah. Matikan notifikasi Windows dan preview pengelola kata sandi. Cek mikrofon dengan klip pendek.
 - [ ] Jeda sebelum memasukkan kata sandi, membuka dialog penyimpanan/unduhan, membuka DevTools, beralih ke terminal privat, dan sebelum menekan **Create device**. Setiap kali kembali ke halaman konfigurasi, cek lagi bahwa QR dan seluruh kotak konfigurasi benar-benar tertutup. Jangan merekam QR yang bisa dipindai walaupun perangkat itu rencananya akan dicabut. QR, clipboard, isi `.conf`, password, cookie, token, dan kunci privat harus berada di luar hasil video.
+- [ ] Pada halaman konfigurasi, **View device** adalah tautan paling kanan di bawah kotak teks. Jika demo masih memakai build lama, tautan di posisi yang sama diawali tulisan **I saved it**.
 - [ ] Di **Users**, **Audit log**, dan daftar perangkat admin, lihat terlebih dahulu apakah ada email pribadi atau detail non-demo. Gulir ke baris demo atau potong area lain. Pada cuplikan tampilan sempit, tangkap area halaman saja, tanpa panel DevTools yang bisa menunjukkan data sesi.
 - [ ] Pastikan laporan cadangan bisa dibuka. Di PowerShell rekaman, cek file `tmp\final\live-e2e-final.txt`, `tmp\final\restart-rehearsal-final2.txt`, dan `tmp\final\launcher-final.log`. Jika log lokal tidak tersedia, siapkan teks **Live end-to-end**, **Restart-recovery rehearsal**, dan **Start and check** dari dokumen. Sebut sebagai hasil pengujian terdahulu, terutama bila koneksi hari ini gagal. Jangan menjalankan `scripts\live-e2e.py` atau `scripts\restart-rehearsal.py` saat rekaman.
 

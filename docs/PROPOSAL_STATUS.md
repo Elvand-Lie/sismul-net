@@ -6,14 +6,14 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 
 **Status values**
 
-- **Live** — implemented and verified on the real system: Windows control plane,
+- **Live.** Verified on the Windows control plane,
   PostgreSQL 17 and the Ubuntu 24.04 WSL2 WireGuard node, with real traffic.
-- **Local** — implemented and verified by automated tests against a real PostgreSQL
+- **Local.** Verified by automated tests against a real PostgreSQL
   server and real kernel WireGuard in isolated namespaces, or by validators, but not
   on a public VPS.
-- **Blocked** — needs external infrastructure that does not exist yet (named below).
+- **Blocked.** Waiting on the external infrastructure listed below.
 
-## A–B. Overview and goals
+## A-B. Overview and goals
 
 | Requirement | Status | Notes |
 |---|---|---|
@@ -22,9 +22,9 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 | Control plane / data plane separation; client traffic never via control plane | Live | Client traffic exits through the node's NAT; the control plane only manages. |
 | Real tunnels on a real server, not CRUD only | Live | Full-tunnel web-issued client: HTTPS + DNS through WireGuard/NAT, 2.3 MB transferred. |
 | Multimedia: interactive dashboard, region visualisation, charts, device icons, QR code, activity/error indicators | Live | Topology SVG, region cards, transfer bar chart, icons, QR, pulse indicators, HTMX status. |
-| About page with members and supervisor | Live | **Supervisor name not provided** — shown as a clearly marked placeholder (`supervisorName` in `web.go`). |
+| About page with members and supervisor | Live | The supervisor field shows a placeholder until the team provides a name (`supervisorName` in `web.go`). |
 
-## C.a–b. Actors, authentication, sessions, authorization
+## C.a-b. Actors, authentication, sessions, authorization
 
 | Requirement | Status |
 |---|---|
@@ -37,7 +37,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 | Account deactivation keeps history, revokes peers, ends sessions | Live |
 | Password change; command-line admin bootstrap and reset | Live |
 
-## C.c–d. Device lifecycle and reconciliation
+## C.c-d. Device lifecycle and reconciliation
 
 | Requirement | Status |
 |---|---|
@@ -53,7 +53,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 | Explicit admin-authorised drift removal, protected peers refused | Live (throwaway peer removed; management peer refused and kept) |
 | Periodic `pg_dump` backup | Live (Windows script; restore verified) / Local (Linux timer validated with `systemd-analyze`) |
 
-## C.e–f. NodeDriver, restricted SSH, wg-peerctl, provisioning
+## C.e-f. NodeDriver, restricted SSH, wg-peerctl, provisioning
 
 | Requirement | Status |
 |---|---|
@@ -65,7 +65,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 | Per-region subnets 10.8.1/2/3.0/24, partial unique indexes, transactional allocation | Live (10.8.1.0/24) / Local (multi-region tests) |
 | Nodes store no user data; metadata-only monitoring | Live |
 
-## C.g–h. Database and interface
+## C.g-h. Database and interface
 
 | Requirement | Status |
 |---|---|
@@ -100,7 +100,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 
 | Requirement | Status |
 |---|---|
-| Stages 1–4 (design, control plane with FakeDriver, real node, reconciler) | Live |
+| Stages 1-4 (design, control plane with FakeDriver, real node, reconciler) | Live |
 | Stage 5: Frankfurt and Virginia nodes | **Blocked**: no VPS. Code, schema, env templates (`deploy/nodes/`), management-tunnel and SSH templates are ready; adding a region needs only configuration. |
 | Stage 6: hardening, QR, visualisation, attribution, desktop/mobile UI, functional tests | Live (supervisor name pending) |
 | Caddy + TLS + systemd deployment | Local: Caddyfile validated by Caddy, units validated by systemd. **Blocked**: control-plane VPS and a domain name. |
@@ -109,7 +109,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 ## Remaining external requirements
 
 1. **Three Ubuntu VPS** (Singapore, Frankfurt, Virginia) with UDP 51820 open, plus a
-   **control-plane VPS** — rented by the team. Then follow DEPLOYMENT.md §1–2.
+   **control-plane VPS**. Once the team rents the servers, follow sections 1 and 2 of DEPLOYMENT.md.
 2. **A domain name** pointing at the control-plane VPS (for Caddy's certificate and
    phone access).
 3. **The supervisor's name** for the About page.

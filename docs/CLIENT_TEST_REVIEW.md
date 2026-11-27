@@ -1,4 +1,4 @@
-# Separate-client handshake test — approved and verified
+# Separate-client handshake test (approved and verified)
 
 The owner approved this exact scope. The test passed and all temporary resources
 were removed; see [actual results](CLIENT_TEST_VERIFICATION.md). The sequence below

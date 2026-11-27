@@ -1,4 +1,4 @@
-# Stage 2 IPv4 egress — proposal only, not approved or applied
+# Stage 2 IPv4 egress (proposal awaiting approval)
 
 Keep the original Windows split tunnel, its default route, both SSH listeners and
 Docker unchanged. Start with the isolated client in [the separate review](CLIENT_TEST_REVIEW.md),

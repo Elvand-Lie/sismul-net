@@ -27,7 +27,7 @@ change or WSL restart is proposed. WireGuard's approved temporary WFP filters ar
 scoped to its own service and removed when its dynamic session closes. If UDP fails, inspect the blocking rule and review
 the specific change rather than allowing all inbound traffic.
 
-## Stage 1: handshake and gateway ping — approval pending
+## Stage 1: handshake and gateway ping (approval pending)
 
 Review `scripts/ubuntu/provision.sh --apply --tunnel-only`. It will:
 
@@ -72,7 +72,7 @@ increasing byte counters on both sides were observed; see the verification repor
 Ubuntu verify.sh checks forwarding too; reserve it for stage 2. Never print private keys
 or run configuration generation under tracing/transcription.
 
-## Stage 2: IPv4 Internet egress — separate review
+## Stage 2: IPv4 Internet egress (separate review)
 
 Full provisioning adds scoped FORWARD accepts ahead of Docker's hooks, a 10.8.1.0/24
 MASQUERADE rule through eth0, and a persistent forwarding setting. Preserve Docker's
@@ -82,7 +82,7 @@ Windows routes, WireGuard transfer deltas and the specific WSL forwarding/NAT co
 If Windows full routing interferes with WSL egress, return to the verified split tunnel
 and investigate before further changes. Internet egress remains unverified.
 
-## Stage 3: actual Go status — separate SSH review
+## Stage 3: Go status command (separate SSH review)
 
 Review openssh-server installation, listening address/port and Windows-to-guest access
 before enabling it. Verify the host fingerprint through WSL. Install the forced-command

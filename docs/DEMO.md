@@ -74,7 +74,7 @@ rebuild node access.
 WSL uses a NAT network; its eth0 address could change, in which case the launcher
 stops with an endpoint mismatch.
 
-### Endpoint-only repair — review and approval required before applying
+### Endpoint repair (review and approval required)
 
 After a WSL address change, the discovery command is read-only and checks the same
 server public key. Keep the existing private keys, `.2` peer and pinned SSH host keys.

@@ -22,7 +22,7 @@ apply only the isolated client's configuration, address, MTU and split route.
   its sole IPv4 main-table route **10.8.1.0/24**. Client MTU was **1380**, as reviewed.
 - Both client and server recorded a fresh handshake at **2026-11-16T22:02:34Z**
   (Unix **1794866554**). Isolated gateway ping: **3 sent, 3 received, 0% loss**,
-  0.395–0.899 ms. During these pings, client RX/TX and server RX/TX each increased
+  0.395-0.899 ms. During these pings, client RX/TX and server RX/TX each increased
   by **384 bytes**. Server peer count increased from one to two.
 - The actual dashboard detail page and NodeDriver API reported **active recently**
   with the new key's fresh handshake. Subsequent detail requests did not expose the

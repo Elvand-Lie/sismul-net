@@ -1,11 +1,11 @@
-# Final verification — 27 November 2026 (UTC+7)
+# Final verification (27 November 2026, UTC+7)
 
 All results below were observed, not assumed. Raw logs are in the ignored `tmp/final/`
 directory. The real system: Windows 11 control plane (Go, PostgreSQL 17 service),
 Ubuntu 24.04.4 WSL2 node `local-1` (kernel 6.6.87.2, Docker active), Windows
 WireGuard tunnel `sismul-local` as the protected management peer `.2`.
 
-## Approved infrastructure changes (owner approval, batch A–C)
+## Approved infrastructure changes (owner approval, batch A-C)
 
 | Change | Result |
 |---|---|
@@ -15,7 +15,7 @@ WireGuard tunnel `sismul-local` as the protected management peer `.2`.
 | Firewall | Only `SISMULNET-*` chains + jumps (also from `DOCKER-USER`); Docker's rule set unchanged; `ip_forward=1` persisted |
 | `egress: true` for `local-1` in the external app config | Backup of the previous file kept beside it |
 
-## Live end-to-end (`python scripts/live-e2e.py`) — 40/40
+## Live end-to-end (`python scripts/live-e2e.py`, 40/40)
 
 A throwaway user issued a **full-tunnel** device through the web form. Its one-time
 config went straight into a root-only directory for an isolated client namespace on
@@ -41,10 +41,10 @@ PASS audit log contains user_created, login, pending, active, revoking, revoked,
      drift_removal_requested, drift_removed, drift_removal_refused, user_deactivated
 ```
 
-After revocation the device kept its history (156 KB / 2.1 MB, last handshake) —
-this verified the fix for a bug found during review (counters were reset to zero).
+After revocation, the device still showed 156 KB / 2.1 MB and the last handshake.
+Before the fix, revocation reset the transfer counters to zero.
 
-## Restart-recovery rehearsal (`python scripts/restart-rehearsal.py`) — 19/19
+## Restart-recovery rehearsal (`python scripts/restart-rehearsal.py`, 19/19)
 
 `wsl --terminate` (distribution restart while the kernel keeps the old `wg0`) and
 `wsl --shutdown` (full VM restart). While the node was down a device was created
@@ -78,7 +78,7 @@ locks, retry and false-acknowledgement handling, counter history after revoke.
 Login, dashboard, add-device form, one-time config page with QR, device status
 (HTMX polling pending→active, revoke with confirm dialog → revoking → revoked without
 reload), Nodes & drift (topology, region cards, drift with protected badge, removal
-history, audit), Users, About — at 1280 px and 390 px. Fixes from the review:
+history, audit), Users, and About at 1280 px and 390 px. Fixes from the review:
 neutral styling for removed peers, "never seen" for new devices, live devices sorted
 first, owner shown on the created page, phone-width tables without horizontal
 scrolling, no `/static/` directory listing, marked supervisor placeholder.

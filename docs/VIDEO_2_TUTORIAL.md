@@ -1,8 +1,8 @@
-# Video 2 — Tutorial Penggunaan SismulNet
+# Video 2: Tutorial Penggunaan SismulNet
 
-**Durasi target** 6 menit 55 detik setelah jeda dipotong. Baca hanya bagian **Narasi**. Gunakan `video2.user@sismulnet.local` (role `user`, nama `Demo Tutorial`), perangkat `Laptop Tutorial`, dan file `sismulnet-video2.conf`. Siapkan akun, penyimpanan, dan jendela sesuai [Checklist Rekaman](RECORDING_CHECKLIST.md). Tutorial memakai konfigurasi perangkat yang sama dari pendaftaran sampai uji pencabutan, melalui klien WireGuard terisolasi di Ubuntu WSL. Jendela Edge biasa untuk admin sudah login, sedangkan Edge InPrivate untuk pengguna masih kosong.
+**Target durasi** 6 menit 55 detik setelah bagian jeda dipotong. Bacakan bagian **Narasi**. Pakai `video2.user@sismulnet.local` (role `user`, nama `Demo Tutorial`), perangkat `Laptop Tutorial`, dan file `sismulnet-video2.conf`. Masuk sebagai admin di Edge biasa sebelum merekam dan buka jendela InPrivate kosong untuk pengguna. Siapkan folder unduhan sesuai [Checklist Rekaman](RECORDING_CHECKLIST.md). Gunakan perangkat dan file yang sama sampai uji pencabutan selesai.
 
-### 00:00–00:40 — Jalankan SismulNet dan buka browser
+### 00:00-00:40 Jalankan SismulNet dan buka browser
 
 **Halaman:** PowerShell baru, lalu Edge InPrivate `http://127.0.0.1:8081/`.
 
@@ -17,7 +17,7 @@ Set-Location 'C:\sismul-net'
 
 **Narasi:**
 
-> Di tutorial ini kita akan memasang satu perangkat, mengecek koneksinya, lalu mencabut aksesnya. Buka PowerShell, masuk ke folder SismulNet, lalu jalankan Start-Demo. Setelah muncul Demo ready, buka alamat 127.0.0.1 port 8081 di browser.
+> Di video ini saya akan menambah perangkat VPN dan mencoba koneksinya. Kita mulai di PowerShell. Masuk ke folder SismulNet, lalu jalankan Start-Demo. Kalau sudah muncul Demo ready, buka 127.0.0.1 port 8081 di browser.
 
 **Tindakan 2:** Di Edge InPrivate tekan `Ctrl+L`, ketik `http://127.0.0.1:8081/`, tekan `Enter`.
 
@@ -25,7 +25,7 @@ Set-Location 'C:\sismul-net'
 
 **Tindakan berikutnya:** Pada halaman login, klik bidang **Email** di kartu tengah. Jika launcher gagal, jalankan pemeriksaan di checklist saat jeda. Untuk cuplikan startup cadangan, jalankan `Get-Content C:\sismul-net\tmp\final\launcher-final.log | Select-String 'PASS:|Demo ready'` di PowerShell biasa. Katakan, “Ini hasil startup yang tersimpan dari pengujian tanggal 27 November 2026.” Lanjutkan ke login jika web bisa dibuka.
 
-### 00:40–01:25 — Login dan baca dashboard
+### 00:40-01:25 Login dan baca dashboard
 
 **Halaman:** `http://127.0.0.1:8081/login`, lalu `http://127.0.0.1:8081/`.
 
@@ -35,7 +35,7 @@ Set-Location 'C:\sismul-net'
 
 **Narasi:**
 
-> Masuk dengan email dan kata sandi akun yang diberikan admin. Setelah login, My devices berisi perangkat milik akun ini. Di atas ada ringkasan perangkat aktif dan permintaan yang masih pending. Menu Dashboard kembali ke halaman ini, Add device membuka form, dan nama akun di sebelah kanan membuka pengaturan kata sandi.
+> Masukkan email dan kata sandi dari admin. Setelah login kita sampai di My devices. Saya belum punya perangkat, jadi daftarnya kosong. Nanti perangkat yang aktif dan yang masih pending dihitung di bagian atas. Klik Dashboard untuk balik ke daftar ini, atau klik nama akun di kanan kalau mau ganti kata sandi. Sekarang saya klik Add device.
 
 **Tindakan 2:** Tunjuk **No devices yet** dan gulir sedikit ke **Regions**. Tunjuk kartu **Local WSL2 prototype**. Tekan `Ctrl+Home` dan klik **+ Add device**.
 
@@ -43,7 +43,7 @@ Set-Location 'C:\sismul-net'
 
 **Tindakan berikutnya:** Isi form **Add device** mulai dari kotak paling atas.
 
-### 01:25–02:10 — Isi form perangkat
+### 01:25-02:10 Isi form perangkat
 
 **Halaman:** `http://127.0.0.1:8081/devices/new`.
 
@@ -53,25 +53,25 @@ Set-Location 'C:\sismul-net'
 
 **Narasi:**
 
-> Saya isi namanya Laptop Tutorial, lalu pilih jenis Laptop supaya ikonnya mudah dikenali. Pilih region Local WSL2 prototype. Untuk uji ini saya pilih All Internet traffic supaya koneksi internet IPv4 dari klien uji keluar lewat node. Pilihan Private network only bisa dipakai kalau hanya membutuhkan rute VPN yang terbatas.
+> Saya isi Laptop Tutorial dan pilih jenis Laptop. Di sini region yang tersedia adalah Local WSL2 prototype. Saya pilih All Internet traffic supaya trafik internet IPv4 dari klien uji lewat node ini. Kalau cuma butuh rute VPN privat, pilih Private network only.
 
 **Tindakan 2:** Arahkan kursor ke tombol biru **Create device** di kiri bawah kartu. Bacakan kalimat berikut, **JEDA**, lalu klik sekali.
 
 **Narasi:**
 
-> Setelah klik Create device, langsung simpan konfigurasi pada halaman berikut. Halaman itu tampil satu kali saja.
+> Klik Create device. Siapkan tempat menyimpan file karena konfigurasinya cuma ditampilkan sekali.
 
 **Hasil yang diharapkan:** `http://127.0.0.1:8081/devices` menampilkan **Save this configuration now.** dan QR/config asli. Rekaman tetap dijeda.
 
 **Tindakan berikutnya:** Jangan tekan `Ctrl+R` atau Back. Samarkan QR dan konfigurasi sebelum melanjutkan.
 
-### 02:10–03:05 — Amankan QR dan simpan konfigurasi
+### 02:10-03:05 Amankan QR dan simpan konfigurasi
 
 **Halaman:** Halaman hasil pembuatan perangkat di `/devices`, lalu detail `/devices/<id>`.
 
-**Lokasi:** **Scan with the WireGuard app** di kartu kiri. **Configuration file**, **Download .conf**, **Copy**, dan **I saved it — view device** di kartu kanan pada desktop.
+**Lokasi:** **Scan with the WireGuard app** di kartu kiri. **Configuration file**, **Download .conf**, **Copy**, dan **View device** di kartu kanan pada desktop.
 
-**Tindakan 1 — MASIH JEDA:** Tekan `Ctrl+Shift+J` untuk membuka **Console** Edge. Jalankan baris ini, dengan mengetik manual jika penempelan diblokir. Tekan `Enter`, tutup DevTools dengan `F12`, dan pastikan QR maupun isi konfigurasi sama-sama kosong dari area tangkapan.
+**Tindakan 1:** **MASIH JEDA.** Tekan `Ctrl+Shift+J` untuk membuka **Console** Edge. Jalankan baris ini, dengan mengetik manual jika penempelan diblokir. Tekan `Enter`, tutup DevTools dengan `F12`, dan pastikan QR maupun isi konfigurasi sama-sama kosong dari area tangkapan.
 
 ```javascript
 document.querySelector('.sn-qr')?.style.setProperty('visibility','hidden'); document.querySelector('#client-config').style.setProperty('visibility','hidden');
@@ -81,15 +81,15 @@ document.querySelector('.sn-qr')?.style.setProperty('visibility','hidden'); docu
 
 **Narasi:**
 
-> Untuk ponsel yang dapat mencapai endpoint, buka aplikasi WireGuard, tekan tombol tambah, lalu pilih Scan from QR code. QR saya tutup karena isinya termasuk kunci privat. Untuk tutorial di laptop ini saya pilih Download .conf, lalu memakai file yang sama di klien uji Ubuntu. Tombol Copy juga menyalin konfigurasi, jadi jangan tempel isinya ke chat atau rekaman.
+> Kalau ponselnya bisa menjangkau server VPN, buka WireGuard, tekan tombol tambah, lalu pilih Scan from QR code. Di video ini QR saya tutup karena memuat kunci privat. Di laptop, saya klik Download .conf dan simpan filenya untuk klien uji. Tombol Copy menyalin konfigurasi yang sama. Isinya perlu disimpan privat.
 
-**Tindakan 3:** Klik **I saved it — view device**. Jika penyamaran gagal, simpan file dan klik tautan ini saat rekaman masih dijeda, lalu baca narasi di halaman detail. Pada detail, tunggu badge `active` sampai 15 detik. Saat perangkat masih `pending`, biarkan kartu memperbarui diri tanpa refresh.
+**Tindakan 3:** Klik **View device**. Jika penyamaran gagal, simpan file dan klik tautan ini saat rekaman masih dijeda, lalu baca narasi di halaman detail. Pada detail, tunggu badge `active` sampai 15 detik. Saat perangkat masih `pending`, biarkan kartu memperbarui diri tanpa refresh.
 
 **Hasil yang diharapkan:** Detail menampilkan `Laptop Tutorial`, provisioning `active`, dan aktivitas `never seen` sebelum klien menyambung. Tidak ada unduh ulang pada detail.
 
 **Tindakan berikutnya:** Pertahankan detail terbuka. Pindah ke PowerShell untuk uji sambungan. Jika konfigurasi hilang, cabut perangkat tersebut, ulangi dengan nama `Laptop Tutorial Ulang`, dan gunakan nama file contoh yang sama setelah memastikan file lama tersingkir.
 
-### 03:05–04:05 — Impor konfigurasi dan uji koneksi
+### 03:05-04:05 Impor konfigurasi dan uji koneksi
 
 **Halaman:** PowerShell di Windows, lalu detail `Laptop Tutorial`.
 
@@ -109,7 +109,7 @@ wsl.exe -d Ubuntu -u root --exec bash /mnt/c/sismul-net/scripts/node/client-test
 
 **Narasi:**
 
-> Script ini memuat file ke antarmuka WireGuard di lingkungan jaringan terisolasi di Ubuntu. Kunci privat tidak dicetak. Tunnel manajemen Windows tetap berjalan. Kita cek apakah klien menjangkau gateway, melakukan handshake, dan berhasil mengirim DNS serta HTTPS melalui tunnel.
+> Sekarang saya pakai file yang tadi diunduh. Perintah pertama menyiapkan klien WireGuard di jaringan terisolasi di Ubuntu. Tunnel manajemen di Windows tetap jalan. Perintah berikutnya mengecek apakah gateway menjawab, handshake tercatat, dan DNS serta HTTPS berhasil lewat tunnel.
 
 **Tindakan 2:** Tunjuk `Client namespace ready`, `PASS ping VPN gateway`, `PASS recent handshake on node for this key`, dan jika muncul, `PASS HTTPS to the Internet through tunnel`. Gulir pada terminal bila baris pertama sudah lewat. Biarkan klien berjalan sampai uji pencabutan.
 
@@ -117,7 +117,7 @@ wsl.exe -d Ubuntu -u root --exec bash /mnt/c/sismul-net/scripts/node/client-test
 
 **Tindakan berikutnya:** Setelah perintah selesai, pindah ke Edge pengguna. Tunggu sekitar 5 detik lalu tekan `Ctrl+R` di halaman detail. Jika setup, ping awal, atau lingkungan untuk klien gagal, lanjutkan jalur cadangan pada bagian setelah 06:55. Jangan aktifkan VPN kedua di Windows.
 
-### 04:05–04:50 — Cek aktivitas dan cabut akses
+### 04:05-04:50 Cek aktivitas dan cabut akses
 
 **Halaman:** Detail `Laptop Tutorial` di `http://127.0.0.1:8081/devices/<id>`.
 
@@ -127,19 +127,19 @@ wsl.exe -d Ubuntu -u root --exec bash /mnt/c/sismul-net/scripts/node/client-test
 
 **Narasi:**
 
-> Active menunjukkan peer sudah dipasang di node. Active recently muncul ketika node baru melihat handshake. Latest handshake menampilkan waktunya, dan Transfer menampilkan byte yang diterima dan dikirim dari sudut pandang node.
+> Saya muat ulang halaman detail. Badge active menunjukkan peer sudah terpasang. Di sebelahnya sekarang ada active recently, karena klien baru saja melakukan handshake. Waktunya ada di Latest handshake. Di bawahnya ada Transfer, yaitu jumlah data yang masuk dan keluar dari sisi node.
 
 **Tindakan 2:** Klik **Revoke device**. Di dialog `Revoke Laptop Tutorial? It will lose VPN access.` klik **OK**. Jangan tinggalkan halaman hingga `revoked` muncul. Tunggu sekitar 15 detik dan gunakan fallback jika status tertahan.
 
 **Narasi:**
 
-> Untuk menutup akses, klik Revoke device dan konfirmasi. Revoking berarti permintaan sedang diproses. Ketika muncul revoked dan peer removed, node sudah mengonfirmasi penghapusan peer.
+> Sekarang saya klik Revoke device dan tekan OK. Kalau masih revoking, tunggu sebentar. Begitu muncul revoked dan peer removed, peer-nya sudah dihapus dari node.
 
 **Hasil yang diharapkan:** Kartu berubah tanpa reload. **Revoke device** hilang, **Recorded lifecycle** berakhir pada `revoked`, dan angka transfer serta waktu handshake terakhir tetap terlihat sebagai riwayat. Jangan lanjut ke klaim pencabutan berhasil jika badge masih `revoking`.
 
 **Tindakan berikutnya:** Pindah ke terminal yang tadi dipakai. Biarkan antarmuka klien uji tetap ada sampai pemeriksaan berikut selesai.
 
-### 04:50–05:30 — Buktikan akses sudah berhenti
+### 04:50-05:30 Buktikan akses sudah berhenti
 
 **Halaman:** PowerShell biasa. `-u root` memberi hak root untuk menjalankan ping dari dalam namespace Ubuntu yang sama.
 
@@ -153,11 +153,11 @@ wsl.exe -d Ubuntu -u root --exec ip netns exec sismul-client-test ping -c 3 -W 2
 
 **Narasi:**
 
-> Saya coba gateway yang tadi berhasil dijangkau dari klien yang sama. Kali ini tiga paket tidak mendapat balasan. Itu membuktikan akses klien uji ke gateway sudah terputus setelah peer dicabut.
+> Kita ping lagi dari klien yang sama. Alamatnya juga sama. Tadi ada balasan, sekarang tiga paket semuanya gagal. Jadi setelah peer dicabut, klien ini sudah tidak bisa menjangkau gateway VPN.
 
 **Hasil yang diharapkan:** `3 packets transmitted, 0 received, 100% packet loss`. Jika alamat masih menjawab, jeda dan cek bahwa perangkat yang dicabut adalah `Laptop Tutorial`; jangan membersihkan namespace untuk membuat uji terlihat berhasil.
 
-**Tindakan 2 — JEDA REKAMAN:** Setelah uji selesai, bersihkan hanya klien demo dan file yang barusan diunduh. Jalankan dari PowerShell biasa. Jika klien tidak pernah dibuat pada jalur cadangan, lewati baris `teardown`.
+**Tindakan 2:** **JEDA REKAMAN.** Setelah uji selesai, bersihkan hanya klien demo dan file yang barusan diunduh. Jalankan dari PowerShell biasa. Jika klien tidak pernah dibuat pada jalur cadangan, lewati baris `teardown`.
 
 ```powershell
 wsl.exe -d Ubuntu -u root --exec bash /mnt/c/sismul-net/scripts/node/client-test.sh teardown
@@ -168,7 +168,7 @@ Set-Clipboard -Value 'SismulNet demo'
 
 **Tindakan berikutnya:** Saat terminal menampilkan `Client test removed.`, kembali ke jendela Edge pengguna dan lanjutkan rekaman. Klik **Sign out** di kanan atas.
 
-### 05:30–06:30 — Admin mengecek kejadian dan kesehatan node
+### 05:30-06:30 Admin mengecek kejadian dan kesehatan node
 
 **Halaman:** Setelah logout pengguna, jendela Edge biasa di `http://127.0.0.1:8081/admin/audit`, lalu `/admin` dan `/admin/users`.
 
@@ -178,19 +178,19 @@ Set-Clipboard -Value 'SismulNet demo'
 
 **Narasi:**
 
-> Setelah pekerjaan selesai, pengguna bisa keluar lewat Sign out. Saya pindah ke akun admin untuk memeriksa pencabutannya. Di Audit log, cari nama perangkat. Baris revoked mencatat bahwa pencabutan sudah dikonfirmasi.
+> Saya keluar dari akun pengguna lewat Sign out, lalu pindah ke jendela admin. Di Audit log, saya cari Laptop Tutorial. Ini baris revoked dari pencabutan yang barusan kita lakukan.
 
 **Tindakan 2:** Tekan `Ctrl+Home` dan klik **Nodes & drift**. Tunjuk **Nodes operational** dan `local-1` pada grafik topologi. Lalu klik **Users** di navbar, tekan `Ctrl+F`, ketik `video2.user@sismulnet.local`, lalu `Enter` dan `Esc`. Pada baris itu saja, klik **Deactivate**, kemudian **OK** pada `Deactivate this account and revoke its devices?`. Jika ada akun atau rincian pribadi di layar, samarkan area itu saat jeda.
 
 **Narasi:**
 
-> Di Nodes & drift, admin bisa mengecek apakah node lokal masih operational. Di Users, saya nonaktifkan akun khusus tutorial ini. Akun demo berhenti dipakai dan riwayat perangkatnya tetap ada.
+> Di Nodes & drift, local-1 masih operational. Sekarang saya buka Users dan nonaktifkan akun Demo Tutorial karena sudah selesai dipakai. Riwayat perangkatnya masih bisa dibuka dari audit.
 
 **Hasil yang diharapkan:** Admin tetap masuk. `Demo Tutorial` muncul sebagai **deactivated** dengan tombol **Reactivate**. Grafik transfer dapat kosong setelah perangkat dicabut. Riwayat perangkat yang dicabut tetap dapat dibuka dari audit.
 
 **Tindakan berikutnya:** Tekan `Ctrl+Home` dan arahkan kursor ke **Sign out** di ujung kanan navbar admin.
 
-### 06:30–06:55 — Sign out dan penutup
+### 06:30-06:55 Sign out dan penutup
 
 **Halaman:** Jendela admin `/admin/users`, lalu `http://127.0.0.1:8081/login`.
 
@@ -200,7 +200,7 @@ Set-Clipboard -Value 'SismulNet demo'
 
 **Narasi:**
 
-> Terakhir, keluar dari akun admin. Itu tadi alurnya, mulai dari menambah perangkat, menyimpan konfigurasi, memeriksa koneksi, sampai mencabut akses. Terima kasih sudah mengikuti tutorial ini.
+> Terakhir, klik Sign out di jendela admin. Tadi kita sudah membuat perangkat, mencoba tersambung, dan mengecek bahwa aksesnya berhenti setelah dicabut. Terima kasih.
 
 **Hasil yang diharapkan:** Halaman login tampil dengan field kata sandi kosong. Akun dan klien uji sudah dibersihkan sesuai alur.
 
@@ -221,10 +221,10 @@ Get-Content .\tmp\final\live-e2e-final.txt | Select-String 'PASS ping VPN gatewa
 
 **Narasi cadangan sebelum revoke:**
 
-> Koneksi perangkat baru belum bisa saya uji pada pengambilan ini. Ini hasil pengujian lokal yang sudah dilakukan sebelumnya dengan perangkat sekali pakai. Di sana, handshake, DNS, dan HTTPS lewat tunnel berhasil. Saya akan lanjut menunjukkan cara mencabut perangkat yang baru kita buat.
+> Saya belum berhasil menguji koneksi perangkat yang baru dibuat untuk rekaman ini. Yang di layar adalah hasil tes sebelumnya dari perangkat uji lain. Di tes itu, handshake, DNS, dan HTTPS lewat tunnel berhasil. Sekarang saya tunjukkan cara mencabut perangkat yang baru kita buat.
 
 **Narasi cadangan setelah revoke:**
 
-> Hasil pengujian sebelumnya juga menunjukkan bahwa klien kehilangan akses gateway dan internet setelah node menghapus peer. Di halaman saat ini, status perangkat demo bisa dicek lewat badge provisioning.
+> Di tes yang sama, gateway dan internet lewat tunnel tidak bisa dijangkau setelah peer dihapus. Untuk perangkat di rekaman ini, kita bisa cek hasil pencabutannya di badge provisioning.
 
 **Tindakan berikutnya:** Lanjutkan dari 05:30. Jika namespace sempat dibuat untuk demo ini, bersihkan dengan `teardown` setelah pengecekan dan hapus file demo. Jika keadaan node belum pulih, jangan mengklaim pencabutan selesai sampai statusnya `revoked`.
