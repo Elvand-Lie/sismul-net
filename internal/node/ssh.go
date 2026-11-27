@@ -62,6 +62,8 @@ type SSHDriver struct {
 	Region               string
 	ManagementTarget     string
 	ManagementConfigFile string
+	// Subnet is this node's tunnel /24; peers outside .3-.254 are never sent.
+	Subnet netip.Prefix
 }
 
 func (d SSHDriver) ApplyPeer(ctx context.Context, p PeerConfig) error { return d.manage(ctx, "add", p) }
@@ -71,8 +73,7 @@ func (d SSHDriver) RemovePeer(ctx context.Context, p PeerConfig) error {
 
 // manage sends validated JSON on stdin to a fixed forced command, never a shell string.
 func (d SSHDriver) manage(ctx context.Context, operation string, p PeerConfig) error {
-	ip, err := netip.ParseAddr(p.Address)
-	if !wireguard.ValidKey(p.PublicKey) || err != nil || !netip.MustParsePrefix("10.8.1.0/24").Contains(ip) || ip.Compare(netip.MustParseAddr("10.8.1.3")) < 0 || ip.Compare(netip.MustParseAddr("10.8.1.254")) > 0 {
+	if !wireguard.ValidKey(p.PublicKey) || !wireguard.ManagedAddress(d.Subnet, p.Address) {
 		return errors.New("invalid managed peer")
 	}
 	if d.ManagementTarget == "" || d.ManagementConfigFile == "" {

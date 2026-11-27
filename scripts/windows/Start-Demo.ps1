@@ -105,8 +105,16 @@ foreach ($port in 8080,8081) {
  $ready = $false
  for ($attempt=0; $attempt -lt 15; $attempt++) {
   try {
-   $observed = Invoke-RestMethod "http://127.0.0.1:$port/api/node" -TimeoutSec 10
-   $page = Invoke-WebRequest "http://127.0.0.1:$port/" -UseBasicParsing -TimeoutSec 10
+   if ($port -eq 8081) {
+    # The authenticated control plane exposes only an anonymous health probe.
+    $health = Invoke-RestMethod "http://127.0.0.1:$port/healthz" -TimeoutSec 10
+    $observed = @($health.nodes | Where-Object { $_.id -eq $node.id })[0]
+    $page = Invoke-WebRequest "http://127.0.0.1:$port/login" -UseBasicParsing -TimeoutSec 10
+   } else {
+    $observed = Invoke-RestMethod "http://127.0.0.1:$port/api/node" -TimeoutSec 10
+    $page = Invoke-WebRequest "http://127.0.0.1:$port/" -UseBasicParsing -TimeoutSec 10
+   }
+   if (!$observed) { throw 'Node missing from dashboard health' }
    if ($observed.state -ne 'operational' -or !$observed.observed -or $observed.public_key -ne $node.public_key) { throw 'Unexpected dashboard node observation' }
    if ($page.StatusCode -ne 200) { throw 'Dashboard/database unavailable' }
    $ready = $true; break

@@ -3,8 +3,10 @@ package store
 import (
 	"context"
 	"database/sql"
-	_ "embed"
+	"embed"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -12,24 +14,32 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
-//go:embed migrations/001_devices.sql
-var schema string
+//go:embed migrations/*.sql
+var migrations embed.FS
 
-var ErrInvalid = errors.New("invalid device name or region")
+// Applied in order; each file runs once inside the migration transaction.
+var migrationFiles = []string{"001_devices.sql", "002_accounts_regions.sql"}
+
+var ErrInvalid = errors.New("invalid device name, type or region")
 var ErrFull = errors.New("no free addresses on this node")
+
+// ActivityWindow is how recent a handshake must be to count as "active recently".
+// It is an activity hint, not a WireGuard session state.
+var ActivityWindow = 180 * time.Second
 
 type Store struct{ DB *sql.DB }
 type Node struct {
-	ID, Region, Endpoint, PublicKey, LastError string
-	LastObserved                               sql.NullTime
-	Drift                                      string
+	ID, Region, Endpoint, PublicKey, Subnet, LastError string
+	LastObserved                                       sql.NullTime
+	Drift                                              string
 }
 type Device struct {
-	ID, PeerID                                                            int64
+	ID, PeerID, OwnerID                                                   int64
 	Name, NodeID, Region, PublicKey, Address, State, LastError, NodeError string
+	Kind, OwnerEmail                                                      string
 	CreatedAt                                                             time.Time
 	LastObserved                                                          sql.NullTime
-	LastHandshake                                                         int64
+	LastHandshake, RxBytes, TxBytes                                       int64
 	Attempts                                                              int
 }
 
@@ -48,7 +58,8 @@ func Open(ctx context.Context, dsn string) (*Store, error) {
 	return &Store{DB: db}, nil
 }
 
-// Migrate applies the additive first schema once, under a database lock.
+// Migrate applies pending schema versions in one transaction under a database lock,
+// so two starting processes cannot interleave and a failure leaves no partial schema.
 func (s *Store) Migrate(ctx context.Context) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -61,32 +72,40 @@ func (s *Store) Migrate(ctx context.Context) error {
 	if _, err = tx.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations(version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`); err != nil {
 		return err
 	}
-	var exists bool
-	if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version=1)`).Scan(&exists); err != nil {
-		return err
-	}
-	if !exists {
-		if _, err = tx.ExecContext(ctx, schema); err != nil {
+	for i, name := range migrationFiles {
+		version := i + 1
+		var exists bool
+		if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version=$1)`, version).Scan(&exists); err != nil {
 			return err
 		}
-		if _, err = tx.ExecContext(ctx, `INSERT INTO schema_migrations(version) VALUES(1)`); err != nil {
+		if exists {
+			continue
+		}
+		body, err := migrations.ReadFile("migrations/" + name)
+		if err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, string(body)); err != nil {
+			return fmt.Errorf("migration %d: %w", version, err)
+		}
+		if _, err = tx.ExecContext(ctx, `INSERT INTO schema_migrations(version) VALUES($1)`, version); err != nil {
 			return err
 		}
 	}
 	return tx.Commit()
 }
 
-// EnsureNode never silently replaces an existing node's endpoint or server key.
+// EnsureNode never silently replaces an existing node's endpoint, key or subnet.
 func (s *Store) EnsureNode(ctx context.Context, n Node) error {
-	_, err := s.DB.ExecContext(ctx, `INSERT INTO nodes(id,region,endpoint,public_key) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO NOTHING`, n.ID, n.Region, n.Endpoint, n.PublicKey)
+	_, err := s.DB.ExecContext(ctx, `INSERT INTO nodes(id,region,endpoint,public_key,subnet) VALUES($1,$2,$3,$4,$5::cidr) ON CONFLICT(id) DO NOTHING`, n.ID, n.Region, n.Endpoint, n.PublicKey, n.Subnet)
 	if err != nil {
+		return errors.New("cannot register node " + n.ID + "; check its subnet is a unique 10.8.x.0/24")
+	}
+	var endpoint, key, subnet string
+	if err = s.DB.QueryRowContext(ctx, `SELECT endpoint,public_key,subnet::text FROM nodes WHERE id=$1`, n.ID).Scan(&endpoint, &key, &subnet); err != nil {
 		return err
 	}
-	var endpoint, key string
-	if err = s.DB.QueryRowContext(ctx, `SELECT endpoint,public_key FROM nodes WHERE id=$1`, n.ID).Scan(&endpoint, &key); err != nil {
-		return err
-	}
-	if endpoint != n.Endpoint || key != n.PublicKey {
+	if endpoint != n.Endpoint || key != n.PublicKey || subnet != n.Subnet {
 		return errors.New("node metadata differs; review the database node before changing it")
 	}
 	return nil
@@ -107,7 +126,7 @@ func (s *Store) UpdateEndpoint(ctx context.Context, id, key, previous, next stri
 }
 
 func (s *Store) Nodes(ctx context.Context) ([]Node, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT id,region,endpoint,public_key,last_error,last_observed_at,drift::text FROM nodes WHERE enabled ORDER BY id`)
+	rows, err := s.DB.QueryContext(ctx, `SELECT id,region,endpoint,public_key,subnet::text,last_error,last_observed_at,drift::text FROM nodes WHERE enabled ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +134,7 @@ func (s *Store) Nodes(ctx context.Context) ([]Node, error) {
 	result := []Node{}
 	for rows.Next() {
 		var n Node
-		if err = rows.Scan(&n.ID, &n.Region, &n.Endpoint, &n.PublicKey, &n.LastError, &n.LastObserved, &n.Drift); err != nil {
+		if err = rows.Scan(&n.ID, &n.Region, &n.Endpoint, &n.PublicKey, &n.Subnet, &n.LastError, &n.LastObserved, &n.Drift); err != nil {
 			return nil, err
 		}
 		result = append(result, n)
@@ -123,11 +142,19 @@ func (s *Store) Nodes(ctx context.Context) ([]Node, error) {
 	return result, rows.Err()
 }
 
+// DeviceKinds are the selectable device types (icons only; no behavioural change).
+var DeviceKinds = []string{"laptop", "phone", "tablet", "desktop", "other"}
+
+// ValidDeviceName rejects empty, oversized and control-character names.
+func ValidDeviceName(name string) bool {
+	return name != "" && len([]rune(name)) <= 100 && strings.IndexFunc(name, unicode.IsControl) < 0
+}
+
 // Create serializes address allocation per node. Configuration generation happens
 // before commit; only its public key is written to SQL, never the private config.
-func (s *Store) Create(ctx context.Context, name, nodeID string, generate func(Node, string) (string, string, error)) (Device, string, error) {
+func (s *Store) Create(ctx context.Context, ownerID int64, name, kind, nodeID string, generate func(Node, string) (string, string, error)) (Device, string, error) {
 	name = strings.TrimSpace(name)
-	if name == "" || len([]rune(name)) > 100 || strings.IndexFunc(name, unicode.IsControl) >= 0 {
+	if !ValidDeviceName(name) || !slices.Contains(DeviceKinds, kind) {
 		return Device{}, "", ErrInvalid
 	}
 	tx, err := s.DB.BeginTx(ctx, nil)
@@ -136,15 +163,18 @@ func (s *Store) Create(ctx context.Context, name, nodeID string, generate func(N
 	}
 	defer tx.Rollback()
 	var n Node
-	err = tx.QueryRowContext(ctx, `SELECT id,region,endpoint,public_key FROM nodes WHERE id=$1 AND enabled FOR UPDATE`, nodeID).Scan(&n.ID, &n.Region, &n.Endpoint, &n.PublicKey)
+	err = tx.QueryRowContext(ctx, `SELECT id,region,endpoint,public_key,subnet::text FROM nodes WHERE id=$1 AND enabled FOR UPDATE`, nodeID).Scan(&n.ID, &n.Region, &n.Endpoint, &n.PublicKey, &n.Subnet)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Device{}, "", ErrInvalid
 	}
 	if err != nil {
 		return Device{}, "", err
 	}
+	// The node row lock serializes allocators; the partial unique index is the backstop.
 	var address string
-	err = tx.QueryRowContext(ctx, `SELECT host(inet '10.8.1.0'+candidate) FROM generate_series(3,254) candidate WHERE NOT EXISTS(SELECT 1 FROM peers WHERE node_id=$1 AND state<>'revoked' AND address=inet '10.8.1.0'+candidate) ORDER BY candidate LIMIT 1`, nodeID).Scan(&address)
+	err = tx.QueryRowContext(ctx, `SELECT host(set_masklen(n.subnet::inet + candidate, 32)) FROM nodes n, generate_series(3,254) candidate
+		WHERE n.id=$1 AND NOT EXISTS(SELECT 1 FROM peers p WHERE p.node_id=n.id AND p.state<>'revoked' AND p.address=set_masklen(n.subnet::inet + candidate, 32))
+		ORDER BY candidate LIMIT 1`, nodeID).Scan(&address)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Device{}, "", ErrFull
 	}
@@ -155,8 +185,11 @@ func (s *Store) Create(ctx context.Context, name, nodeID string, generate func(N
 	if err != nil {
 		return Device{}, "", err
 	}
-	d := Device{Name: name, NodeID: n.ID, Region: n.Region, PublicKey: key, Address: address, State: "pending"}
-	err = tx.QueryRowContext(ctx, `INSERT INTO devices(owner_id,name,public_key) VALUES(1,$1,$2) RETURNING id,created_at`, name, key).Scan(&d.ID, &d.CreatedAt)
+	d := Device{Name: name, Kind: kind, NodeID: n.ID, Region: n.Region, PublicKey: key, Address: address, State: "pending", OwnerID: ownerID}
+	err = tx.QueryRowContext(ctx, `INSERT INTO devices(owner_id,name,kind,public_key) SELECT id,$2,$3,$4 FROM users WHERE id=$1 AND active RETURNING id,created_at`, ownerID, name, kind, key).Scan(&d.ID, &d.CreatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Device{}, "", ErrInvalid
+	}
 	if err != nil {
 		return Device{}, "", err
 	}
@@ -164,7 +197,7 @@ func (s *Store) Create(ctx context.Context, name, nodeID string, generate func(N
 	if err != nil {
 		return Device{}, "", err
 	}
-	if _, err = tx.ExecContext(ctx, `INSERT INTO audit_log(actor_id,device_id,event) VALUES(1,$1,'pending')`, d.ID); err != nil {
+	if err = audit(ctx, tx, ownerID, d.ID, "pending", n.ID, ""); err != nil {
 		return Device{}, "", err
 	}
 	if err = tx.Commit(); err != nil {
@@ -173,22 +206,25 @@ func (s *Store) Create(ctx context.Context, name, nodeID string, generate func(N
 	return d, config, nil
 }
 
-const deviceSelect = `SELECT d.id,p.id,d.name,p.node_id,n.region,d.public_key,host(p.address),p.state,p.last_error,n.last_error,d.created_at,p.last_observed_at,p.last_handshake,p.attempts FROM devices d JOIN peers p ON p.device_id=d.id JOIN nodes n ON n.id=p.node_id`
+const deviceSelect = `SELECT d.id,p.id,d.owner_id,coalesce(u.email,u.display_name),d.name,d.kind,p.node_id,n.region,d.public_key,host(p.address),p.state,p.last_error,n.last_error,d.created_at,p.last_observed_at,p.last_handshake,p.rx_bytes,p.tx_bytes,p.attempts
+FROM devices d JOIN peers p ON p.device_id=d.id JOIN nodes n ON n.id=p.node_id JOIN users u ON u.id=d.owner_id`
 
 func scanDevices(rows *sql.Rows) ([]Device, error) {
 	defer rows.Close()
 	result := []Device{}
 	for rows.Next() {
 		var d Device
-		if err := rows.Scan(&d.ID, &d.PeerID, &d.Name, &d.NodeID, &d.Region, &d.PublicKey, &d.Address, &d.State, &d.LastError, &d.NodeError, &d.CreatedAt, &d.LastObserved, &d.LastHandshake, &d.Attempts); err != nil {
+		if err := rows.Scan(&d.ID, &d.PeerID, &d.OwnerID, &d.OwnerEmail, &d.Name, &d.Kind, &d.NodeID, &d.Region, &d.PublicKey, &d.Address, &d.State, &d.LastError, &d.NodeError, &d.CreatedAt, &d.LastObserved, &d.LastHandshake, &d.RxBytes, &d.TxBytes, &d.Attempts); err != nil {
 			return nil, err
 		}
 		result = append(result, d)
 	}
 	return result, rows.Err()
 }
-func (s *Store) Devices(ctx context.Context) ([]Device, error) {
-	rows, err := s.DB.QueryContext(ctx, deviceSelect+` ORDER BY d.id DESC`)
+
+// Devices lists one owner's devices, or every device when ownerID is 0 (admin view).
+func (s *Store) Devices(ctx context.Context, ownerID int64) ([]Device, error) {
+	rows, err := s.DB.QueryContext(ctx, deviceSelect+` WHERE $1=0 OR d.owner_id=$1 ORDER BY d.id DESC`, ownerID)
 	if err != nil {
 		return nil, err
 	}
@@ -217,7 +253,7 @@ func (s *Store) PeersForNode(ctx context.Context, tx *sql.Tx, id string) ([]Devi
 }
 
 // Revoke writes desired state only. The reconciler confirms actual removal later.
-func (s *Store) Revoke(ctx context.Context, id int64) (string, string, error) {
+func (s *Store) Revoke(ctx context.Context, id, actorID int64) (string, string, error) {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return "", "", err
@@ -233,13 +269,21 @@ func (s *Store) Revoke(ctx context.Context, id int64) (string, string, error) {
 		if _, err = tx.ExecContext(ctx, `UPDATE peers SET state='revoking',last_error='' WHERE device_id=$1`, id); err != nil {
 			return "", "", err
 		}
-		if _, err = tx.ExecContext(ctx, `INSERT INTO audit_log(actor_id,device_id,event) VALUES(1,$1,'revoking')`, id); err != nil {
+		if err = audit(ctx, tx, actorID, id, "revoking", nodeID, ""); err != nil {
 			return "", "", err
 		}
 	}
 	return nodeID, state, tx.Commit()
 }
 
+// InProgress reports a desired state the reconciler has not yet confirmed.
+func (d Device) InProgress() bool { return d.State == "pending" || d.State == "revoking" }
+
+// CanRevoke reports whether a revoke request would change desired state.
+func (d Device) CanRevoke() bool { return d.State == "pending" || d.State == "active" }
+
+// Activity is derived from the latest observed handshake. WireGuard has no session,
+// so "inactive" means "no recent handshake", not "disconnected".
 func (d Device) Activity() string {
 	if d.State == "revoked" {
 		return "peer removed"
@@ -251,7 +295,7 @@ func (d Device) Activity() string {
 		return "never seen"
 	}
 	age := time.Now().Unix() - d.LastHandshake
-	if age >= 0 && age <= 180 {
+	if age >= 0 && age <= int64(ActivityWindow/time.Second) {
 		return "active recently"
 	}
 	return "inactive"
@@ -275,6 +319,36 @@ func (s *Store) History(ctx context.Context, id int64) ([]Event, error) {
 			return nil, err
 		}
 		result = append(result, e)
+	}
+	return result, rows.Err()
+}
+
+// NodeSummary counts managed peers per lifecycle state for the admin dashboard.
+type NodeSummary struct {
+	NodeID                             string
+	Pending, Active, Revoking, Revoked int
+	Failing                            int
+	RxBytes, TxBytes                   int64
+}
+
+func (s *Store) NodeSummaries(ctx context.Context) (map[string]NodeSummary, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT node_id,
+		count(*) FILTER (WHERE state='pending'), count(*) FILTER (WHERE state='active'),
+		count(*) FILTER (WHERE state='revoking'), count(*) FILTER (WHERE state='revoked'),
+		count(*) FILTER (WHERE state IN ('pending','revoking') AND last_error<>''),
+		coalesce(sum(rx_bytes) FILTER (WHERE state<>'revoked'),0), coalesce(sum(tx_bytes) FILTER (WHERE state<>'revoked'),0)
+		FROM peers GROUP BY node_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := map[string]NodeSummary{}
+	for rows.Next() {
+		var n NodeSummary
+		if err = rows.Scan(&n.NodeID, &n.Pending, &n.Active, &n.Revoking, &n.Revoked, &n.Failing, &n.RxBytes, &n.TxBytes); err != nil {
+			return nil, err
+		}
+		result[n.NodeID] = n
 	}
 	return result, rows.Err()
 }

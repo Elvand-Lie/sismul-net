@@ -83,7 +83,15 @@ func main() {
 	endpoint := flag.String("refresh-endpoint", "", "operator-reviewed IPv4 node endpoint; preview unless -apply-endpoint")
 	nodeID := flag.String("node", "local-1", "node to update during endpoint recovery")
 	applyEndpoint := flag.Bool("apply-endpoint", false, "persist the reviewed endpoint in PostgreSQL and external app config")
+	adminEmail := flag.String("create-admin", "", "create or claim the first admin account (password read from stdin)")
+	adminName := flag.String("admin-name", "Administrator", "display name for -create-admin")
 	flag.Parse()
+	if *adminEmail != "" {
+		if err := createAdmin(*configPath, *adminEmail, *adminName); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *endpoint != "" || *applyEndpoint {
 		if err := refreshEndpoint(*configPath, *nodeID, *endpoint, *applyEndpoint); err != nil {
 			log.Fatal(err)

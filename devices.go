@@ -1,239 +1,322 @@
 package main
 
 import (
-	"crypto/rand"
-	"crypto/subtle"
 	"database/sql"
-	"encoding/json"
+	"encoding/base64"
 	"errors"
 	"html/template"
 	"log"
-	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
-	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	qrcode "github.com/skip2/go-qrcode"
 
 	"github.com/Elvand-Lie/sismul-net/internal/node"
-	"github.com/Elvand-Lie/sismul-net/internal/reconcile"
 	"github.com/Elvand-Lie/sismul-net/internal/store"
 	"github.com/Elvand-Lie/sismul-net/internal/wireguard"
 )
 
-type deviceApplication struct {
-	store   *store.Store
-	drivers map[string]node.NodeDriver
-	workers map[string]*reconcile.Worker
-	csrf    string
-}
-type deviceView struct {
-	CSRF     string
-	Devices  []store.Device
-	Nodes    []store.Node
-	Statuses []node.Status
-	Device   store.Device
-	Config   string
-	History  []store.Event
-	Refresh  bool
+// regionView joins a node's desired metadata with its latest observation.
+type regionView struct {
+	Node      store.Node
+	Status    node.Status
+	Summary   store.NodeSummary
+	Simulated bool
 }
 
-var devicePages = template.Must(template.New("devices").Funcs(template.FuncMap{"handshakeTime": formatHandshake}).Parse(`
-{{define "head"}}<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>SismulNet devices</title>
-{{if .Refresh}}<meta http-equiv="refresh" content="3">{{end}}
-<style>body{font:16px system-ui;max-width:1100px;margin:2rem auto;padding:0 1rem}nav,a,button{margin-right:.6rem}table{width:100%;border-collapse:collapse}td,th{padding:.65rem;text-align:left;border-bottom:1px solid #ccc}input,select,button{font:inherit;padding:.4rem}textarea{width:100%;height:19rem}code{overflow-wrap:anywhere}.scroll{overflow-x:auto}.error{color:#a11}</style></head><body>
-<h1>SismulNet</h1><nav><a href="/">Devices and nodes</a><a href="/devices/new">Add device</a><a href="/api/node">Live node JSON</a></nav>
-<p>Local operator demo. Authentication and multi-user authorization are not implemented.</p>{{end}}
-{{define "list"}}{{template "head" .}}
-<h2>Actual node observations</h2>{{range .Statuses}}<section><h3>{{.Name}} · {{.Region}}</h3><p>{{.State}} · {{.Detail}}</p>{{if .Observed}}<p>WireGuard interface wg0 up: {{.InterfaceUp}} · Peer count: {{.PeerCount}} · Latest handshake: {{handshakeTime .LatestHandshake}}</p>{{else}}<p>Interface status, peers and activity: not observed.</p>{{end}}<small>Checked {{.CheckedAt}}</small></section>{{end}}
-<h2>Devices</h2><div class="scroll"><table><tr><th>Device</th><th>Region</th><th>Address</th><th>Provisioning</th><th>Activity</th><th>Last error</th></tr>
-{{range .Devices}}<tr><td><a href="/devices/{{.ID}}">{{.Name}}</a></td><td>{{.Region}}</td><td>{{.Address}}</td><td>{{.State}}</td><td>{{.Activity}}</td><td class="error">{{.LastError}}</td></tr>{{else}}<tr><td colspan="6">No application-managed devices yet.</td></tr>{{end}}</table></div>
-<h2>Drift (reported, never automatically deleted)</h2>{{range .Nodes}}<h3>{{.ID}}</h3>{{if .LastError}}<p class="error">{{.LastError}}; drift observation may be stale.</p>{{end}}<pre>{{.Drift}}</pre>{{end}}<p>The existing demonstration peer is reserved and remains unmanaged.</p></body></html>{{end}}
-{{define "new"}}{{template "head" .}}<h2>Add device</h2><form method="POST" action="/devices">
-<input type="hidden" name="csrf" value="{{.CSRF}}"><label>Name <input name="name" required maxlength="100"></label>
-<label>Region <select name="region">{{range .Nodes}}<option value="{{.ID}}">{{.Region}}</option>{{end}}</select></label><button>Create device</button></form>
-<p>The next response shows your private configuration once. Save it before leaving; if lost, revoke the device and create a replacement.</p></body></html>{{end}}
-{{define "detail"}}{{template "head" .}}<h2>{{.Device.Name}}</h2><p>Region: {{.Device.Region}} · Address: {{.Device.Address}}/32</p>
-<p>Provisioning: <strong>{{.Device.State}}</strong> · Activity: {{.Device.Activity}}</p><p>Latest observed handshake: {{handshakeTime .Device.LastHandshake}}</p>
-<p class="error">{{.Device.LastError}} {{.Device.NodeError}}</p><p>Attempts: {{.Device.Attempts}} · Public key: <code>{{.Device.PublicKey}}</code></p>
-{{if .Config}}<h3>Save this configuration now</h3><p>This is the one-time create response. The server does not store your private key. Do not resubmit this form response.</p>
-<textarea id="client-config" readonly autocomplete="off" spellcheck="false" data-filename="sn-{{.Device.ID}}.conf">{{.Config}}</textarea><p><button id="download-config" type="button">Download configuration</button><a href="/devices/{{.Device.ID}}">I saved it — view current status</a></p><script src="/config-download.js" defer></script>
-{{else}}<p>The configuration cannot be retrieved again. If it is lost, revoke this device and create a replacement.</p>{{end}}
-{{if or (eq .Device.State "pending") (eq .Device.State "active")}}<form method="POST" action="/devices/{{.Device.ID}}/revoke"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Revoke device</button></form>{{end}}
-<h3>Recorded lifecycle</h3><ul>{{range .History}}<li>{{.Event}} — {{.CreatedAt}}</li>{{end}}</ul><a href="/devices/{{.Device.ID}}">Refresh status</a></body></html>{{end}}
-`))
-
-func newDeviceApplication(s *store.Store, drivers map[string]node.NodeDriver, workers map[string]*reconcile.Worker) http.Handler {
-	app := &deviceApplication{store: s, drivers: drivers, workers: workers, csrf: rand.Text()}
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", app.list)
-	mux.HandleFunc("GET /devices", app.list)
-	mux.HandleFunc("GET /devices/new", app.newForm)
-	mux.HandleFunc("POST /devices", app.create)
-	mux.HandleFunc("POST /devices/new", app.create)
-	mux.HandleFunc("GET /devices/{id}", app.detail)
-	mux.HandleFunc("POST /devices/{id}/revoke", app.revoke)
-	mux.HandleFunc("GET /api/node", func(w http.ResponseWriter, r *http.Request) {
-		nodes, err := s.Nodes(r.Context())
-		if err != nil || len(nodes) == 0 {
-			http.Error(w, "Node unavailable", 503)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		driver := drivers[nodes[0].ID]
-		if driver == nil {
-			http.Error(w, "Node driver not configured", 503)
-			return
-		}
-		if err := json.NewEncoder(w).Encode(driver.Status(r.Context())); err != nil {
-			log.Print("node response write failed")
-		}
-	})
-	mux.HandleFunc("GET /config-download.js", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/javascript")
-		w.Write([]byte(`document.getElementById('download-config').addEventListener('click',()=>{const t=document.getElementById('client-config');const u=URL.createObjectURL(new Blob([t.value],{type:'text/plain'}));const a=document.createElement('a');a.href=u;a.download=t.dataset.filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});`))
-	})
-	protected := http.NewCrossOriginProtection().Handler(mux)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		host := r.Host
-		if h, _, err := net.SplitHostPort(host); err == nil {
-			host = h
-		}
-		if host != "127.0.0.1" && strings.ToLower(host) != "localhost" {
-			http.Error(w, "Local host required", 403)
-			return
-		}
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("Pragma", "no-cache")
-		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
-		protected.ServeHTTP(w, r)
-	})
+type dashboardStats struct {
+	Devices, Active, Pending, Revoking, Live  int
+	Nodes, Operational, Failing, Drift, Users int
 }
 
-func (a *deviceApplication) render(w http.ResponseWriter, page string, v deviceView) {
-	v.CSRF = a.csrf
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := devicePages.ExecuteTemplate(w, page, v); err != nil {
-		log.Print("device response write failed")
+type lifecycleStep struct{ Name, Class string }
+
+// nodeStatus prefers the reconciler's recent observation, so page views and polling
+// do not open extra SSH sessions to the node.
+func (a *webApp) nodeStatus(c *gin.Context, id string) node.Status {
+	if w := a.workers[id]; w != nil {
+		if s, ok := w.Observed(15 * time.Second); ok {
+			return s
+		}
 	}
+	if d := a.drivers[id]; d != nil {
+		return d.Status(c.Request.Context())
+	}
+	return node.Status{Name: id, State: "unconfigured", Detail: "No driver configured"}
 }
-func (a *deviceApplication) list(w http.ResponseWriter, r *http.Request) {
-	devices, err := a.store.Devices(r.Context())
+
+func (a *webApp) regions(c *gin.Context) ([]regionView, error) {
+	nodes, err := a.store.Nodes(c.Request.Context())
 	if err != nil {
-		http.Error(w, "Cannot read devices", 503)
+		return nil, err
+	}
+	summaries, err := a.store.NodeSummaries(c.Request.Context())
+	if err != nil {
+		return nil, err
+	}
+	result := []regionView{}
+	for _, n := range nodes {
+		result = append(result, regionView{Node: n, Status: a.nodeStatus(c, n.ID), Summary: summaries[n.ID], Simulated: a.simulated[n.ID]})
+	}
+	return result, nil
+}
+
+// ownedDevices returns the caller's devices; admins see every device.
+func (a *webApp) ownedDevices(c *gin.Context) ([]store.Device, error) {
+	s := a.session(c)
+	owner := s.User.ID
+	if s.User.IsAdmin() {
+		owner = 0
+	}
+	return a.store.Devices(c.Request.Context(), owner)
+}
+
+func deviceStats(devices []store.Device) dashboardStats {
+	var st dashboardStats
+	for _, d := range devices {
+		switch d.State {
+		case "active":
+			st.Active++
+		case "pending":
+			st.Pending++
+		case "revoking":
+			st.Revoking++
+		}
+		if d.State != "revoked" {
+			st.Devices++
+		}
+		if d.Activity() == "active recently" {
+			st.Live++
+		}
+	}
+	return st
+}
+
+func (a *webApp) dashboard(c *gin.Context) {
+	devices, err := a.ownedDevices(c)
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Cannot read devices.")
 		return
 	}
-	nodes, err := a.store.Nodes(r.Context())
+	regions, err := a.regions(c)
 	if err != nil {
-		http.Error(w, "Cannot read nodes", 503)
+		a.renderError(c, http.StatusServiceUnavailable, "Cannot read regions.")
+		return
+	}
+	a.render(c, http.StatusOK, "dashboard", view{Title: "Dashboard", Active: "dashboard", Devices: devices, Regions: regions, Stats: deviceStats(devices)})
+}
+
+func (a *webApp) deviceTable(c *gin.Context) {
+	devices, err := a.ownedDevices(c)
+	if err != nil {
+		c.Status(http.StatusServiceUnavailable)
+		return
+	}
+	a.fragment(c, "device-table", view{Devices: devices})
+}
+
+func (a *webApp) newDevice(c *gin.Context) {
+	a.renderNewDevice(c, http.StatusOK, "", map[string]string{"kind": "laptop"})
+}
+
+func (a *webApp) renderNewDevice(c *gin.Context, code int, message string, form map[string]string) {
+	regions, err := a.regions(c)
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Cannot read regions.")
+		return
+	}
+	if form["region"] == "" && len(regions) > 0 {
+		form["region"] = regions[0].Node.ID
+	}
+	a.render(c, code, "device_new", view{Title: "Add device", Active: "new", Regions: regions, Kinds: store.DeviceKinds, Form: form, Error: message})
+}
+
+// createDevice commits a pending peer and returns the client configuration exactly once.
+// The private key exists only in this response; SQL stores the public key only.
+func (a *webApp) createDevice(c *gin.Context) {
+	s := a.session(c)
+	name, kind, region := c.PostForm("name"), c.PostForm("kind"), c.PostForm("region")
+	form := map[string]string{"name": name, "kind": kind, "region": region}
+	if a.drivers[region] == nil {
+		a.renderNewDevice(c, http.StatusBadRequest, "Choose an available region.", form)
+		return
+	}
+	d, config, err := a.store.Create(c.Request.Context(), s.User.ID, name, kind, region, func(n store.Node, address string) (string, string, error) {
+		subnet, err := netip.ParsePrefix(n.Subnet)
+		if err != nil {
+			return "", "", err
+		}
+		return wireguard.Generate(n.Endpoint, n.PublicKey, subnet, address, false)
+	})
+	if errors.Is(err, store.ErrInvalid) || errors.Is(err, store.ErrFull) {
+		a.renderNewDevice(c, http.StatusBadRequest, err.Error()+".", form)
+		return
+	}
+	if err != nil {
+		log.Printf("create device: %v", err)
+		a.renderError(c, http.StatusServiceUnavailable, "Device could not be saved; no configuration was issued.")
+		return
+	}
+	v := view{Title: "Device created", Active: "new", Device: d, Steps: lifecycle(d.State), Config: config}
+	// The QR code is built in memory and embedded as a data URL: it is never
+	// written to disk, cached, logged or exposed through a separate URL.
+	if png, err := qrcode.Encode(config, qrcode.Medium, 320); err == nil {
+		v.QRCode = template.URL("data:image/png;base64," + base64.StdEncoding.EncodeToString(png))
+	}
+	c.Header("X-Sismulnet-Device-ID", strconv.FormatInt(d.ID, 10))
+	a.render(c, http.StatusOK, "device_created", v)
+	a.wake(d.NodeID)
+}
+
+// visibleDevice enforces ownership; other users' devices look like missing pages.
+func (a *webApp) visibleDevice(c *gin.Context) (store.Device, bool) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		a.renderError(c, http.StatusNotFound, "Device not found.")
+		return store.Device{}, false
+	}
+	d, err := a.store.Device(c.Request.Context(), id)
+	s := a.session(c)
+	if errors.Is(err, sql.ErrNoRows) || err == nil && d.OwnerID != s.User.ID && !s.User.IsAdmin() {
+		a.renderError(c, http.StatusNotFound, "Device not found.")
+		return store.Device{}, false
+	}
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Cannot read device.")
+		return store.Device{}, false
+	}
+	return d, true
+}
+
+func (a *webApp) deviceView(c *gin.Context, d store.Device) (view, error) {
+	history, err := a.store.History(c.Request.Context(), d.ID)
+	return view{Title: d.Name, Device: d, History: history, Steps: lifecycle(d.State), Simulated: a.simulated[d.NodeID]}, err
+}
+
+func (a *webApp) deviceDetail(c *gin.Context) {
+	d, ok := a.visibleDevice(c)
+	if !ok {
+		return
+	}
+	v, err := a.deviceView(c, d)
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Cannot read lifecycle.")
+		return
+	}
+	a.render(c, http.StatusOK, "device_detail", v)
+}
+
+// deviceStatus is polled by HTMX while the device is pending or revoking.
+func (a *webApp) deviceStatus(c *gin.Context) {
+	d, ok := a.visibleDevice(c)
+	if !ok {
+		return
+	}
+	v, err := a.deviceView(c, d)
+	if err != nil {
+		c.Status(http.StatusServiceUnavailable)
+		return
+	}
+	a.fragment(c, "device-status", v)
+}
+
+// revokeDevice only records "revoking"; the reconciler removes the peer and
+// marks it revoked after the node confirms the key is gone.
+func (a *webApp) revokeDevice(c *gin.Context) {
+	d, ok := a.visibleDevice(c)
+	if !ok {
+		return
+	}
+	nodeID, _, err := a.store.Revoke(c.Request.Context(), d.ID, a.session(c).User.ID)
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Cannot request revocation.")
+		return
+	}
+	a.wake(nodeID)
+	if c.GetHeader("HX-Request") != "true" {
+		c.Redirect(http.StatusSeeOther, "/devices/"+strconv.FormatInt(d.ID, 10))
+		return
+	}
+	if d, err = a.store.Device(c.Request.Context(), d.ID); err != nil {
+		c.Status(http.StatusServiceUnavailable)
+		return
+	}
+	v, err := a.deviceView(c, d)
+	if err != nil {
+		c.Status(http.StatusServiceUnavailable)
+		return
+	}
+	a.fragment(c, "device-status", v)
+}
+
+func (a *webApp) wake(nodeID string) {
+	if w := a.workers[nodeID]; w != nil {
+		w.Wake()
+	}
+}
+
+// lifecycle marks the provisioning steps for the progress indicator.
+func lifecycle(state string) []lifecycleStep {
+	names := []string{"pending", "active", "revoking", "revoked"}
+	current := 0
+	for i, n := range names {
+		if n == state {
+			current = i
+		}
+	}
+	steps := make([]lifecycleStep, len(names))
+	for i, n := range names {
+		class := "todo"
+		if i < current {
+			class = "done"
+		} else if i == current {
+			class = "current"
+		}
+		steps[i] = lifecycleStep{n, class}
+	}
+	return steps
+}
+
+// health is an unauthenticated readiness probe for the demo launcher. It exposes
+// only node health and the server's public key, never peers or devices.
+func (a *webApp) health(c *gin.Context) {
+	nodes, err := a.store.Nodes(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"state": "database unavailable"})
+		return
+	}
+	type nodeHealth struct {
+		ID        string `json:"id"`
+		State     string `json:"state"`
+		Observed  bool   `json:"observed"`
+		PublicKey string `json:"public_key,omitempty"`
+		PeerCount int    `json:"peer_count"`
+		Simulated bool   `json:"simulated"`
+	}
+	result := []nodeHealth{}
+	overall := "operational"
+	for _, n := range nodes {
+		s := a.nodeStatus(c, n.ID)
+		if s.State != "operational" {
+			overall = "degraded"
+		}
+		result = append(result, nodeHealth{n.ID, s.State, s.Observed, s.PublicKey, s.PeerCount, a.simulated[n.ID]})
+	}
+	c.JSON(http.StatusOK, gin.H{"state": overall, "database": "ok", "nodes": result})
+}
+
+func (a *webApp) apiNodes(c *gin.Context) {
+	regions, err := a.regions(c)
+	if err != nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "database unavailable"})
 		return
 	}
 	statuses := []node.Status{}
-	for _, n := range nodes {
-		if d := a.drivers[n.ID]; d != nil {
-			statuses = append(statuses, d.Status(r.Context()))
-		}
+	for _, r := range regions {
+		statuses = append(statuses, r.Status)
 	}
-	a.render(w, "list", deviceView{Devices: devices, Nodes: nodes, Statuses: statuses})
-}
-func (a *deviceApplication) newForm(w http.ResponseWriter, r *http.Request) {
-	nodes, err := a.store.Nodes(r.Context())
-	if err != nil {
-		http.Error(w, "Cannot read regions", 503)
-		return
-	}
-	a.render(w, "new", deviceView{Nodes: nodes})
-}
-
-// authorizeForm defends localhost state changes from cross-site requests too.
-func (a *deviceApplication) authorizeForm(w http.ResponseWriter, r *http.Request) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, 4096)
-	if r.ParseForm() != nil {
-		http.Error(w, "Invalid form", 400)
-		return false
-	}
-	if subtle.ConstantTimeCompare([]byte(r.PostFormValue("csrf")), []byte(a.csrf)) != 1 {
-		http.Error(w, "Invalid form token; reload the page", 403)
-		return false
-	}
-	return true
-}
-func (a *deviceApplication) create(w http.ResponseWriter, r *http.Request) {
-	if !a.authorizeForm(w, r) {
-		return
-	}
-	if a.drivers[r.PostFormValue("region")] == nil {
-		http.Error(w, "Invalid region", 400)
-		return
-	}
-	d, config, err := a.store.Create(r.Context(), r.PostFormValue("name"), r.PostFormValue("region"), func(n store.Node, address string) (string, string, error) {
-		return wireguard.Generate(n.Endpoint, n.PublicKey, address, false)
-	})
-	if err != nil {
-		code := 503
-		message := "Device could not be saved; no configuration was issued"
-		if errors.Is(err, store.ErrInvalid) || errors.Is(err, store.ErrFull) {
-			code = 400
-			message = err.Error()
-		}
-		http.Error(w, message, code)
-		return
-	}
-	// The config exists only in this response; subsequent GETs never reconstruct it.
-	w.Header().Set("X-Sismulnet-Device-ID", strconv.FormatInt(d.ID, 10))
-	a.render(w, "detail", deviceView{Device: d, Config: config})
-	if worker := a.workers[d.NodeID]; worker != nil {
-		worker.Wake()
-	}
-}
-func (a *deviceApplication) detail(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	d, err := a.store.Device(r.Context(), id)
-	if errors.Is(err, sql.ErrNoRows) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		http.Error(w, "Cannot read device", 503)
-		return
-	}
-	history, err := a.store.History(r.Context(), id)
-	if err != nil {
-		http.Error(w, "Cannot read lifecycle", 503)
-		return
-	}
-	a.render(w, "detail", deviceView{Device: d, History: history, Refresh: d.State == "pending" || d.State == "revoking"})
-}
-func (a *deviceApplication) revoke(w http.ResponseWriter, r *http.Request) {
-	if !a.authorizeForm(w, r) {
-		return
-	}
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	nodeID, state, err := a.store.Revoke(r.Context(), id)
-	if errors.Is(err, sql.ErrNoRows) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		http.Error(w, "Cannot request revocation", 503)
-		return
-	}
-	d, err := a.store.Device(r.Context(), id)
-	if err != nil {
-		http.Error(w, "Revocation saved; refresh device list", 503)
-		return
-	}
-	d.State = state // Confirmed transaction snapshot; the next refresh observes the worker.
-	a.render(w, "detail", deviceView{Device: d, Refresh: state == "revoking"})
-	if worker := a.workers[nodeID]; worker != nil {
-		worker.Wake()
-	}
+	c.JSON(http.StatusOK, statuses)
 }

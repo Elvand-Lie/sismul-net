@@ -1,0 +1,372 @@
+package main
+
+import (
+	"crypto/subtle"
+	"database/sql"
+	"embed"
+	"errors"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"log"
+	"net"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/Elvand-Lie/sismul-net/internal/node"
+	"github.com/Elvand-Lie/sismul-net/internal/reconcile"
+	"github.com/Elvand-Lie/sismul-net/internal/store"
+)
+
+// Templates and static assets are embedded so the control plane ships as one binary.
+//
+//go:embed templates/*.html
+var templateFiles embed.FS
+
+//go:embed static
+var staticFiles embed.FS
+
+const sessionCookie = "sismulnet_session"
+
+// webApp is the control plane UI. Handlers only write desired state to PostgreSQL
+// and wake reconcilers; they never call a NodeDriver mutation themselves.
+type webApp struct {
+	store         *store.Store
+	drivers       map[string]node.NodeDriver
+	workers       map[string]*reconcile.Worker
+	simulated     map[string]bool
+	pages         map[string]*template.Template
+	limiter       *loginLimiter
+	secureCookies bool
+	allowedHosts  map[string]bool
+}
+
+type webOptions struct {
+	SecureCookies  bool
+	AllowedHosts   []string
+	TrustedProxies []string
+	Simulated      map[string]bool
+}
+
+// view carries everything a page or fragment may render.
+type view struct {
+	Title     string
+	Active    string
+	Session   *store.Session
+	CSRF      string
+	Error     string
+	Notice    string
+	Form      map[string]string
+	Kinds     []string
+	Regions   []regionView
+	Topology  topologyView
+	Devices   []store.Device
+	Device    store.Device
+	History   []store.Event
+	Steps     []lifecycleStep
+	Config    string
+	QRCode    template.URL
+	Users     []store.User
+	Audit     []store.AuditEntry
+	Drift     []driftView
+	Transfer  transferChart
+	Stats     dashboardStats
+	Simulated bool
+}
+
+var pageNames = []string{"login", "dashboard", "device_new", "device_created", "device_detail", "admin", "users", "audit", "account", "about", "error"}
+
+func newWebApplication(s *store.Store, drivers map[string]node.NodeDriver, workers map[string]*reconcile.Worker, opts webOptions) (http.Handler, error) {
+	a := &webApp{
+		store: s, drivers: drivers, workers: workers, simulated: opts.Simulated,
+		pages: map[string]*template.Template{}, limiter: newLoginLimiter(),
+		secureCookies: opts.SecureCookies,
+		allowedHosts:  map[string]bool{"127.0.0.1": true, "localhost": true},
+	}
+	if a.simulated == nil {
+		a.simulated = map[string]bool{}
+	}
+	for _, h := range opts.AllowedHosts {
+		a.allowedHosts[strings.ToLower(h)] = true
+	}
+	for _, name := range append(pageNames, "fragments") {
+		files := []string{"templates/layout.html", "templates/partials.html"}
+		if name != "fragments" {
+			files = append(files, "templates/"+name+".html")
+		}
+		t, err := template.New(name).Funcs(templateFuncs).ParseFS(templateFiles, files...)
+		if err != nil {
+			return nil, fmt.Errorf("template %s: %w", name, err)
+		}
+		a.pages[name] = t
+	}
+
+	gin.SetMode(gin.ReleaseMode)
+	r := gin.New()
+	r.Use(gin.Recovery())
+	if err := r.SetTrustedProxies(opts.TrustedProxies); err != nil {
+		return nil, errors.New("invalid trusted_proxies")
+	}
+	r.Use(a.securityHeaders)
+	static, _ := fs.Sub(staticFiles, "static")
+	r.GET("/static/*file", func(c *gin.Context) {
+		c.Header("Cache-Control", "public, max-age=3600")
+		c.FileFromFS(c.Param("file"), http.FS(static))
+	})
+	r.GET("/healthz", a.health)
+	r.GET("/about", a.optionalSession, a.about)
+	r.GET("/login", a.optionalSession, a.loginForm)
+	r.POST("/login", a.login)
+
+	auth := r.Group("/", a.requireSession, a.checkCSRF)
+	auth.GET("/", a.dashboard)
+	auth.GET("/devices", func(c *gin.Context) { c.Redirect(http.StatusSeeOther, "/") })
+	auth.GET("/devices/table", a.deviceTable)
+	auth.GET("/devices/new", a.newDevice)
+	auth.POST("/devices", a.createDevice)
+	auth.GET("/devices/:id", a.deviceDetail)
+	auth.GET("/devices/:id/status", a.deviceStatus)
+	auth.POST("/devices/:id/revoke", a.revokeDevice)
+	auth.GET("/account", a.account)
+	auth.POST("/account/password", a.changePassword)
+	auth.POST("/logout", a.logout)
+
+	admin := auth.Group("/admin", a.requireAdmin)
+	admin.GET("", a.adminDashboard)
+	admin.GET("/users", a.users)
+	admin.POST("/users", a.createUser)
+	admin.POST("/users/:id/active", a.setUserActive)
+	admin.GET("/audit", a.auditLog)
+	auth.GET("/api/nodes", a.requireAdmin, a.apiNodes)
+
+	r.NoRoute(a.optionalSession, func(c *gin.Context) {
+		a.renderError(c, http.StatusNotFound, "Page not found.")
+	})
+	// Rejects cross-site state changes using Sec-Fetch-Site/Origin, including the
+	// login form, which has no session-bound CSRF token yet.
+	return http.NewCrossOriginProtection().Handler(r), nil
+}
+
+// securityHeaders refuses unexpected Host headers (DNS rebinding) and disables
+// caching, because pages can contain one-time configurations.
+func (a *webApp) securityHeaders(c *gin.Context) {
+	host := c.Request.Host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	if !a.allowedHosts[strings.ToLower(host)] {
+		c.AbortWithStatus(http.StatusForbidden)
+		return
+	}
+	h := c.Writer.Header()
+	h.Set("Cache-Control", "no-store")
+	h.Set("Pragma", "no-cache")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+	c.Next()
+}
+
+func (a *webApp) lookupSession(c *gin.Context) (*store.Session, error) {
+	token, err := c.Cookie(sessionCookie)
+	if err != nil || token == "" || len(token) > 64 {
+		return nil, nil
+	}
+	s, err := a.store.SessionByToken(c.Request.Context(), []byte(token))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	c.Set("token", token)
+	return &s, nil
+}
+
+func (a *webApp) optionalSession(c *gin.Context) {
+	if s, err := a.lookupSession(c); err == nil && s != nil {
+		c.Set("session", s)
+	}
+	c.Next()
+}
+
+// requireSession sends anonymous browsers to the login page. HTMX polling requests
+// get an HX-Redirect so an expired session leaves the page cleanly.
+func (a *webApp) requireSession(c *gin.Context) {
+	s, err := a.lookupSession(c)
+	if err != nil {
+		c.AbortWithStatus(http.StatusServiceUnavailable)
+		return
+	}
+	if s == nil {
+		if c.GetHeader("HX-Request") == "true" {
+			c.Header("HX-Redirect", "/login")
+			c.AbortWithStatus(http.StatusUnauthorized)
+			return
+		}
+		c.Redirect(http.StatusSeeOther, "/login")
+		c.Abort()
+		return
+	}
+	c.Set("session", s)
+	c.Next()
+}
+
+func (a *webApp) requireAdmin(c *gin.Context) {
+	if s := a.session(c); s == nil || !s.User.IsAdmin() {
+		a.renderError(c, http.StatusForbidden, "Administrator access is required.")
+		c.Abort()
+		return
+	}
+	c.Next()
+}
+
+// checkCSRF requires the session token on every state change: a hidden form field
+// for normal forms, or the X-CSRF-Token header that app.js adds to HTMX requests.
+func (a *webApp) checkCSRF(c *gin.Context) {
+	if c.Request.Method == http.MethodGet || c.Request.Method == http.MethodHead {
+		c.Next()
+		return
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 8192)
+	token := c.GetHeader("X-CSRF-Token")
+	if token == "" {
+		token = c.PostForm("csrf")
+	}
+	s := a.session(c)
+	if s == nil || subtle.ConstantTimeCompare([]byte(token), []byte(s.CSRF)) != 1 {
+		a.renderError(c, http.StatusForbidden, "Invalid form token. Reload the page and try again.")
+		c.Abort()
+		return
+	}
+	c.Next()
+}
+
+func (a *webApp) session(c *gin.Context) *store.Session {
+	if v, ok := c.Get("session"); ok {
+		return v.(*store.Session)
+	}
+	return nil
+}
+
+func (a *webApp) render(c *gin.Context, code int, page string, v view) {
+	v.Session = a.session(c)
+	if v.Session != nil {
+		v.CSRF = v.Session.CSRF
+	}
+	c.Header("Content-Type", "text/html; charset=utf-8")
+	c.Status(code)
+	if err := a.pages[page].ExecuteTemplate(c.Writer, "layout", v); err != nil {
+		log.Printf("render %s: %v", page, err)
+	}
+}
+
+// fragment renders one partial for an HTMX swap.
+func (a *webApp) fragment(c *gin.Context, name string, v view) {
+	v.Session = a.session(c)
+	if v.Session != nil {
+		v.CSRF = v.Session.CSRF
+	}
+	c.Header("Content-Type", "text/html; charset=utf-8")
+	c.Status(http.StatusOK)
+	if err := a.pages["fragments"].ExecuteTemplate(c.Writer, name, v); err != nil {
+		log.Printf("render fragment %s: %v", name, err)
+	}
+}
+
+func (a *webApp) renderError(c *gin.Context, code int, message string) {
+	a.render(c, code, "error", view{Title: http.StatusText(code), Error: message})
+}
+
+// supervisorName is shown on the About page as required by the project brief.
+const supervisorName = ""
+
+var templateFuncs = template.FuncMap{
+	"supervisor": func() string {
+		if supervisorName == "" {
+			return "(name not yet provided)"
+		}
+		return supervisorName
+	},
+	"handshakeTime": formatHandshake,
+	"half":          func(n int) int { return n / 2 },
+	"chartHeight":   func(rows []transferRow) int { return len(rows)*44 + 4 },
+	"barEnd":        func(width int) int { return 170 + width + 6 },
+	"bytes":         formatBytes,
+	"when": func(t time.Time) string {
+		if t.IsZero() {
+			return "—"
+		}
+		return t.Local().Format("2006-01-02 15:04:05")
+	},
+	"ago": func(unix int64) string {
+		if unix == 0 {
+			return "never"
+		}
+		return formatAge(time.Since(time.Unix(unix, 0)))
+	},
+	"stateClass": func(state string) string {
+		switch state {
+		case "active":
+			return "text-bg-success"
+		case "pending":
+			return "text-bg-warning"
+		case "revoking":
+			return "text-bg-danger"
+		}
+		return "text-bg-secondary"
+	},
+	"activityClass": func(activity string) string {
+		switch activity {
+		case "active recently":
+			return "sn-activity-live"
+		case "inactive":
+			return "sn-activity-idle"
+		case "never seen":
+			return "sn-activity-never"
+		}
+		return "sn-activity-unknown"
+	},
+	"health": func(state string) string {
+		switch state {
+		case "operational":
+			return "ok"
+		case "degraded":
+			return "warn"
+		case "unconfigured":
+			return "off"
+		}
+		return "down"
+	},
+}
+
+func formatBytes(n int64) string {
+	const unit = 1024
+	if n < unit {
+		return fmt.Sprintf("%d B", n)
+	}
+	div, exp := int64(unit), 0
+	for v := n / unit; v >= unit; v /= unit {
+		div *= unit
+		exp++
+	}
+	return fmt.Sprintf("%.1f %ciB", float64(n)/float64(div), "KMGTPE"[exp])
+}
+
+func formatAge(d time.Duration) string {
+	switch {
+	case d < 0:
+		return "just now"
+	case d < time.Minute:
+		return fmt.Sprintf("%ds ago", int(d.Seconds()))
+	case d < time.Hour:
+		return fmt.Sprintf("%dm ago", int(d.Minutes()))
+	case d < 48*time.Hour:
+		return fmt.Sprintf("%dh ago", int(d.Hours()))
+	}
+	return fmt.Sprintf("%dd ago", int(d.Hours()/24))
+}

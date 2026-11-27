@@ -1,95 +1,103 @@
-# SismulNet: self-hosted end-to-end milestone
+# SismulNet
 
-Local Windows Go control plane -> restricted SSH observation -> self-hosted Ubuntu WireGuard node.
-Windows WireGuard client -> UDP 51820 -> Ubuntu node (split tunnel verified).
-IPv4 Internet forwarding through the node is Stage 2 and remains unapplied.
+A web control plane for multi-region WireGuard VPNs (Tugas Besar Sistem Multimedia,
+Kelompok 14). Users sign in, register devices, pick a region, receive a one-time
+configuration and QR code, and revoke access later. Administrators see node health,
+reconcile errors, unmanaged drift, users and an audit log.
 
-Deployment target: the existing Ubuntu 24.04.4 WSL2 instance (WSL 2.5.10, kernel
-6.6.87.2). No dedicated VM or VPS exists. See [the WSL change review](docs/WSL_REVIEW.md)
-for the approved scope and the pending stages. Stage 1 is now [verified](docs/STAGE1_VERIFICATION.md):
-a real Windows-to-WSL handshake, gateway ping and transfer counters.
-[Stage 3 is also verified](docs/STAGE3_VERIFICATION.md): the Go dashboard monitors the
-real node through restricted SSH. Stage 2 Internet egress remains pending approval.
-The [SSH review](docs/STAGE3_REVIEW.md) and [rollback](docs/STAGE3_ROLLBACK.md) record its scope.
-
-The database-backed device dashboard is running at http://127.0.0.1:8081. Real web
-creation, provisioning, persistence across restart and revocation are now
-[verified](docs/DEVICE_MILESTONE.md) under the approved
-[management scope](docs/DEVICE_MANAGEMENT_REVIEW.md). The original monitoring
-application stays on port 8080; its legacy form remains a preview.
-
-The new mode uses an external credential/config file:
-
-```powershell
-go run . -config "$env:LOCALAPPDATA/SismulNet/control-plane/application.json"
+```
+Browser ──HTTP──> Go control plane (Gin, html/template, HTMX, Bootstrap 5)
+                     │ desired state
+                  PostgreSQL ──> one reconciler goroutine per node ──restricted SSH──> WireGuard node
+Client device ──WireGuard UDP 51820──────────────────────────────────────────────────> same node
 ```
 
-Stop only the existing device-app process before starting another on port 8081.
-Use **Add device**, save the configuration from its one-time response, then open
-the device detail page to observe provisioning. Revocation completes only after
-the actual peer is absent. An active provisioned device can still have no handshake.
-`cmd/db-init` bootstraps dedicated databases into an already-protected external output
-directory; migrations run automatically and non-destructively at application startup.
-The app binds to localhost, has form/origin protections, and does not claim multi-user auth.
+Handlers only write desired state (`pending`, `revoking`) to PostgreSQL. Only the
+node's reconciler calls the `NodeDriver`, and it records `active`/`revoked` after the
+node confirms the change. Failures keep the desired state and retry. Peers on a node
+without a record are reported as drift and never deleted automatically.
 
-For the presentation, use `scripts/windows/Start-Demo.ps1` (or `-CheckOnly`). See
-[the demo and recovery runbook](docs/DEMO.md), [isolated-client test review](docs/CLIENT_TEST_REVIEW.md)
-and [unapplied Stage 2 plan](docs/STAGE2_REVIEW.md). No WSL shutdown or endpoint/network
-repair is performed by the launcher.
-The [isolated Linux client test](docs/CLIENT_TEST_VERIFICATION.md) now verifies a fresh
-handshake, gateway traffic, dashboard activity and lost access after web revocation.
+**Deployment today:** one real node, the existing Ubuntu 24.04 WSL2 instance
+(`local-1`, `10.8.1.0/24`). No Singapore/Frankfurt/Virginia VPS exists. Internet
+egress through the node (Stage 2) is not approved, so issued configs are split-tunnel.
+See [proposal status](docs/PROPOSAL_STATUS.md) for what is implemented, what was
+verified on the real node and what still needs approval.
 
-For a fresh installation, first create an owner-only external configuration directory
-and configure the reviewed status SSH identity. With PostgreSQL running and existing
-admin access available, use `go run ./cmd/db-init -output <external-application.json>
--endpoint <actual-node-host:51820>`. It preserves existing databases/configuration and
-stops on conflicting ownership. It reads optional `SISMULNET_ADMIN_DSN` from the
-environment; do not put credentials in command arguments or weaken database authentication.
-Then run the device app to apply its schema. The management installer requires the
-separate live-change review documented above.
+## Features
 
-## Run locally
+- Email/password sign-in (bcrypt), server-side PostgreSQL sessions (hashed tokens),
+  user/admin roles, per-session CSRF tokens, cross-origin protection, login rate limiting.
+- Devices with type icons, per-region address allocation, a one-time configuration with
+  QR code, download/copy, live status via HTMX polling, revoke without reloading the page.
+- Separate provisioning state (pending/active/revoking/revoked) and observed activity
+  (never seen/active recently/inactive from the latest handshake).
+- Admin: topology diagram, region health cards, failing provisioning, drift list,
+  per-device transfer chart, user management (deactivation revokes devices), audit log.
+- Multiple regions, each with its own `10.8.x.0/24`; a simulated `fake` driver for
+  development without infrastructure (always labelled "simulated" in the UI).
+- Templates and static assets are embedded: the control plane is one binary.
 
-Requires Go 1.25.1+, Windows OpenSSH client and (for the tunnel) WireGuard for Windows.
+## Run
+
+Requires Go 1.25.1+, PostgreSQL, the Windows OpenSSH client and, for the tunnel,
+WireGuard for Windows. The configuration file is external because it holds the database
+credential: `%LOCALAPPDATA%/SismulNet/control-plane/application.json`.
 
 ```powershell
 cd C:\sismul-net
-go test ./...
-go vet ./...
-# For the already configured local monitoring identity:
-$env:SISMULNET_SSH_TARGET = 'sismul-local-status'
-$env:SISMULNET_SSH_CONFIG = Join-Path $env:LOCALAPPDATA 'SismulNet/ssh/config'
-go run .
+$config = "$env:LOCALAPPDATA/SismulNet/control-plane/application.json"
+# First time only: give the first admin a login (password read without echo).
+go run . -config $config -create-admin you@example.com -admin-name "Your name"
+go run . -config $config        # http://127.0.0.1:8081
 ```
 
-Open http://127.0.0.1:8080. Without node configuration it shows `unconfigured`.
-If the demo instance is already running, use it or stop that SismulNet process before starting another.
-`GET /api/node` returns the same observed status as JSON. The app binds only to loopback
-and has no authentication; do not expose it through a public proxy.
+Without `-config`, `go run .` starts the original read-only monitor on :8080 (set
+`SISMULNET_SSH_TARGET`/`SISMULNET_SSH_CONFIG`); it has no login and stays on loopback.
+Admins create further accounts under **Users**. For the presentation use
+`scripts/windows/Start-Demo.ps1` and follow [the demo runbook](docs/DEMO.md).
 
-See [the setup runbook](docs/SETUP.md) for the exact provisioning, configuration,
-restricted SSH and verification sequence, and [the milestone report](docs/MILESTONE.md)
-for what has actually been tested.
+Optional `application.json` fields: per node `subnet` (default `10.8.1.0/24`) and
+`driver` (`ssh` default, or `fake` for simulation); top level `activity_window_seconds`
+(default 180), and for a future TLS reverse proxy `secure_cookies`, `allowed_hosts`,
+`trusted_proxies` (see `deploy/`). The app only binds to `127.0.0.1`.
+
+`GET /healthz` is an anonymous readiness probe (node state and server public key only).
+`GET /api/nodes` returns full observations to admins.
+
+## Test
+
+```powershell
+$env:SISMULNET_TEST_CONFIG = "$env:LOCALAPPDATA/SismulNet/control-plane/application.json"
+go test ./... -count=1
+go vet ./...
+```
+
+PostgreSQL tests create a throwaway schema in the `sismulnet_test` database and use the
+in-memory `FakeDriver`; they never touch live data or the node. Without
+`SISMULNET_TEST_CONFIG` they are skipped.
+
+## Backup
+
+`scripts/windows/Backup-Database.ps1` writes a `pg_dump` custom-format file to
+`%LOCALAPPDATA%/SismulNet/backups` (user-only ACL, keeps 14). Restore with
+`pg_restore --clean --if-exists --no-owner -d <database> <file>`.
 
 ## Files
 
-- `scripts/ubuntu/provision.sh`: explicit-apply Ubuntu installation, stable server key,
-  forwarding, additive firewall/NAT rules, systemd persistence; never flushes rules.
-- `scripts/ubuntu/wg-peerctl`: operator-only persistent peer addition, and public status.
-- `scripts/ubuntu/install-status.sh`: dedicated forced-command SSH status account.
-- `scripts/ubuntu/install-monitoring-ssh.sh`: isolated VPN-only SSH listener.
-- `scripts/windows/Configure-Monitoring.ps1`: dedicated identity and host pinning.
-- `scripts/windows/New-Client.ps1`: local CSPRNG WireGuard keys and ACL-protected config.
-- `scripts/windows/Test-Ssh.ps1`: pinned-host SSH connectivity check.
-- `scripts/windows/Verify-Tunnel.ps1`, `scripts/ubuntu/verify.sh`: fail on missing evidence.
-- `internal/node`: NodeDriver with separate status and restricted management identities.
-- `internal/store`, `internal/reconcile`: PostgreSQL lifecycle and peer reconciliation.
-- `scripts/ubuntu/wg-manage`, `install-management.sh`: owned-peer helper and isolated listener.
-- `scripts/windows/Configure-Management.ps1`: separate management key and pinned host trust.
+- `main.go`, `application.go`: flags, configuration, startup, legacy :8080 monitor.
+- `web.go`, `auth.go`, `devices.go`, `admin.go`: Gin routes, sessions, pages.
+- `templates/`, `static/`: embedded HTML templates, Bootstrap 5, HTMX, app CSS/JS.
+- `internal/store`: PostgreSQL schema migrations, desired state, accounts, audit log.
+- `internal/reconcile`: per-node reconciler.
+- `internal/node`: `NodeDriver`, restricted-SSH driver, simulated `FakeDriver`.
+- `internal/wireguard`: key generation and client configuration.
+- `scripts/ubuntu`: node provisioning, restricted status/management helpers.
+- `scripts/windows`: demo launcher, SSH identities, tunnel checks, backup.
+- `deploy/`: unapplied Caddy and systemd templates for a future VPS control plane.
 
-Client configs default to `%LOCALAPPDATA%/SismulNet/clients/sismul-local/`, outside this
-workspace, with access restricted to the current user and LocalSystem. Server keys stay
-on Ubuntu in `/etc/wireguard/`. The ignored `secrets/` directory remains a safeguard. Never send
-private keys to chat, commit them, include them in reports, or run key commands with
-shell tracing/transcription. Git checkpoint `55843c7` preserves the original verified
-baseline. `.gitignore` does not replace reviewing staged files for secrets.
+Server keys stay on the node in `/etc/wireguard/`. Client private keys exist only in
+the one-time response. Never commit private keys or the external configuration, and
+review staged files: `.gitignore` is a safeguard, not a guarantee. Earlier stage
+reports: [WSL review](docs/WSL_REVIEW.md), [Stage 1](docs/STAGE1_VERIFICATION.md),
+[Stage 3](docs/STAGE3_VERIFICATION.md), [device milestone](docs/DEVICE_MILESTONE.md),
+[isolated client](docs/CLIENT_TEST_VERIFICATION.md), [Stage 2 plan](docs/STAGE2_REVIEW.md).

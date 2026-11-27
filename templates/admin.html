@@ -1,0 +1,62 @@
+{{define "content"}}
+<h1 class="h3">Nodes &amp; drift</h1>
+<p class="text-body-secondary small">Each node has one reconciler goroutine. It compares the desired state in PostgreSQL with the node's WireGuard peers, applies pending peers, removes revoking peers and reports unmanaged peers without deleting them.</p>
+
+<div class="row g-3 mb-4">
+ <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-ok"><div class="sn-stat-value">{{.Stats.Operational}}/{{.Stats.Nodes}}</div><div class="sn-stat-label">Nodes operational</div></div></div>
+ <div class="col-6 col-lg-2"><div class="sn-stat"><div class="sn-stat-value">{{.Stats.Active}}</div><div class="sn-stat-label">Active peers</div></div></div>
+ <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-warn"><div class="sn-stat-value">{{.Stats.Pending}}</div><div class="sn-stat-label">Pending</div></div></div>
+ <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-warn"><div class="sn-stat-value">{{.Stats.Revoking}}</div><div class="sn-stat-label">Revoking</div></div></div>
+ <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-bad"><div class="sn-stat-value">{{.Stats.Failing}}</div><div class="sn-stat-label">Failing to reconcile</div></div></div>
+ <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-bad"><div class="sn-stat-value">{{.Stats.Drift}}</div><div class="sn-stat-label">Drift peers</div></div></div>
+</div>
+
+<section class="card sn-card mb-4"><div class="card-body">
+ <h2 class="h6">Topology</h2>
+ {{template "topology" .Topology}}
+</div></section>
+
+<h2 class="h5 mb-3">Regions</h2>
+<div class="mb-4">{{template "region-cards" .}}</div>
+
+<div class="row g-4 mb-4">
+ <div class="col-12 col-xl-7">
+  <section class="card sn-card h-100"><div class="card-body">
+   <h2 class="h6">Transfer per device</h2>
+   <p class="small text-body-secondary">Node byte counters for managed peers (top 8). Metadata only; traffic content is never inspected.</p>
+   {{template "transfer-chart" .Transfer}}
+  </div></section>
+ </div>
+ <div class="col-12 col-xl-5">
+  <section class="card sn-card h-100"><div class="card-body">
+   <h2 class="h6">Unmanaged drift</h2>
+   <p class="small text-body-secondary">Peers on a node without a SismulNet record. They are reported and never removed automatically; removal needs an explicit operator action on the node.</p>
+   {{range .Drift}}
+    <h3 class="h6 small mt-3">{{.NodeID}}{{if .Stale}} <span class="badge text-bg-secondary">observation may be stale</span>{{end}}</h3>
+    <ul class="list-unstyled small mb-0">
+     {{range .Peers}}<li class="sn-row"><code class="text-break">{{.PublicKey}}</code><br><span class="text-body-secondary">{{.AllowedIPs}} · handshake {{handshakeTime .LatestHandshake}}</span></li>{{end}}
+    </ul>
+   {{else}}<p class="small mb-0">No drift detected.</p>{{end}}
+  </div></section>
+ </div>
+</div>
+
+<div class="row g-4">
+ <div class="col-12 col-xl-6">
+  <section class="card sn-card h-100"><div class="card-body">
+   <h2 class="h6">Failing provisioning</h2>
+   {{range .Devices}}
+    <div class="sn-row small"><a href="/devices/{{.ID}}">{{.Name}}</a> {{template "state-badge" .State}} · {{.NodeID}} · attempt {{.Attempts}}<br><span class="text-danger">{{.LastError}}</span></div>
+   {{else}}<p class="small mb-0">Every pending or revoking peer is progressing normally.</p>{{end}}
+  </div></section>
+ </div>
+ <div class="col-12 col-xl-6">
+  <section class="card sn-card h-100"><div class="card-body">
+   <div class="d-flex justify-content-between"><h2 class="h6">Recent audit events</h2><a class="small" href="/admin/audit">Full log</a></div>
+   <ul class="list-unstyled small mb-0">
+    {{range .Audit}}<li class="sn-row"><span class="badge {{stateClass .Event}}">{{.Event}}</span> {{.Actor}}{{with .DeviceName}} · {{.}}{{end}}{{with .Target}} · {{.}}{{end}} <span class="text-body-secondary">{{when .CreatedAt}}</span></li>{{end}}
+   </ul>
+  </div></section>
+ </div>
+</div>
+{{end}}

@@ -1,0 +1,23 @@
+{{define "content"}}
+<h1 class="h3">Audit log</h1>
+<p class="text-body-secondary small">Latest 200 events. Records actions and lifecycle changes only, never keys, configurations or traffic.</p>
+<section class="card sn-card"><div class="card-body">
+ <div class="table-responsive">
+ <table class="table table-sm align-middle sn-table mb-0">
+  <thead><tr><th>Time</th><th>Actor</th><th>Event</th><th>Device</th><th>Target</th><th>Detail</th></tr></thead>
+  <tbody>
+  {{range .Audit}}
+   <tr>
+    <td class="small text-nowrap">{{when .CreatedAt}}</td>
+    <td class="small">{{.Actor}}</td>
+    <td><span class="badge {{stateClass .Event}}">{{.Event}}</span></td>
+    <td class="small">{{if .DeviceID.Valid}}<a href="/devices/{{.DeviceID.Int64}}">{{.DeviceName}}</a>{{end}}</td>
+    <td class="small">{{.Target}}</td>
+    <td class="small text-body-secondary">{{.Detail}}</td>
+   </tr>
+  {{else}}<tr><td colspan="6">No events.</td></tr>{{end}}
+  </tbody>
+ </table>
+ </div>
+</div></section>
+{{end}}

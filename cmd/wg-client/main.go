@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"net/netip"
 	"os"
 
 	"github.com/Elvand-Lie/sismul-net/internal/wireguard"
@@ -13,10 +14,16 @@ func main() {
 	endpoint := flag.String("endpoint", "", "reachable Ubuntu node host:51820")
 	server := flag.String("server-key", "", "server PUBLIC key")
 	address := flag.String("address", "10.8.1.2", "unique client IP")
+	subnet := flag.String("subnet", wireguard.DefaultSubnet.String(), "node tunnel subnet (/24)")
 	full := flag.Bool("full", false, "route all IPv4 traffic through the Ubuntu node")
 	asJSON := flag.Bool("json", false, "emit config and public key as JSON (contains private key)")
 	flag.Parse()
-	config, public, err := wireguard.Generate(*endpoint, *server, *address, *full)
+	prefix, err := netip.ParsePrefix(*subnet)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "invalid -subnet")
+		os.Exit(1)
+	}
+	config, public, err := wireguard.Generate(*endpoint, *server, prefix, *address, *full)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

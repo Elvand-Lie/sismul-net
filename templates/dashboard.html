@@ -1,0 +1,23 @@
+{{define "content"}}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+ <div>
+  <h1 class="h3 mb-0">{{if .Session.User.IsAdmin}}All devices{{else}}My devices{{end}}</h1>
+  <p class="text-body-secondary mb-0 small">Provisioning shows what the node has confirmed. Activity is inferred from the latest WireGuard handshake.</p>
+ </div>
+ <a class="btn btn-primary" href="/devices/new">+ Add device</a>
+</div>
+
+<div class="row g-3 mb-4">
+ <div class="col-6 col-md-3"><div class="sn-stat"><div class="sn-stat-value">{{.Stats.Devices}}</div><div class="sn-stat-label">Devices in use</div></div></div>
+ <div class="col-6 col-md-3"><div class="sn-stat sn-stat-ok"><div class="sn-stat-value">{{.Stats.Active}}</div><div class="sn-stat-label">Provisioned (active)</div></div></div>
+ <div class="col-6 col-md-3"><div class="sn-stat sn-stat-warn"><div class="sn-stat-value">{{.Stats.Pending}}</div><div class="sn-stat-label">Pending</div></div></div>
+ <div class="col-6 col-md-3"><div class="sn-stat sn-stat-live"><div class="sn-stat-value">{{.Stats.Live}}</div><div class="sn-stat-label">Active recently</div></div></div>
+</div>
+
+<section class="card sn-card mb-4">
+ <div class="card-body">{{template "device-table" .}}</div>
+</section>
+
+<h2 class="h5 mb-3">Regions</h2>
+{{template "region-cards" .}}
+{{end}}

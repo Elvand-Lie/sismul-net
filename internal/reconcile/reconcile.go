@@ -5,22 +5,50 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"math"
+	"sync"
 	"time"
 
 	"github.com/Elvand-Lie/sismul-net/internal/node"
 	"github.com/Elvand-Lie/sismul-net/internal/store"
 )
 
+// Worker is the single writer for one node: web handlers only change desired state
+// in PostgreSQL, and only this loop calls the NodeDriver to change the node.
 type Worker struct {
 	Store  *store.Store
 	NodeID string
 	Driver node.NodeDriver
 	wake   chan struct{}
+
+	mu   sync.Mutex
+	last node.Status // latest observation, reused by dashboards instead of extra SSH calls
 }
 
 func New(s *store.Store, id string, d node.NodeDriver) *Worker {
 	return &Worker{Store: s, NodeID: id, Driver: d, wake: make(chan struct{}, 1)}
 }
+
+// Observed returns the latest node status seen by this worker, if it is recent.
+func (w *Worker) Observed(maxAge time.Duration) (node.Status, bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.last.CheckedAt.IsZero() || time.Since(w.last.CheckedAt) > maxAge {
+		return node.Status{}, false
+	}
+	return w.last, true
+}
+
+func (w *Worker) observe(ctx context.Context) node.Status {
+	status := w.Driver.Status(ctx)
+	w.mu.Lock()
+	w.last = status
+	w.mu.Unlock()
+	return status
+}
+
+// Wake is a non-blocking hint after a desired-state commit. If it is dropped or the
+// process stops first, the ticker still finds the pending row in PostgreSQL.
 func (w *Worker) Wake() {
 	select {
 	case w.wake <- struct{}{}:
@@ -74,7 +102,7 @@ func (w *Worker) Once(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	status := w.Driver.Status(ctx)
+	status := w.observe(ctx)
 	if !status.Observed || status.State != "operational" || status.PublicKey != expectedKey {
 		message := "node observation unavailable"
 		if status.Observed && status.PublicKey != expectedKey {
@@ -118,7 +146,7 @@ func (w *Worker) Once(ctx context.Context) error {
 			opErr = w.Driver.ApplyPeer(ctx, peer)
 		}
 		if action != "" && opErr == nil {
-			status = w.Driver.Status(ctx)
+			status = w.observe(ctx)
 			observed, exists = find(status, device.PublicKey)
 			if !status.Observed || status.State != "operational" || action == "active" && (!exists || observed.AllowedIPs != device.Address+"/32") || action == "revoked" && exists {
 				opErr = errors.New("node did not confirm the requested peer state")
@@ -151,7 +179,8 @@ func (w *Worker) Once(ctx context.Context) error {
 			}
 		}
 		if status.Observed {
-			if _, err = tx.ExecContext(ctx, `UPDATE peers SET last_observed_at=now(),last_handshake=greatest(last_handshake,$2) WHERE id=$1`, device.PeerID, observed.LatestHandshake); err != nil {
+			// Counters are the node's current totals; they restart when a peer is re-added.
+			if _, err = tx.ExecContext(ctx, `UPDATE peers SET last_observed_at=now(),last_handshake=greatest(last_handshake,$2),rx_bytes=$3,tx_bytes=$4 WHERE id=$1`, device.PeerID, observed.LatestHandshake, counter(observed.ReceiveBytes), counter(observed.TransmitBytes)); err != nil {
 				return err
 			}
 		}
@@ -184,6 +213,13 @@ func (w *Worker) Once(ctx context.Context) error {
 		return err
 	}
 	return tx.Commit()
+}
+
+func counter(v uint64) int64 {
+	if v > math.MaxInt64 {
+		return math.MaxInt64
+	}
+	return int64(v)
 }
 
 func find(status node.Status, key string) (node.Peer, bool) {

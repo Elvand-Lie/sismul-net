@@ -1,0 +1,9 @@
+# Daily logical backup (NOT installed). Uses peer authentication as the
+# postgres user, so no password is stored in the unit.
+[Unit]
+Description=SismulNet PostgreSQL backup
+
+[Service]
+Type=oneshot
+User=postgres
+ExecStart=/bin/sh -c 'pg_dump --format=custom --file=/var/backups/sismulnet/sismulnet-$(date +%%Y%%m%%d-%%H%%M%%S).dump sismulnet && find /var/backups/sismulnet -name "sismulnet-*.dump" -mtime +14 -delete'

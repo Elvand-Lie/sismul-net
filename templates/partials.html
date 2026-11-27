@@ -1,0 +1,150 @@
+{{define "icons"}}<svg xmlns="http://www.w3.org/2000/svg" class="d-none">
+ <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9" r="2" fill="currentColor"/><circle cx="8.5" cy="14.5" r="1.6" fill="currentColor"/><circle cx="15.5" cy="14.5" r="1.6" fill="currentColor"/><path d="M12 11v1.5l-3 1.5M12 12.5l3 1.5" stroke="currentColor" stroke-width="1.4" fill="none"/></symbol>
+ <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2 19h20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+ <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 18.5h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+ <symbol id="i-tablet" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="18" r="1" fill="currentColor"/></symbol>
+ <symbol id="i-desktop" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 16v4M8 20h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+ <symbol id="i-other" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 13 6 6M16 13l2-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.5" cy="16.5" r="1" fill="currentColor"/><circle cx="11" cy="16.5" r="1" fill="currentColor"/></symbol>
+ <symbol id="i-server" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13" width="16" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="7.5" r="1" fill="currentColor"/><circle cx="8" cy="16.5" r="1" fill="currentColor"/></symbol>
+</svg>{{end}}
+
+{{define "device-icon"}}<svg class="sn-icon" aria-hidden="true"><use href="#i-{{.}}"></use></svg>{{end}}
+
+{{define "state-badge"}}<span class="badge {{stateClass .}}">{{.}}</span>{{end}}
+
+{{define "activity-badge"}}<span class="sn-activity {{activityClass .}}"><span class="sn-dot" aria-hidden="true"></span>{{.}}</span>{{end}}
+
+{{define "region-cards"}}
+<div class="row g-3">
+{{range .Regions}}
+ <div class="col-12 col-md-6 col-xl-4">
+  <article class="card sn-card h-100">
+   <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+     <div class="d-flex gap-2 align-items-center">
+      <svg class="sn-icon sn-icon-lg text-body-secondary" aria-hidden="true"><use href="#i-server"></use></svg>
+      <div><div class="small text-body-secondary">{{.Node.ID}}</div><h3 class="h6 mb-0">{{.Node.Region}}</h3></div>
+     </div>
+     <span class="sn-health sn-health-{{health .Status.State}}" title="{{.Status.State}}"><span class="visually-hidden">{{.Status.State}}</span></span>
+    </div>
+    {{if .Simulated}}<span class="badge text-bg-info mt-2">Simulated · FakeDriver</span>{{end}}
+    <dl class="sn-facts mt-3 mb-2">
+     <dt>Node</dt><dd>{{.Status.State}}</dd>
+     <dt>Subnet</dt><dd><code>{{.Node.Subnet}}</code></dd>
+     <dt>Endpoint</dt><dd><code>{{.Node.Endpoint}}</code></dd>
+     <dt>Peers on node</dt><dd>{{if .Status.Observed}}{{.Status.PeerCount}}{{else}}not observed{{end}}</dd>
+     <dt>Managed</dt><dd>{{.Summary.Active}} active · {{.Summary.Pending}} pending</dd>
+    </dl>
+    <p class="small text-body-secondary mb-0">{{.Status.Detail}}</p>
+    {{with .Node.LastError}}<p class="small text-danger mb-0 mt-1">Reconcile: {{.}}</p>{{end}}
+   </div>
+  </article>
+ </div>
+{{else}}<p class="text-body-secondary">No regions are configured.</p>
+{{end}}
+</div>
+{{end}}
+
+{{define "device-table"}}
+<div id="device-table" hx-get="/devices/table" hx-trigger="every 5s" hx-swap="outerHTML">
+ <div class="table-responsive">
+  <table class="table align-middle sn-table mb-0">
+   <thead><tr><th>Device</th>{{if .Session.User.IsAdmin}}<th>Owner</th>{{end}}<th>Region</th><th>Address</th><th>Provisioning</th><th>Activity</th><th>Last handshake</th><th class="text-end">Transfer (rx / tx)</th></tr></thead>
+   <tbody>
+   {{range .Devices}}
+    <tr class="{{if eq .State "revoked"}}sn-muted{{end}}">
+     <td><a class="d-flex align-items-center gap-2 text-decoration-none" href="/devices/{{.ID}}">{{template "device-icon" .Kind}}<span>{{.Name}}</span></a>{{with .LastError}}<div class="small text-danger">{{.}}</div>{{end}}</td>
+     {{if $.Session.User.IsAdmin}}<td class="small">{{.OwnerEmail}}</td>{{end}}
+     <td class="small">{{.Region}}</td>
+     <td><code>{{.Address}}</code></td>
+     <td>{{template "state-badge" .State}}</td>
+     <td>{{template "activity-badge" .Activity}}</td>
+     <td class="small" title="{{handshakeTime .LastHandshake}}">{{ago .LastHandshake}}</td>
+     <td class="text-end small text-nowrap">{{bytes .RxBytes}} / {{bytes .TxBytes}}</td>
+    </tr>
+   {{else}}
+    <tr><td colspan="8" class="text-center py-4 text-body-secondary">No devices yet. <a href="/devices/new">Add your first device</a>.</td></tr>
+   {{end}}
+   </tbody>
+  </table>
+ </div>
+</div>
+{{end}}
+
+{{define "device-status"}}
+<section id="device-status" class="card sn-card mb-4"{{if .Device.InProgress}} hx-get="/devices/{{.Device.ID}}/status" hx-trigger="every 2s" hx-swap="outerHTML"{{end}} aria-live="polite">
+ <div class="card-body">
+  <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
+   <div class="d-flex align-items-center gap-3">
+    <span class="sn-device-icon">{{template "device-icon" .Device.Kind}}</span>
+    <div>
+     <h1 class="h4 mb-1">{{.Device.Name}}</h1>
+     <div class="text-body-secondary small">{{.Device.Region}} · <code>{{.Device.Address}}/32</code>{{if $.Session.User.IsAdmin}} · owner {{.Device.OwnerEmail}}{{end}}</div>
+    </div>
+   </div>
+   <div class="d-flex gap-2 align-items-center">{{template "state-badge" .Device.State}}{{template "activity-badge" .Device.Activity}}</div>
+  </div>
+
+  <ol class="sn-steps my-4" aria-label="Provisioning lifecycle">
+   {{range .Steps}}<li class="sn-step sn-step-{{.Class}}"><span class="sn-step-dot"></span><span class="sn-step-label">{{.Name}}</span></li>{{end}}
+  </ol>
+  {{if .Device.InProgress}}<p class="small text-body-secondary"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Waiting for the reconciler to confirm the change on the node…</p>{{end}}
+  {{if .Simulated}}<div class="alert alert-info small">This region is simulated by FakeDriver. No real tunnel can connect to it.</div>{{end}}
+  {{with .Device.LastError}}<div class="alert alert-warning small">Retrying (attempt {{$.Device.Attempts}}): {{.}}</div>{{end}}
+  {{with .Device.NodeError}}<div class="alert alert-danger small">Node: {{.}}</div>{{end}}
+
+  <dl class="row small mb-0">
+   <dt class="col-sm-4">Latest handshake</dt><dd class="col-sm-8">{{handshakeTime .Device.LastHandshake}} ({{ago .Device.LastHandshake}})</dd>
+   <dt class="col-sm-4">Transfer</dt><dd class="col-sm-8">received {{bytes .Device.RxBytes}} · sent {{bytes .Device.TxBytes}} <span class="text-body-secondary">(node counters)</span></dd>
+   <dt class="col-sm-4">Created</dt><dd class="col-sm-8">{{when .Device.CreatedAt}}</dd>
+   <dt class="col-sm-4">Public key</dt><dd class="col-sm-8"><code class="text-break">{{.Device.PublicKey}}</code></dd>
+  </dl>
+
+  {{if .Device.CanRevoke}}
+  <form class="mt-3" method="post" action="/devices/{{.Device.ID}}/revoke" hx-post="/devices/{{.Device.ID}}/revoke" hx-target="#device-status" hx-swap="outerHTML" hx-confirm="Revoke {{.Device.Name}}? It will lose VPN access.">
+   <input type="hidden" name="csrf" value="{{.CSRF}}">
+   <button class="btn btn-outline-danger btn-sm">Revoke device</button>
+  </form>
+  {{end}}
+
+  {{if .History}}
+  <h2 class="h6 mt-4">Recorded lifecycle</h2>
+  <ul class="sn-timeline small mb-0">
+   {{range .History}}<li><span class="badge {{stateClass .Event}}">{{.Event}}</span> <span class="text-body-secondary">{{when .CreatedAt}}</span></li>{{end}}
+  </ul>
+  {{end}}
+ </div>
+</section>
+{{end}}
+
+{{define "topology"}}
+<svg class="sn-topology" viewBox="0 0 {{.Width}} 250" role="img" aria-label="Control plane to node topology">
+ <rect class="sn-topo-cp" x="{{half .Width}}" y="12" width="200" height="52" rx="10" transform="translate(-100 0)"></rect>
+ <text class="sn-topo-title sn-on-dark" x="{{half .Width}}" y="35" text-anchor="middle">Control plane</text>
+ <text class="sn-topo-sub sn-on-dark" x="{{half .Width}}" y="53" text-anchor="middle">Go · PostgreSQL · reconcilers</text>
+ {{range .Nodes}}
+  <line class="sn-topo-link sn-topo-{{health .Kind}}" x1="{{half $.Width}}" y1="64" x2="{{.X}}" y2="150"></line>
+  <rect class="sn-topo-node sn-topo-{{health .Kind}}" x="{{.X}}" y="150" width="190" height="60" rx="10" transform="translate(-95 0)"></rect>
+  <text class="sn-topo-title" x="{{.X}}" y="174" text-anchor="middle">{{.ID}}</text>
+  <text class="sn-topo-sub" x="{{.X}}" y="193" text-anchor="middle">{{.Kind}}{{if .Simulated}} · simulated{{end}}</text>
+ {{end}}
+ <text class="sn-topo-sub" x="{{half .Width}}" y="240" text-anchor="middle">Dashed: restricted SSH management · client traffic goes straight to its node</text>
+</svg>
+{{end}}
+
+{{define "transfer-chart"}}
+{{if .Rows}}
+<svg class="sn-chart" viewBox="0 0 640 {{chartHeight .Rows}}" role="img" aria-label="Bytes received and sent per device">
+ {{range .Rows}}
+  <g transform="translate(0 {{.Y}})">
+   <text class="sn-chart-label" x="0" y="17">{{.Label}}</text>
+   <rect class="sn-bar-rx" x="170" y="4" height="14" width="{{.RxWidth}}" rx="3"></rect>
+   <rect class="sn-bar-tx" x="170" y="22" height="14" width="{{.TxWidth}}" rx="3"></rect>
+   <text class="sn-chart-value" x="{{barEnd .RxWidth}}" y="16">{{bytes .Rx}}</text>
+   <text class="sn-chart-value" x="{{barEnd .TxWidth}}" y="34">{{bytes .Tx}}</text>
+  </g>
+ {{end}}
+</svg>
+<div class="small d-flex gap-3"><span><span class="sn-key sn-bar-rx"></span>received by node</span><span><span class="sn-key sn-bar-tx"></span>sent by node</span></div>
+{{else}}<p class="text-body-secondary small mb-0">No transfer has been observed for managed devices yet.</p>{{end}}
+{{end}}

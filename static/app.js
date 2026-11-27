@@ -1,0 +1,38 @@
+// Small browser helpers. The CSP forbids inline scripts, so behaviour lives here.
+'use strict';
+
+// HTMX requests carry the session CSRF token in a header instead of a form field.
+document.addEventListener('htmx:configRequest', (event) => {
+  const meta = document.querySelector('meta[name="csrf-token"]');
+  if (meta) event.detail.headers['X-CSRF-Token'] = meta.content;
+});
+
+document.addEventListener('click', (event) => {
+  // Confirm destructive plain-form actions (HTMX buttons use hx-confirm).
+  const confirmButton = event.target.closest('[data-confirm]');
+  if (confirmButton && !window.confirm(confirmButton.dataset.confirm)) {
+    event.preventDefault();
+    return;
+  }
+
+  const config = document.getElementById('client-config');
+  if (!config) return;
+
+  // The configuration is downloaded from page memory; no URL ever serves it.
+  if (event.target.closest('[data-download-config]')) {
+    const url = URL.createObjectURL(new Blob([config.value], { type: 'text/plain' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = config.dataset.filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const copyButton = event.target.closest('[data-copy-config]');
+  if (copyButton && navigator.clipboard) {
+    navigator.clipboard.writeText(config.value).then(() => {
+      copyButton.textContent = 'Copied';
+      setTimeout(() => { copyButton.textContent = 'Copy'; }, 2000);
+    });
+  }
+});

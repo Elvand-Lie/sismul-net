@@ -1,0 +1,32 @@
+{{define "content"}}
+<div class="row g-4">
+ <div class="col-12 col-lg-7">
+  <h1 class="h3">SismulNet</h1>
+  <p class="lead">Platform Manajemen Jaringan Privat Multi-Region Berbasis VPS dan VPN</p>
+  <p>SismulNet is a management layer on top of WireGuard. It does not invent a new VPN protocol. Users register devices, choose a region, receive a one-time configuration and QR code, and can revoke access later. Administrators see node health, reconcile errors, unmanaged drift and an audit log.</p>
+  <h2 class="h5 mt-4">How it works</h2>
+  <ol class="small">
+   <li>The web handler writes <em>desired state</em> to PostgreSQL (a <code>pending</code> or <code>revoking</code> peer) and wakes the node's reconciler.</li>
+   <li>One reconciler goroutine per node reads the node's actual WireGuard peers through a restricted SSH command, applies or removes the difference, and records <code>active</code> or <code>revoked</code> only after the node confirms it.</li>
+   <li>Failures keep the desired state, store the error and retry on the next tick, so a dropped SSH connection or a node reboot does not lose a change.</li>
+   <li>Peers found on a node without a SismulNet record are reported as drift and never deleted automatically.</li>
+   <li>Client traffic goes straight from the device to the regional node; the control plane only manages it.</li>
+  </ol>
+  <h2 class="h5 mt-4">Technology</h2>
+  <p class="small">Go, Gin, html/template, HTMX, Bootstrap 5, PostgreSQL (pgx), WireGuard, restricted OpenSSH forced commands.</p>
+ </div>
+ <div class="col-12 col-lg-5">
+  <section class="card sn-card"><div class="card-body">
+   <h2 class="h6">Developers — Kelompok 14 (IT-02)</h2>
+   <ul class="list-unstyled mb-3">
+    <li class="sn-row"><strong>I Made Danur Ari Artha</strong><br><span class="small text-body-secondary">NIM 103032530002</span></li>
+    <li class="sn-row"><strong>Elvand Lie Nababan</strong><br><span class="small text-body-secondary">NIM 103032500068</span></li>
+   </ul>
+   <h2 class="h6">Dosen supervisor</h2>
+   <p class="mb-3">{{supervisor}}</p>
+   <h2 class="h6">Course</h2>
+   <p class="small mb-0">Tugas Besar Sistem Multimedia<br>Program Studi Sarjana Teknologi Informasi<br>Fakultas Informatika, Universitas Telkom, Bandung · 2026</p>
+  </div></section>
+ </div>
+</div>
+{{end}}

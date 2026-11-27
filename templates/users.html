@@ -1,0 +1,44 @@
+{{define "content"}}
+<h1 class="h3">Users</h1>
+<p class="text-body-secondary small">Deactivating an account signs it out and moves its devices to <em>revoking</em>. History is kept; nothing is hard-deleted.</p>
+<section class="card sn-card mb-4"><div class="card-body">
+ <div class="table-responsive">
+ <table class="table align-middle sn-table mb-0">
+  <thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Devices in use</th><th>Created</th><th></th></tr></thead>
+  <tbody>
+  {{range .Users}}
+   <tr class="{{if not .Active}}sn-muted{{end}}">
+    <td><strong>{{.DisplayName}}</strong><br><span class="small text-body-secondary">{{if .Email}}{{.Email}}{{else}}no sign-in{{end}}</span></td>
+    <td><span class="badge {{if .IsAdmin}}text-bg-warning{{else}}text-bg-light{{end}}">{{.Role}}</span></td>
+    <td>{{if .Active}}<span class="badge text-bg-success">active</span>{{else}}<span class="badge text-bg-secondary">deactivated</span>{{end}}</td>
+    <td>{{.Devices}}</td>
+    <td class="small">{{when .CreatedAt}}</td>
+    <td class="text-end">
+     {{if ne .ID $.Session.User.ID}}
+     <form method="post" action="/admin/users/{{.ID}}/active" class="m-0">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}">
+      {{if .Active}}<input type="hidden" name="active" value="false"><button class="btn btn-sm btn-outline-danger" data-confirm="Deactivate this account and revoke its devices?">Deactivate</button>
+      {{else}}<input type="hidden" name="active" value="true"><button class="btn btn-sm btn-outline-secondary">Reactivate</button>{{end}}
+     </form>
+     {{else}}<span class="small text-body-secondary">you</span>{{end}}
+    </td>
+   </tr>
+  {{end}}
+  </tbody>
+ </table>
+ </div>
+</div></section>
+
+<section class="card sn-card"><div class="card-body">
+ <h2 class="h6">Create account</h2>
+ <form method="post" action="/admin/users" class="row g-3">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="col-12 col-md-6"><label class="form-label" for="email">Email</label><input class="form-control" id="email" name="email" type="email" required maxlength="254" value="{{index .Form "email"}}" autocomplete="off"></div>
+  <div class="col-12 col-md-6"><label class="form-label" for="name">Display name</label><input class="form-control" id="name" name="name" required maxlength="100" value="{{index .Form "name"}}" autocomplete="off"></div>
+  <div class="col-12 col-md-6"><label class="form-label" for="password">Initial password</label><input class="form-control" id="password" name="password" type="password" required minlength="10" maxlength="72" autocomplete="new-password"></div>
+  <div class="col-12 col-md-6"><label class="form-label" for="role">Role</label>
+   <select class="form-select" id="role" name="role"><option value="user"{{if eq (index .Form "role") "user"}} selected{{end}}>user</option><option value="admin"{{if eq (index .Form "role") "admin"}} selected{{end}}>admin</option></select></div>
+  <div class="col-12"><button class="btn btn-primary">Create account</button></div>
+ </form>
+</div></section>
+{{end}}

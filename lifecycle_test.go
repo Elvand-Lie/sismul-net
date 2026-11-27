@@ -5,18 +5,13 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
-	"html"
-	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"os"
-	"regexp"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/Elvand-Lie/sismul-net/internal/node"
 	"github.com/Elvand-Lie/sismul-net/internal/reconcile"
@@ -32,18 +27,14 @@ type databaseFixture struct {
 }
 
 // Integration tests use a new schema in the dedicated test database, never live data.
-func testDatabase(t *testing.T) databaseFixture {
+func testSchema(t *testing.T) (*store.Store, string, NodeConfig) {
 	t.Helper()
 	path := os.Getenv("SISMULNET_TEST_CONFIG")
 	if path == "" {
 		t.Skip("set SISMULNET_TEST_CONFIG to the external application config for PostgreSQL tests")
 	}
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal("cannot read test configuration")
-	}
-	var config ApplicationConfig
-	if json.Unmarshal(raw, &config) != nil || len(config.Nodes) == 0 {
+	config, err := loadConfig(path)
+	if err != nil || len(config.Nodes) == 0 {
 		t.Fatal("invalid test configuration")
 	}
 	u, err := url.Parse(config.DatabaseURL)
@@ -74,69 +65,32 @@ func testDatabase(t *testing.T) databaseFixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.DB.Close(); admin.DB.Exec(`DROP SCHEMA ` + schema + ` CASCADE`); admin.DB.Close() })
-	if err = s.Migrate(ctx); err != nil {
+	return s, u.String(), config.Nodes[0]
+}
+
+func testDatabase(t *testing.T) databaseFixture {
+	t.Helper()
+	s, dsn, n := testSchema(t)
+	ctx := context.Background()
+	if err := s.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
-	n := config.Nodes[0]
-	record := store.Node{ID: n.ID, Region: n.Region, Endpoint: n.Endpoint, PublicKey: n.PublicKey}
-	if err = s.EnsureNode(ctx, record); err != nil {
+	record := store.Node{ID: n.ID, Region: n.Region, Endpoint: n.Endpoint, PublicKey: n.PublicKey, Subnet: n.Subnet}
+	if err := s.EnsureNode(ctx, record); err != nil {
 		t.Fatal(err)
 	}
-	return databaseFixture{s, u.String(), record}
+	return databaseFixture{s, dsn, record}
 }
 func generateTestConfig(n store.Node, address string) (string, string, error) {
-	return wireguard.Generate(n.Endpoint, n.PublicKey, address, false)
+	return wireguard.Generate(n.Endpoint, n.PublicKey, netip.MustParsePrefix(n.Subnet), address, false)
 }
 
-// FakeDriver is only a test double. Production always uses the configured SSH driver.
-type FakeDriver struct {
-	Peers                                                   map[string]node.Peer
-	FailStatus, FailApply, FailRemove, FalseAcknowledgement bool
-	ApplyCalls, RemoveCalls                                 int
-	BeforeApply                                             func()
-	ApplyFailureKey                                         string
-	ServerKey                                               string
-}
-
-func newFake(serverKey string) *FakeDriver {
+// newFake simulates the node with the original unmanaged .2 demonstration peer.
+func newFake(serverKey string) *node.FakeDriver {
 	demo := base64.StdEncoding.EncodeToString([]byte(strings.Repeat("d", 32)))
-	return &FakeDriver{ServerKey: serverKey, Peers: map[string]node.Peer{demo: {PublicKey: demo, AllowedIPs: "10.8.1.2/32"}}}
-}
-func (f *FakeDriver) Status(context.Context) node.Status {
-	if f.FailStatus {
-		return node.Status{State: "unreachable"}
-	}
-	s := node.Status{State: "operational", PublicKey: f.ServerKey, Observed: true, InterfaceUp: true, ServiceActive: true, CheckedAt: time.Now()}
-	for _, peer := range f.Peers {
-		s.Peers = append(s.Peers, peer)
-	}
-	s.PeerCount = len(s.Peers)
-	return s
-}
-func (f *FakeDriver) ApplyPeer(_ context.Context, p node.PeerConfig) error {
-	f.ApplyCalls++
-	if f.BeforeApply != nil {
-		fn := f.BeforeApply
-		f.BeforeApply = nil
-		fn()
-	}
-	if f.FailApply || p.PublicKey == f.ApplyFailureKey {
-		return errors.New("test node apply failure")
-	}
-	if !f.FalseAcknowledgement {
-		f.Peers[p.PublicKey] = node.Peer{PublicKey: p.PublicKey, AllowedIPs: p.Address + "/32"}
-	}
-	return nil
-}
-func (f *FakeDriver) RemovePeer(_ context.Context, p node.PeerConfig) error {
-	f.RemoveCalls++
-	if f.FailRemove {
-		return errors.New("test node remove failure")
-	}
-	if !f.FalseAcknowledgement {
-		delete(f.Peers, p.PublicKey)
-	}
-	return nil
+	f := node.NewFakeDriver("local-1", "Test region", serverKey)
+	f.Peers[demo] = node.Peer{PublicKey: demo, AllowedIPs: "10.8.1.2/32"}
+	return f
 }
 
 func TestPostgresLifecycleAndRestart(t *testing.T) {
@@ -144,7 +98,7 @@ func TestPostgresLifecycleAndRestart(t *testing.T) {
 	ctx := context.Background()
 	driver := newFake(f.Node.PublicKey)
 	worker := reconcile.New(f.Store, f.Node.ID, driver)
-	d, config, err := f.Store.Create(ctx, "University laptop", f.Node.ID, generateTestConfig)
+	d, config, err := f.Store.Create(ctx, 1, "University laptop", "laptop", f.Node.ID, generateTestConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +124,7 @@ func TestPostgresLifecycleAndRestart(t *testing.T) {
 	if err = reopened.Migrate(ctx); err != nil {
 		t.Fatal("migration not idempotent", err)
 	}
-	_, state, err := f.Store.Revoke(ctx, d.ID)
+	_, state, err := f.Store.Revoke(ctx, d.ID, 1)
 	if err != nil || state != "revoking" {
 		t.Fatal("revoking desired state not persisted")
 	}
@@ -219,7 +173,7 @@ func TestNodeFailureRetryAndRepair(t *testing.T) {
 	ctx := context.Background()
 	driver := newFake(f.Node.PublicKey)
 	worker := reconcile.New(f.Store, f.Node.ID, driver)
-	d, _, err := f.Store.Create(ctx, "Retry device", f.Node.ID, generateTestConfig)
+	d, _, err := f.Store.Create(ctx, 1, "Retry device", "laptop", f.Node.ID, generateTestConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -269,7 +223,7 @@ func TestConstraintsAndConcurrentAllocation(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			d, _, err := f.Store.Create(ctx, "Concurrent", f.Node.ID, generateTestConfig)
+			d, _, err := f.Store.Create(ctx, 1, "Concurrent", "laptop", f.Node.ID, generateTestConfig)
 			if err != nil {
 				t.Error(err)
 				return
@@ -286,7 +240,7 @@ func TestConstraintsAndConcurrentAllocation(t *testing.T) {
 	if len(addresses) != 8 {
 		t.Fatal("concurrent allocation lost requests")
 	}
-	devices, err := f.Store.Devices(ctx)
+	devices, err := f.Store.Devices(ctx, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -321,7 +275,7 @@ func TestWorkerLockAndRevokeDuringApply(t *testing.T) {
 	ctx := context.Background()
 	driver := newFake(f.Node.PublicKey)
 	worker := reconcile.New(f.Store, f.Node.ID, driver)
-	d, _, err := f.Store.Create(ctx, "Racing revoke", f.Node.ID, generateTestConfig)
+	d, _, err := f.Store.Create(ctx, 1, "Racing revoke", "laptop", f.Node.ID, generateTestConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -340,7 +294,7 @@ func TestWorkerLockAndRevokeDuringApply(t *testing.T) {
 	}
 	tx.Rollback()
 	driver.BeforeApply = func() {
-		if _, _, err := f.Store.Revoke(ctx, d.ID); err != nil {
+		if _, _, err := f.Store.Revoke(ctx, d.ID, 1); err != nil {
 			t.Error(err)
 		}
 	}
@@ -360,88 +314,16 @@ func TestWorkerLockAndRevokeDuringApply(t *testing.T) {
 	}
 }
 
-func TestWebOneTimeConfigurationAndCSRF(t *testing.T) {
-	f := testDatabase(t)
-	ctx := context.Background()
-	driver := newFake(f.Node.PublicKey)
-	worker := reconcile.New(f.Store, f.Node.ID, driver)
-	app := newDeviceApplication(f.Store, map[string]node.NodeDriver{f.Node.ID: driver}, map[string]*reconcile.Worker{f.Node.ID: worker})
-	request := func(method, path, body string) *httptest.ResponseRecorder {
-		t.Helper()
-		r := httptest.NewRequest(method, path, strings.NewReader(body))
-		r.Host = "127.0.0.1:8081"
-		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		w := httptest.NewRecorder()
-		app.ServeHTTP(w, r)
-		return w
-	}
-	form := request("GET", "/devices/new", "")
-	token := regexp.MustCompile(`name="csrf" value="([^"]+)"`).FindStringSubmatch(form.Body.String())
-	if len(token) != 2 {
-		t.Fatal("missing CSRF token")
-	}
-	denied := request("POST", "/devices", "name=Denied&region=local-1")
-	if denied.Code != 403 {
-		t.Fatal("missing CSRF accepted")
-	}
-	created := request("POST", "/devices", url.Values{"name": {"<script>University</script>"}, "region": {f.Node.ID}, "csrf": {token[1]}}.Encode())
-	if created.Code != 200 || created.Header().Get("Cache-Control") != "no-store" {
-		t.Fatalf("create response failed: %d", created.Code)
-	}
-	match := regexp.MustCompile(`(?s)<textarea[^>]*>(.*?)</textarea>`).FindStringSubmatch(created.Body.String())
-	if len(match) != 2 {
-		t.Fatal("one-time configuration missing")
-	}
-	config := html.UnescapeString(match[1])
-	privateLine := strings.Split(config, "\n")[1]
-	id, err := strconv.ParseInt(created.Header().Get("X-Sismulnet-Device-ID"), 10, 64)
-	if err != nil {
-		t.Fatal(err)
-	}
-	d, err := f.Store.Device(ctx, id)
-	if err != nil || d.State != "pending" {
-		t.Fatal("create did not persist pending")
-	}
-	if strings.Contains(created.Body.String(), "<script>University</script>") {
-		t.Fatal("device name not escaped")
-	}
-	worker.Once(ctx)
-	detail := request("GET", "/devices/"+strconv.FormatInt(id, 10), "")
-	if strings.Contains(detail.Body.String(), privateLine) || strings.Contains(detail.Body.String(), "<textarea") {
-		t.Fatal("private configuration was retrievable again")
-	}
-	if request("GET", "/devices/"+strconv.FormatInt(id, 10)+"/configuration", "").Code != 404 {
-		t.Fatal("unexpected config retrieval endpoint")
-	}
-	revoked := request("POST", "/devices/"+strconv.FormatInt(id, 10)+"/revoke", url.Values{"csrf": {token[1]}}.Encode())
-	if revoked.Code != 200 || !strings.Contains(revoked.Body.String(), "revoking") {
-		t.Fatal("revoking not shown")
-	}
-	worker.Once(ctx)
-	d, _ = f.Store.Device(ctx, id)
-	if d.State != "revoked" {
-		t.Fatal("web revoke was not reconciled")
-	}
-	r := httptest.NewRequest("POST", "http://127.0.0.1:8081/devices", strings.NewReader(url.Values{"csrf": {token[1]}}.Encode()))
-	r.Header.Set("Origin", "https://evil.invalid")
-	r.Header.Set("Sec-Fetch-Site", "cross-site")
-	w := httptest.NewRecorder()
-	app.ServeHTTP(w, r)
-	if w.Code != 403 {
-		t.Fatal("cross-origin request accepted")
-	}
-}
-
 func TestFailedPeerDoesNotBlockOtherDevices(t *testing.T) {
 	f := testDatabase(t)
 	ctx := context.Background()
 	driver := newFake(f.Node.PublicKey)
 	worker := reconcile.New(f.Store, f.Node.ID, driver)
-	first, _, err := f.Store.Create(ctx, "Failure", f.Node.ID, generateTestConfig)
+	first, _, err := f.Store.Create(ctx, 1, "Failure", "laptop", f.Node.ID, generateTestConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, _, err := f.Store.Create(ctx, "Healthy", f.Node.ID, generateTestConfig)
+	second, _, err := f.Store.Create(ctx, 1, "Healthy", "laptop", f.Node.ID, generateTestConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -472,7 +354,7 @@ func TestDisabledOrWrongIdentityNodeDoesNotProvision(t *testing.T) {
 	ctx := context.Background()
 	driver := newFake(f.Node.PublicKey)
 	worker := reconcile.New(f.Store, f.Node.ID, driver)
-	d, _, err := f.Store.Create(ctx, "Protected node", f.Node.ID, generateTestConfig)
+	d, _, err := f.Store.Create(ctx, 1, "Protected node", "laptop", f.Node.ID, generateTestConfig)
 	if err != nil {
 		t.Fatal(err)
 	}

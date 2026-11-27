@@ -1,0 +1,5 @@
+{{define "content"}}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a href="/">Dashboard</a></li><li class="breadcrumb-item active" aria-current="page">{{.Device.Name}}</li></ol></nav>
+{{template "device-status" .}}
+<p class="small text-body-secondary">The configuration cannot be downloaded again. If it is lost, revoke this device and create a replacement.</p>
+{{end}}

@@ -1,0 +1,218 @@
+package main
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"slices"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/Elvand-Lie/sismul-net/internal/node"
+	"github.com/Elvand-Lie/sismul-net/internal/store"
+)
+
+// driftView lists peers on a node that no SismulNet record manages. They are shown
+// for review and never removed automatically (a stale DB must not wipe a node).
+type driftView struct {
+	NodeID string
+	Stale  bool
+	Peers  []node.Peer
+}
+
+// topologyView positions the control plane and nodes for the architecture diagram.
+type topologyView struct {
+	Width int
+	Nodes []topologyNode
+}
+type topologyNode struct {
+	X               int
+	ID, Label, Kind string
+	Simulated       bool
+}
+
+// transferChart is a horizontal bar chart of per-device WireGuard byte counters.
+type transferChart struct {
+	Rows []transferRow
+	Max  int64
+}
+type transferRow struct {
+	Y                int
+	Label            string
+	DeviceID         int64
+	Rx, Tx           int64
+	RxWidth, TxWidth int
+}
+
+const chartBarWidth = 360
+
+func buildTopology(regions []regionView) topologyView {
+	n := max(len(regions), 1)
+	t := topologyView{Width: max(n*230, 600)}
+	for i, r := range regions {
+		t.Nodes = append(t.Nodes, topologyNode{X: (2*i + 1) * t.Width / (2 * n), ID: r.Node.ID, Label: r.Node.Region, Kind: r.Status.State, Simulated: r.Simulated})
+	}
+	return t
+}
+
+func buildTransfer(devices []store.Device) transferChart {
+	active := []store.Device{}
+	for _, d := range devices {
+		if d.State != "revoked" && d.RxBytes+d.TxBytes > 0 {
+			active = append(active, d)
+		}
+	}
+	slices.SortFunc(active, func(x, y store.Device) int {
+		switch {
+		case x.RxBytes+x.TxBytes > y.RxBytes+y.TxBytes:
+			return -1
+		case x.RxBytes+x.TxBytes < y.RxBytes+y.TxBytes:
+			return 1
+		}
+		return 0
+	})
+	if len(active) > 8 {
+		active = active[:8]
+	}
+	chart := transferChart{}
+	for _, d := range active {
+		chart.Max = max(chart.Max, d.RxBytes, d.TxBytes)
+	}
+	for i, d := range active {
+		chart.Rows = append(chart.Rows, transferRow{
+			Y: i * 44, Label: d.Name, DeviceID: d.ID, Rx: d.RxBytes, Tx: d.TxBytes,
+			RxWidth: scale(d.RxBytes, chart.Max), TxWidth: scale(d.TxBytes, chart.Max),
+		})
+	}
+	return chart
+}
+
+func scale(v, maximum int64) int {
+	if maximum == 0 || v == 0 {
+		return 0
+	}
+	return max(int(v*chartBarWidth/maximum), 2)
+}
+
+func (a *webApp) adminDashboard(c *gin.Context) {
+	ctx := c.Request.Context()
+	regions, err := a.regions(c)
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Cannot read nodes.")
+		return
+	}
+	devices, err := a.store.Devices(ctx, 0)
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Cannot read devices.")
+		return
+	}
+	users, err := a.store.Users(ctx)
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Cannot read users.")
+		return
+	}
+	audit, err := a.store.AuditLog(ctx, 12)
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Cannot read audit log.")
+		return
+	}
+	stats := deviceStats(devices)
+	drift := []driftView{}
+	for _, r := range regions {
+		stats.Nodes++
+		if r.Status.State == "operational" {
+			stats.Operational++
+		}
+		stats.Failing += r.Summary.Failing
+		var peers []node.Peer
+		if json.Unmarshal([]byte(r.Node.Drift), &peers) == nil && len(peers) > 0 {
+			stats.Drift += len(peers)
+			drift = append(drift, driftView{NodeID: r.Node.ID, Stale: r.Node.LastError != "", Peers: peers})
+		}
+	}
+	for _, u := range users {
+		if u.Active {
+			stats.Users++
+		}
+	}
+	failing := []store.Device{}
+	for _, d := range devices {
+		if d.InProgress() && d.LastError != "" {
+			failing = append(failing, d)
+		}
+	}
+	a.render(c, http.StatusOK, "admin", view{
+		Title: "Administration", Active: "admin", Regions: regions, Topology: buildTopology(regions),
+		Devices: failing, Drift: drift, Transfer: buildTransfer(devices), Audit: audit, Stats: stats,
+	})
+}
+
+func (a *webApp) users(c *gin.Context) {
+	a.renderUsers(c, http.StatusOK, view{Form: map[string]string{"role": "user"}})
+}
+
+func (a *webApp) renderUsers(c *gin.Context, code int, v view) {
+	users, err := a.store.Users(c.Request.Context())
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Cannot read users.")
+		return
+	}
+	v.Title, v.Active, v.Users = "Users", "users", users
+	if c.Query("done") == "created" {
+		v.Notice = "Account created. Share the initial password privately; the user can change it under Account."
+	} else if c.Query("done") == "updated" {
+		v.Notice = "Account status updated."
+	}
+	a.render(c, code, "users", v)
+}
+
+func (a *webApp) createUser(c *gin.Context) {
+	form := map[string]string{"email": c.PostForm("email"), "name": c.PostForm("name"), "role": c.PostForm("role")}
+	_, err := a.store.CreateUser(c.Request.Context(), a.session(c).User.ID, form["email"], form["name"], c.PostForm("password"), form["role"])
+	switch {
+	case errors.Is(err, store.ErrAccount):
+		a.renderUsers(c, http.StatusBadRequest, view{Form: form, Error: "Enter a valid email, a name, a role and a password of 10 to 72 characters."})
+	case errors.Is(err, store.ErrDuplicateEmail):
+		a.renderUsers(c, http.StatusBadRequest, view{Form: form, Error: err.Error() + "."})
+	case err != nil:
+		a.renderError(c, http.StatusServiceUnavailable, "Account could not be created.")
+	default:
+		c.Redirect(http.StatusSeeOther, "/admin/users?done=created")
+	}
+}
+
+// setUserActive deactivates (revoking all live peers) or reactivates an account.
+func (a *webApp) setUserActive(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		a.renderError(c, http.StatusNotFound, "User not found.")
+		return
+	}
+	nodes, err := a.store.SetUserActive(c.Request.Context(), a.session(c).User.ID, id, c.PostForm("active") == "true")
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		a.renderError(c, http.StatusNotFound, "User not found.")
+		return
+	case errors.Is(err, store.ErrAccount):
+		a.renderUsers(c, http.StatusBadRequest, view{Form: map[string]string{"role": "user"}, Error: "You cannot deactivate your own account."})
+		return
+	case err != nil:
+		a.renderError(c, http.StatusServiceUnavailable, "Account status could not be changed.")
+		return
+	}
+	for _, n := range nodes {
+		a.wake(n)
+	}
+	c.Redirect(http.StatusSeeOther, "/admin/users?done=updated")
+}
+
+func (a *webApp) auditLog(c *gin.Context) {
+	entries, err := a.store.AuditLog(c.Request.Context(), 200)
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Cannot read audit log.")
+		return
+	}
+	a.render(c, http.StatusOK, "audit", view{Title: "Audit log", Active: "audit", Audit: entries})
+}

@@ -5,6 +5,21 @@ Keep the laptop awake and avoid WSL shutdown, Docker restarts and network change
 during the presentation. Device management is on **http://127.0.0.1:8081**;
 **http://127.0.0.1:8080** is the original read-only monitor with a legacy preview form.
 
+## One-time upgrade to the authenticated control plane
+
+The :8081 app now requires sign-in. Its schema version 2 migration runs automatically
+and keeps every existing device, peer and lifecycle event; the version 1 local operator
+(owner of those devices) becomes the first admin. Give it a login once, with PostgreSQL
+running (the password is read without echo and never passed as an argument):
+
+```powershell
+go run . -config "$env:LOCALAPPDATA/SismulNet/control-plane/application.json" -create-admin you@example.com -admin-name "Your name"
+.\scripts\windows\Start-Demo.ps1 -RestartApps
+```
+
+The launcher now checks the anonymous `GET /healthz` probe on :8081, so `-CheckOnly`
+fails against an old :8081 process until the apps are restarted once.
+
 ## Start and check
 
 From PowerShell in `C:\sismul-net`:
@@ -32,15 +47,18 @@ recognized demo processes under this repository's `tmp` directory:
 
 App PID files and sanitized logs are in `tmp/demo/8080.*` and `8081.*`.
 Unknown port owners are preserved. Do not kill a port owner without inspecting it.
-No authentication is implemented; keep both apps on loopback.
+The :8081 control plane requires a login; the legacy :8080 monitor still has none.
+Keep both apps on loopback.
 
 ## Five-minute walkthrough
 
-1. Show both dashboards and `/api/node`: real interface status, peers and handshake.
-2. On :8081 select **Add device**, enter a name and choose **Local WSL2 prototype**.
-3. The create response shows committed `pending` and the private config once. Download
-   it outside the repository; never project or photograph its private-key contents.
-4. Select **I saved it — view current status**. Expect `active` after actual node
+1. Sign in to :8081 as admin. Show **Nodes & drift** (topology, node health, the `.2`
+   drift peer, audit log) and the :8080 monitor with real interface status and handshake.
+2. Select **Add device**, enter a name, pick a device type and choose **Local WSL2 prototype**.
+3. The create response shows committed `pending`, the QR code and the private config once.
+   Download it outside the repository; never project or photograph the QR code or the
+   private-key contents. The status card updates by itself (HTMX polling).
+4. Select **I saved it — view device**. Expect `active` after actual node
    confirmation, usually within a few seconds. `never seen` activity is correct until
    that client handshakes. The original `.2` peer remains unmanaged drift.
 5. Show the real extra peer using the status command below. Click **Revoke device**:

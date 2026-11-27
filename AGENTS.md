@@ -39,7 +39,9 @@ management helper through sudo. The reconciler may add/remove its owned peers in
 10.8.1.3–254. Preserve the original status identity/service, server key and .2 peer.
 No forwarding/NAT, Windows route/firewall, Docker or WSL mode changes were authorized.
 See docs/DEVICE_MANAGEMENT_REVIEW.md for scope/rollback and docs/DEVICE_MILESTONE.md
-for actual results. The database-backed localhost dashboard is on port 8081.
+for actual results. The database-backed localhost dashboard is on port 8081. It now
+requires sign-in (bcrypt, PostgreSQL sessions, user/admin roles); see
+docs/PROPOSAL_STATUS.md for what is implemented versus still pending approval.
 
 For the university demo, use scripts/windows/Start-Demo.ps1; docs/DEMO.md records
 startup, endpoint-only recovery and current verification limits. Endpoint discovery

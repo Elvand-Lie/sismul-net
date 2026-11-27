@@ -1,0 +1,9 @@
+# Future VPS control plane (NOT deployed; the prototype runs on 127.0.0.1:8081).
+# Caddy obtains a TLS certificate and is the only public listener. Replace the
+# domain, then set in application.json:
+#   "secure_cookies": true, "allowed_hosts": ["vpn.example.com"],
+#   "trusted_proxies": ["127.0.0.1"]
+vpn.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8081
+}

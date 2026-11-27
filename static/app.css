@@ -1,0 +1,107 @@
+/* SismulNet visual identity on top of Bootstrap 5. Inline styles are blocked by the
+   Content-Security-Policy, so every visual rule lives here. */
+:root {
+  --sn-navy: #0f2540;
+  --sn-teal: #0f9d8a;
+  --sn-amber: #e8a317;
+  --sn-red: #d64545;
+  --sn-gray: #8a94a3;
+  --sn-rx: #2f7de1;
+  --sn-tx: #0f9d8a;
+  --bs-primary: #1d64c8;
+  --bs-primary-rgb: 29, 100, 200;
+  --bs-link-color: #1d64c8;
+  --bs-link-color-rgb: 29, 100, 200;
+}
+body { background: #f3f6fa; }
+.btn-primary { --bs-btn-bg: #1d64c8; --bs-btn-border-color: #1d64c8; --bs-btn-hover-bg: #1753a8; --bs-btn-hover-border-color: #1753a8; }
+.sn-navbar { background: linear-gradient(90deg, var(--sn-navy), #163a63); }
+.sn-navbar .navbar-brand { font-weight: 700; letter-spacing: .02em; }
+.sn-icon { width: 1.25rem; height: 1.25rem; flex: none; }
+.sn-icon-lg { width: 1.9rem; height: 1.9rem; }
+.sn-icon-xl { width: 3rem; height: 3rem; }
+.sn-logo { width: 1.6rem; height: 1.6rem; color: #7fe3d3; }
+.sn-card { border: 0; border-radius: .9rem; box-shadow: 0 1px 2px rgba(15, 37, 64, .06), 0 6px 20px rgba(15, 37, 64, .05); }
+.sn-login { margin-top: 2rem; }
+.sn-table th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--sn-gray); font-weight: 600; }
+.sn-muted { opacity: .55; }
+.sn-row { padding: .45rem 0; border-bottom: 1px solid rgba(0, 0, 0, .06); }
+.sn-row:last-child { border-bottom: 0; }
+
+/* Summary tiles */
+.sn-stat { background: #fff; border-radius: .9rem; padding: 1rem 1.1rem; border-left: 4px solid var(--bs-primary); box-shadow: 0 1px 2px rgba(15, 37, 64, .06); height: 100%; }
+.sn-stat-ok { border-left-color: var(--sn-teal); }
+.sn-stat-warn { border-left-color: var(--sn-amber); }
+.sn-stat-bad { border-left-color: var(--sn-red); }
+.sn-stat-live { border-left-color: #22b455; }
+.sn-stat-value { font-size: 1.7rem; font-weight: 700; line-height: 1.1; }
+.sn-stat-label { font-size: .8rem; color: var(--sn-gray); }
+
+/* Node health indicator */
+.sn-health { display: inline-block; width: .9rem; height: .9rem; border-radius: 50%; flex: none; background: var(--sn-gray); }
+.sn-health-ok { background: #22b455; box-shadow: 0 0 0 0 rgba(34, 180, 85, .6); animation: sn-pulse 2s infinite; }
+.sn-health-warn { background: var(--sn-amber); }
+.sn-health-down { background: var(--sn-red); }
+@keyframes sn-pulse { 0% { box-shadow: 0 0 0 0 rgba(34, 180, 85, .55); } 70% { box-shadow: 0 0 0 .6rem rgba(34, 180, 85, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 180, 85, 0); } }
+
+/* Handshake activity: an inference, so it uses a dot rather than a hard badge */
+.sn-activity { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; white-space: nowrap; }
+.sn-dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--sn-gray); }
+.sn-activity-live .sn-dot { background: #22b455; animation: sn-pulse 2s infinite; }
+.sn-activity-idle .sn-dot { background: var(--sn-amber); }
+.sn-activity-never .sn-dot { background: #c6ccd5; }
+.sn-activity-unknown { color: var(--sn-red); }
+.sn-activity-unknown .sn-dot { background: var(--sn-red); }
+
+.sn-facts { display: grid; grid-template-columns: auto 1fr; gap: .2rem .9rem; font-size: .85rem; }
+.sn-facts dt { font-weight: 500; color: var(--sn-gray); }
+.sn-facts dd { margin: 0; overflow-wrap: anywhere; }
+.sn-device-icon { display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: .8rem; background: #e7f0fc; color: var(--bs-primary); }
+.sn-device-icon .sn-icon { width: 1.8rem; height: 1.8rem; }
+
+/* Selectable cards for device type and region */
+.sn-choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); gap: .5rem; }
+.sn-choice { position: relative; display: block; cursor: pointer; }
+.sn-choice input { position: absolute; opacity: 0; }
+.sn-choice-body { display: block; padding: .8rem; border: 2px solid #dfe5ee; border-radius: .7rem; background: #fff; transition: border-color .15s, background .15s; }
+.sn-choice-body .sn-icon { width: 1.8rem; height: 1.8rem; margin-bottom: .2rem; }
+.sn-choice input:checked + .sn-choice-body { border-color: var(--bs-primary); background: #eef4fd; }
+.sn-choice input:focus-visible + .sn-choice-body { outline: 3px solid rgba(29, 100, 200, .35); outline-offset: 2px; }
+
+/* Provisioning lifecycle stepper */
+.sn-steps { display: flex; list-style: none; padding: 0; counter-reset: step; }
+.sn-step { flex: 1; position: relative; text-align: center; font-size: .8rem; color: var(--sn-gray); }
+.sn-step::before { content: ""; position: absolute; top: .55rem; left: -50%; width: 100%; height: 3px; background: #dfe5ee; z-index: 0; }
+.sn-step:first-child::before { display: none; }
+.sn-step-dot { position: relative; z-index: 1; display: block; width: 1.15rem; height: 1.15rem; margin: 0 auto .3rem; border-radius: 50%; background: #dfe5ee; border: 3px solid #fff; }
+.sn-step-done .sn-step-dot, .sn-step-done::before, .sn-step-current::before { background: var(--sn-teal); }
+.sn-step-current .sn-step-dot { background: var(--bs-primary); box-shadow: 0 0 0 4px rgba(29, 100, 200, .2); }
+.sn-step-current { color: var(--bs-body-color); font-weight: 600; }
+.sn-timeline { list-style: none; padding-left: 0; border-left: 2px solid #dfe5ee; }
+.sn-timeline li { padding: .25rem 0 .25rem .8rem; }
+
+.sn-config { min-height: 15rem; resize: vertical; }
+.sn-qr { image-rendering: pixelated; border-radius: .5rem; background: #fff; }
+
+/* Topology diagram and transfer chart (SVG) */
+.sn-topology, .sn-chart { width: 100%; height: auto; display: block; }
+.sn-topology { max-height: 300px; }
+.sn-topo-cp { fill: var(--sn-navy); }
+.sn-topo-title { font-size: 14px; font-weight: 600; fill: var(--bs-body-color); }
+.sn-topo-sub { font-size: 11px; fill: var(--sn-gray); }
+.sn-topology .sn-on-dark { fill: #fff; }
+.sn-topo-node { fill: #fff; stroke-width: 2.5; }
+.sn-topo-link { stroke-width: 2.5; stroke-dasharray: 6 5; }
+.sn-topo-ok { stroke: #22b455; }
+.sn-topo-warn { stroke: var(--sn-amber); }
+.sn-topo-down { stroke: var(--sn-red); }
+.sn-topo-off { stroke: var(--sn-gray); }
+.sn-chart-label { font-size: 13px; fill: var(--bs-body-color); }
+.sn-chart-value { font-size: 11px; fill: var(--sn-gray); }
+.sn-bar-rx { fill: var(--sn-rx); background: var(--sn-rx); }
+.sn-bar-tx { fill: var(--sn-tx); background: var(--sn-tx); }
+.sn-key { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sn-health-ok, .sn-activity-live .sn-dot { animation: none; }
+}

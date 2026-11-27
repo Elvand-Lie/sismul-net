@@ -1,0 +1,47 @@
+{{define "content"}}
+<div class="row justify-content-center">
+ <div class="col-12 col-lg-9">
+  <h1 class="h3">Add device</h1>
+  <p class="text-body-secondary">Name the device and choose where its tunnel should end. The next page shows its WireGuard configuration and QR code <strong>once</strong>.</p>
+  <form method="post" action="/devices" class="card sn-card">
+   <div class="card-body">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="mb-4">
+     <label class="form-label" for="name">Device name</label>
+     <input class="form-control" id="name" name="name" required maxlength="100" placeholder="e.g. Campus laptop" value="{{index .Form "name"}}" autocomplete="off">
+    </div>
+    <fieldset class="mb-4">
+     <legend class="form-label fs-6">Device type</legend>
+     <div class="sn-choice-grid">
+      {{range .Kinds}}
+      <label class="sn-choice">
+       <input type="radio" name="kind" value="{{.}}"{{if eq . (index $.Form "kind")}} checked{{end}}>
+       <span class="sn-choice-body text-center">{{template "device-icon" .}}<span class="d-block small text-capitalize">{{.}}</span></span>
+      </label>
+      {{end}}
+     </div>
+    </fieldset>
+    <fieldset class="mb-4">
+     <legend class="form-label fs-6">Region</legend>
+     <div class="row g-2">
+      {{range .Regions}}
+      <div class="col-12 col-md-6">
+       <label class="sn-choice w-100">
+        <input type="radio" name="region" value="{{.Node.ID}}"{{if eq .Node.ID (index $.Form "region")}} checked{{end}}>
+        <span class="sn-choice-body d-flex align-items-center gap-3">
+         <span class="sn-health sn-health-{{health .Status.State}}"></span>
+         <span><strong>{{.Node.Region}}</strong>{{if .Simulated}} <span class="badge text-bg-info">simulated</span>{{end}}<br><span class="small text-body-secondary">{{.Node.ID}} · {{.Status.State}} · {{.Node.Subnet}}</span></span>
+        </span>
+       </label>
+      </div>
+      {{end}}
+     </div>
+     <div class="form-text">A region that is currently unreachable still accepts the request. The device stays pending and is retried automatically.</div>
+    </fieldset>
+    <button class="btn btn-primary">Create device</button>
+    <a class="btn btn-link" href="/">Cancel</a>
+   </div>
+  </form>
+ </div>
+</div>
+{{end}}
