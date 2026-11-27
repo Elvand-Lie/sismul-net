@@ -22,7 +22,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 | Control plane / data plane separation; client traffic never via control plane | Live | Client traffic exits through the node's NAT; the control plane only manages. |
 | Real tunnels on a real server, not CRUD only | Live | Full-tunnel web-issued client: HTTPS + DNS through WireGuard/NAT, 2.3 MB transferred. |
 | Multimedia: interactive dashboard, region visualisation, charts, device icons, QR code, activity/error indicators | Live | Topology SVG, region cards, transfer bar chart, icons, QR, pulse indicators, HTMX status. |
-| About page with members and supervisor | Live | The supervisor field shows a placeholder until the team provides a name (`supervisorName` in `web.go`). |
+| About page with group members and course lecturer | Live | Lists Dr. Eng. Ir. Wikky Fawwaz Al Maki, S.T., M.Eng. as the course lecturer. |
 
 ## C.a-b. Actors, authentication, sessions, authorization
 
@@ -103,7 +103,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 |---|---|
 | Stages 1-4 (design, control plane with FakeDriver, real node, reconciler) | Live |
 | Stage 5: Frankfurt and Virginia nodes | **Blocked**: no VPS. Code, schema, env templates (`deploy/nodes/`), management-tunnel and SSH templates are ready; adding a region needs only configuration. |
-| Stage 6: hardening, QR, visualisation, attribution, desktop/mobile UI, functional tests | Live (supervisor name pending) |
+| Stage 6: hardening, QR, visualisation, attribution, desktop/mobile UI, functional tests | Live |
 | Caddy + TLS + systemd deployment | Local: Caddyfile validated by Caddy, units validated by systemd. **Blocked**: control-plane VPS and a domain name. |
 | Documentation: run, migrate, add node, provision, backup/restore, state vs activity | Done: [DEPLOYMENT.md](DEPLOYMENT.md), [DEMO.md](DEMO.md), README |
 
@@ -113,7 +113,6 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
    **control-plane VPS**. Once the team rents the servers, follow sections 1 and 2 of DEPLOYMENT.md.
 2. **A domain name** pointing at the control-plane VPS (for Caddy's certificate and
    phone access).
-3. **The supervisor's name** for the About page.
 
 Historical stage reports (`STAGE*`, `DEVICE_*`, `CLIENT_TEST_*`, `SETUP.md`) describe the
 earlier prototype and its `scripts/ubuntu` helpers, which were replaced by

@@ -14,13 +14,13 @@
 
 **Lokasi:** Judul **SismulNet** di kiri dan kartu **Pengembang** di kanan pada tampilan desktop.
 
-**Tindakan 1:** Mulai rekaman di bagian paling atas halaman. Arahkan kursor sebentar ke kartu anggota, lalu ke judul aplikasi.
+**Tindakan 1:** Mulai rekaman di bagian paling atas halaman. Arahkan kursor ke nama anggota, nama dosen pengampu, lalu judul aplikasi.
 
 **Narasi:**
 
-> Halo, kami dari Kelompok 14, kelas IT-02. Anggotanya I Made Danur Ari Artha dan Elvand Lie Nababan. Untuk tugas besar Sistem Multimedia, kami membuat SismulNet. Misalnya kita punya beberapa perangkat yang pakai WireGuard. Kalau semuanya diatur lewat terminal, kita harus ingat perangkat mana pakai alamat yang mana dan akses mana yang sudah dicabut. Lewat SismulNet, kita bisa mengurus semuanya dari browser.
+> Halo, kami dari Kelompok 14, kelas IT-02. Anggotanya I Made Danur Ari Artha dan Elvand Lie Nababan. Untuk tugas besar Sistem Multimedia yang diampu oleh Bapak Wikky Fawwaz Al Maki, kami membuat SismulNet. Kalau beberapa perangkat WireGuard diatur lewat terminal, kita harus ingat perangkat mana pakai alamat yang mana dan akses mana yang sudah dicabut. Lewat SismulNet, kita bisa mengurus semuanya dari browser.
 
-**Hasil yang diharapkan:** Judul, nama anggota, dan identitas mata kuliah terlihat. Kolom **Dosen pembimbing** masih menampilkan placeholder.
+**Hasil yang diharapkan:** Judul, nama anggota, dan identitas mata kuliah terlihat. Bagian **Dosen pengampu** menampilkan Dr. Eng. Ir. Wikky Fawwaz Al Maki, S.T., M.Eng.
 
 **Tindakan berikutnya:** Pindah ke jendela admin. Di bilah navigasi atas klik **Node dan peer**.
 
@@ -254,7 +254,7 @@ Get-Content .\tmp\final\restart-rehearsal-final2.txt | Select-String 'pending de
 
 **Narasi:**
 
-> Yang berjalan sekarang baru node lokal di WSL2. VPS di Singapura, Frankfurt, dan Virginia, serta VPS untuk control plane, masih perlu disiapkan. File konfigurasi region dan subnetnya sudah ada. Kami juga sudah menguji dua region secara lokal untuk memastikan masalah di satu region tidak ikut menghambat region yang lain. Kalau server sudah tersedia, kami akan daftarkan tiap node dan coba koneksi ke masing-masing. Untuk webnya, sekarang masih HTTP lokal. Setelah dapat domain, kami akan pasang HTTPS dengan Caddy dan coba akses dari ponsel. Nama dosen supervisor di halaman Tentang juga masih perlu diisi.
+> Yang berjalan sekarang baru node lokal di WSL2. VPS di Singapura, Frankfurt, dan Virginia, serta VPS untuk control plane, masih perlu disiapkan. File konfigurasi region dan subnetnya sudah ada. Kami juga sudah menguji dua region secara lokal untuk memastikan masalah di satu region tidak ikut menghambat region yang lain. Kalau server sudah tersedia, kami akan daftarkan tiap node dan coba koneksi ke masing-masing. Untuk webnya, sekarang masih HTTP lokal. Setelah dapat domain, kami akan pasang HTTPS dengan Caddy dan coba akses dari ponsel.
 
 **Hasil yang diharapkan:** Dokumen memperlihatkan konfigurasi rencana. Singapura, Frankfurt, dan Virginia tidak muncul sebagai node aktif di aplikasi. Jika ada region uji di lingkungan berbeda, badge **Simulasi · FakeDriver** berarti region itu tidak dapat menerima tunnel sungguhan.
 

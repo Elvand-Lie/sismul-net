@@ -300,19 +300,9 @@ func (a *webApp) renderError(c *gin.Context, code int, message string) {
 	a.render(c, code, "error", view{Title: fmt.Sprintf("Kesalahan %d", code), Error: message})
 }
 
-// supervisorName is shown on the About page as required by the project brief.
-const supervisorName = ""
-
 var templateFuncs = template.FuncMap{
-	"label":           webLabel,
-	"regionLabel":     regionLabel,
-	"supervisorKnown": func() bool { return supervisorName != "" },
-	"supervisor": func() string {
-		if supervisorName == "" {
-			return "Nama dosen pembimbing belum dicantumkan."
-		}
-		return supervisorName
-	},
+	"label":         webLabel,
+	"regionLabel":   regionLabel,
 	"handshakeTime": func(timestamp int64) string { return webLabel(formatHandshake(timestamp)) },
 	"shortKey": func(key string) string {
 		if len(key) > 12 {

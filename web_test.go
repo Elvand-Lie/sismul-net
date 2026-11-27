@@ -113,7 +113,8 @@ func TestAuthenticationSessionsAndRateLimit(t *testing.T) {
 			t.Fatalf("%s: %d", public, r.Code)
 		}
 	}
-	if !strings.Contains(b.do("GET", "/about", nil, nil).Body.String(), "Elvand Lie Nababan") {
+	about := b.do("GET", "/about", nil, nil).Body.String()
+	if !strings.Contains(about, "Elvand Lie Nababan") || !strings.Contains(about, "Dr. Eng. Ir. Wikky Fawwaz Al Maki, S.T., M.Eng.") {
 		t.Fatal("about page lacks attribution")
 	}
 	if r := b.login("user@sismulnet.test", "wrong-password"); r.Code != http.StatusUnauthorized || b.cookie != "" {
