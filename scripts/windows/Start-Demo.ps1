@@ -54,7 +54,14 @@ if ($postgres.Status -ne 'Running') {
  Start-Service -Name $postgres.Name
  $postgres.WaitForStatus('Running',[TimeSpan]::FromSeconds(20))
 }
-$statusText = & ssh -F $node.status_config -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ClearAllForwardings=yes -o ConnectTimeout=5 $node.status_target status
+# After the node restarts, the Windows tunnel needs a fresh handshake (up to one
+# keepalive interval) before 10.8.1.1 is reachable, so retry briefly.
+$deadline = [DateTime]::UtcNow.AddSeconds(40)
+do {
+ $statusText = & ssh -F $node.status_config -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ClearAllForwardings=yes -o ConnectTimeout=5 $node.status_target status
+ if ($LASTEXITCODE -eq 0) { break }
+ Start-Sleep -Seconds 2
+} while ([DateTime]::UtcNow -lt $deadline)
 if ($LASTEXITCODE -ne 0) { throw 'Pinned monitoring SSH failed; do not replace known_hosts or broaden permissions' }
 $before = ($statusText -join "`n") | ConvertFrom-Json
 if (!$before.interface_up -or !$before.service_active -or $before.public_key -ne $node.public_key) { throw 'SSH reported an unexpected node identity/state' }

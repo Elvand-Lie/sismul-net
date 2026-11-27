@@ -8,3 +8,5 @@ tmp/
 __pycache__/
 *.pyc
 scripts/node/sismulnet-peerctl
+# Not a secret: the systemd drop-in installed by provision-node.sh.
+!scripts/node/wg-quick-sismulnet.conf

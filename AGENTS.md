@@ -18,35 +18,22 @@
 
 ## Current deployment
 
-Use the existing Ubuntu 24.04.4 WSL2 instance for the initial prototype (WSL 2.5.10,
-kernel 6.6.87.2). No dedicated VM or external VPS exists. Never label it as Singapore.
+The real node is the existing Ubuntu 24.04.4 WSL2 instance (WSL 2.5.10, kernel
+6.6.87.2). No dedicated VM or external VPS exists. Never label it as Singapore.
 Review concrete networking, firewall, SSH and tunnel activation changes with the owner
 before applying them. Preserve Docker networking and SSH host-key verification.
 Keep private keys, credentials and generated client configurations out of version control.
 
-Stage 1 was approved and verified: WSL WireGuard, two scoped INPUT rules, Windows
-split tunnel and WireGuard's explicitly approved temporary service-only WFP filters.
-Client configuration is outside the workspace under LOCALAPPDATA/SismulNet; preserve
-it and the server key. Stage 3 monitoring was separately approved after SSH/PAM preflight and is now verified:
-only 10.8.1.1:2222, status-only authentication and the local Go dashboard. Its default SSH
-service/socket masks and rollback are documented. Stage 2 forwarding/NAT additions still
-require separate approval. Preserve the live tunnel and monitor; see
-docs/STAGE1_VERIFICATION.md and docs/STAGE3_VERIFICATION.md for measured results.
-
-Device management was separately approved and verified: sismul-manage on
-10.8.1.1:2223, a dedicated pinned Windows identity, and only the argument-free JSON
-management helper through sudo. The reconciler may add/remove its owned peers in
-10.8.1.3–254. Preserve the original status identity/service, server key and .2 peer.
-No forwarding/NAT, Windows route/firewall, Docker or WSL mode changes were authorized.
-See docs/DEVICE_MANAGEMENT_REVIEW.md for scope/rollback and docs/DEVICE_MILESTONE.md
-for actual results. The database-backed localhost dashboard is on port 8081. It now
-requires sign-in (bcrypt, PostgreSQL sessions, user/admin roles); see
-docs/PROPOSAL_STATUS.md for what is implemented versus still pending approval.
-
-For the university demo, use scripts/windows/Start-Demo.ps1; docs/DEMO.md records
-startup, endpoint-only recovery and current verification limits. Endpoint discovery
-is read-only. Changed-address repair, WSL shutdown/restart rehearsals and Stage 2 in
-docs/STAGE2_REVIEW.md still require separate approval. The isolated-client test was
-approved and passed: a new web-issued Linux client completed a handshake, pinged the gateway,
-appeared active, and lost access after web revocation. Its namespace/interface/secrets
-were removed; see docs/CLIENT_TEST_VERIFICATION.md. Never activate overlapping Windows tunnels.
+Approved and verified (see docs/FINAL_VERIFICATION.md): WireGuard tunnel with the Windows
+client as the protected management peer .2; status/management SSH only on
+10.8.1.1:2222/2223 from .2; the Go wg-peerctl helper with CAP_NET_ADMIN and no sudo;
+the SISMULNET-* firewall (peer isolation, private ranges blocked, NAT egress via eth0,
+IPv6 dropped, ip_forward=1 persisted) installed by scripts/node/provision-node.sh with
+deploy/nodes/local-wsl.env; the wg-quick drop-in that removes a stale wg0 and restores
+managed peers; schema v3 in PostgreSQL; the admin account (password file in
+LOCALAPPDATA/SismulNet/control-plane). The control plane runs on 127.0.0.1:8081 via
+scripts/windows/Start-Demo.ps1. The restart rehearsal (wsl --terminate/--shutdown) was
+approved once and passed; repeating it, endpoint repair after an address change,
+firewall changes, and anything on real VPSs still need the owner's approval.
+docs/PROPOSAL_STATUS.md is the requirement checklist; keep it current.
+Never activate overlapping Windows tunnels.

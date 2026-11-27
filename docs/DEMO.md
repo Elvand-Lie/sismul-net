@@ -1,99 +1,78 @@
 # University demonstration
 
-Use the existing Windows → Ubuntu WSL2 split tunnel. No Singapore VPS is deployed.
-Keep the laptop awake and avoid WSL shutdown, Docker restarts and network changes
-during the presentation. Device management is on **http://127.0.0.1:8081**;
-**http://127.0.0.1:8080** is the original read-only monitor with a legacy preview form.
-
-## One-time upgrade to the authenticated control plane
-
-The :8081 app now requires sign-in. Its schema version 2 migration runs automatically
-and keeps every existing device, peer and lifecycle event; the version 1 local operator
-(owner of those devices) becomes the first admin. Give it a login once, with PostgreSQL
-running (the password is read without echo and never passed as an argument):
-
-```powershell
-go run . -config "$env:LOCALAPPDATA/SismulNet/control-plane/application.json" -create-admin you@example.com -admin-name "Your name"
-.\scripts\windows\Start-Demo.ps1 -RestartApps
-```
-
-The launcher now checks the anonymous `GET /healthz` probe on :8081, so `-CheckOnly`
-fails against an old :8081 process until the apps are restarted once.
+The real node is the Ubuntu WSL2 instance on this laptop (not a VPS, not Singapore).
+The control plane is **http://127.0.0.1:8081**. The old :8080 monitor was retired;
+its functions are on the admin pages. Keep the laptop awake and avoid Docker
+restarts or network changes during the presentation.
 
 ## Start and check
 
-From PowerShell in `C:\sismul-net`:
+From PowerShell in `C:\sismul-net` (PostgreSQL must be running; starting the
+`postgresql-x64-17` service needs an elevated shell):
 
 ```powershell
-.\scripts\windows\Start-Demo.ps1
-# Later, verify again without starting applications/services:
-.\scripts\windows\Start-Demo.ps1 -CheckOnly
-```
-
-The launcher starts/accesses the existing WSL distribution, checks its enabled services,
-starts PostgreSQL if stopped, and builds/starts missing dashboards. Starting PostgreSQL
-requires an elevated PowerShell if it is stopped; its Manual startup setting is preserved.
-Healthy running apps are reused. No install, tunnel activation, key generation, permission
-change, firewall/routing edit or endpoint repair is performed. It stops on an endpoint
-mismatch or failed observation. Expect gateway ping success, a recent real handshake,
-increasing wg0 RX/TX counters, and both dashboards reporting `operational`.
-
-If just the Go apps need restarting, this builds successfully before stopping only
-recognized demo processes under this repository's `tmp` directory:
-
-```powershell
+.\scripts\windows\Start-Demo.ps1             # start missing parts, then verify everything
+.\scripts\windows\Start-Demo.ps1 -CheckOnly  # verify only
 .\scripts\windows\Start-Demo.ps1 -RestartApps
 ```
 
-App PID files and sanitized logs are in `tmp/demo/8080.*` and `8081.*`.
-Unknown port owners are preserved. Do not kill a port owner without inspecting it.
-The :8081 control plane requires a login; the legacy :8080 monitor still has none.
-Keep both apps on loopback.
+The launcher starts the WSL distribution and keeps it running (`tmp/demo/wsl-keepalive.pid`),
+checks the node services, verifies the node identity and endpoint, the pinned status
+SSH and the management command restriction, the Windows tunnel (gateway ping, recent
+handshake, increasing counters), then starts or reuses the control plane and checks
+`/healthz`. It never installs anything or changes keys, firewall, routes or endpoints.
 
-## Five-minute walkthrough
+Sign in with `admin@sismulnet.local` and the password in
+`%LOCALAPPDATA%\SismulNet\control-plane\admin-credentials.txt` (do not project it).
 
-1. Sign in to :8081 as admin. Show **Nodes & drift** (topology, node health, the `.2`
-   drift peer, audit log) and the :8080 monitor with real interface status and handshake.
-2. Select **Add device**, enter a name, pick a device type and choose **Local WSL2 prototype**.
-3. The create response shows committed `pending`, the QR code and the private config once.
-   Download it outside the repository; never project or photograph the QR code or the
-   private-key contents. The status card updates by itself (HTMX polling).
-4. Select **I saved it — view device**. Expect `active` after actual node
-   confirmation, usually within a few seconds. `never seen` activity is correct until
-   that client handshakes. The original `.2` peer remains unmanaged drift.
-5. Show the real extra peer using the status command below. Click **Revoke device**:
-   first `revoking`, then `revoked` only after confirmed real peer removal.
-6. Show the lifecycle history and the return to the baseline peer count. Lost configs
-   require replacement; they cannot be downloaded again. Do not activate another
-   overlapping tunnel on this Windows laptop.
+## Ten-minute walkthrough
+
+1. **About** (no login needed): purpose, architecture, team. **Sign in.**
+2. **Nodes & drift**: tiles, topology diagram, region card (operational, Internet egress),
+   the `.2` management peer listed as *protected* drift, removal history, audit events.
+3. **Users**: create a demo user; explain roles, deactivation and the audit trail.
+4. Sign in as the demo user in a private window. **Add device**: name, type icon,
+   region, *All Internet traffic*. The one-time page shows the QR code and config;
+   the status card turns from `pending` to `active` by itself (HTMX) once the node
+   confirms. Never project the QR/config of a device you will keep.
+5. Show real traffic without a second machine: run the live test, which issues a
+   device, sends DNS and HTTPS through the node, and proves isolation and revocation:
+   `python scripts\live-e2e.py` (about one minute, 40 checks).
+6. **Revoke** a device: confirm dialog → `revoking` → `revoked` without reloading.
+7. Back as admin: transfer chart and the audit log show the whole lifecycle.
+
+Node commands (read-only):
 
 ```powershell
-ssh -F "$env:LOCALAPPDATA/SismulNet/ssh/config" -T sismul-local-status status
+wsl -d Ubuntu -u root --exec bash /mnt/c/sismul-net/scripts/node/verify-node.sh
 wsl -d Ubuntu -u root --exec wg show wg0 allowed-ips
-wsl -d Ubuntu -u root --exec wg show wg0 latest-handshakes
-wsl -d Ubuntu -u root --exec wg show wg0 transfer
+ssh -F "$env:LOCALAPPDATA/SismulNet/ssh/config" -T sismul-local-status status
 ```
 
 ## Recovery
 
-First run `Start-Demo.ps1 -CheckOnly`. Diagnose without reinstalling or regenerating:
+Run `Start-Demo.ps1` again first: it recovers a stopped or restarted WSL distribution,
+including a leftover `wg0` from an earlier boot (the node's wg-quick drop-in removes
+it and restores managed peers). This was rehearsed with `wsl --terminate` and
+`wsl --shutdown` (see `docs/FINAL_VERIFICATION.md`). If the control plane crashed:
+`-RestartApps`; desired state in PostgreSQL resumes automatically.
+
+Diagnose without reinstalling:
 
 ```powershell
 Get-Service postgresql-x64-17,'WireGuardTunnel$sismul-local'
 wsl -d Ubuntu --exec systemctl status wg-quick@wg0 sismulnet-firewall sismulnet-sshd sismulnet-manager-sshd --no-pager
-wsl -d Ubuntu --exec journalctl -u sismulnet-sshd -u sismulnet-manager-sshd -n 25 --no-pager
+Get-Content tmp\demo\8081.stderr.log -Tail 20
 .\scripts\windows\Get-NodeEndpoint.ps1
 ```
 
-An ordinary stopped PostgreSQL service can be started with `Start-Service postgresql-x64-17`
-in elevated PowerShell, then rerun the launcher. A failed Go app can be restarted as above.
-The new SQL connection pool and reconciler resume from persisted desired state. If a node
-service or original tunnel is down, inspect its error first; do not run provisioning,
-unmask default SSH, change permissions or activate a second tunnel as a workaround.
+Do not run provisioning, change permissions, delete `known_hosts` or activate a second
+overlapping Windows tunnel as a workaround. `Configure-NodeAccess.ps1 -Apply` is safe
+to rerun (it changes nothing on a configured system) and is the supported way to
+rebuild node access.
 
-WSL uses a separate NAT network; its eth0 address must be rediscovered, not assumed.
-Our helper selects eth0 explicitly rather than Docker/wg0 addresses from `hostname -I`.
-See [Microsoft's WSL networking documentation](https://learn.microsoft.com/en-us/windows/wsl/networking).
+WSL uses a NAT network; its eth0 address could change, in which case the launcher
+stops with an endpoint mismatch.
 
 ### Endpoint-only repair — review and approval required before applying
 
@@ -140,26 +119,3 @@ For rollback, use the same procedure with the previous endpoint **only if redisc
 confirms that address belongs to this node**. A host-key mismatch requires investigation,
 not deleting known_hosts. Stop if `.2`, server identity or permissions differ.
 
-## Verification recorded this rehearsal
-
-- Both real dashboards and launcher default/check-only/restart modes passed. Both Go
-  apps restarted with device **2** active; SQL and actual peer survived. The full HTTP
-  `pending → active → revoking → revoked` workflow passed; final peer count is one.
-- The original tunnel passed 3/3 gateway pings, recent handshakes and increasing real
-  node counters. The original status and management command restrictions still passed.
-- Go tests (including real PostgreSQL/FakeDriver and endpoint-repair guards), vet,
-  build and 11 offline Ubuntu helper tests passed. Endpoint mismatch/wrong identity
-  checks failed closed. The endpoint update was previewed against the current node;
-  metadata apply/retry was tested only in the isolated PostgreSQL test schema.
-- Persistent server config, original client/status files, Linux firewall/NAT/Docker,
-  Windows firewall/routes and the earlier verification reports matched the baseline.
-- A newly web-issued Linux client subsequently passed a fresh handshake, 3/3 isolated
-  gateway pings, dashboard activity and loss of access after revocation. Its temporary
-  interface, namespace and secrets were removed; see [the client report](CLIENT_TEST_VERIFICATION.md).
-- WSL systemd and all four enabled Linux units were inspected. **WSL shutdown/reboot,
-  changed-address repair and stopped-database cold start remain unverified.**
-  No disruptive restart was attempted. A WSL restart rehearsal needs a
-  separate maintenance approval because it also interrupts Docker and the management VPN.
-
-Completed client isolation test: [review](CLIENT_TEST_REVIEW.md) and [results](CLIENT_TEST_VERIFICATION.md).
-Unapplied Internet-egress proposal: [Stage 2 review](STAGE2_REVIEW.md).
