@@ -4,7 +4,7 @@
 <section class="card sn-card"><div class="card-body">
  <div class="table-responsive">
  <table class="table table-sm align-middle sn-table mb-0">
-  <thead><tr><th>Time</th><th>Actor</th><th>Event</th><th>Device</th><th>Target</th><th>Detail</th></tr></thead>
+  <thead><tr><th>Time</th><th>Actor</th><th>Event</th><th>Device</th><th class="d-none d-md-table-cell">Target</th><th class="d-none d-lg-table-cell">Detail</th></tr></thead>
   <tbody>
   {{range .Audit}}
    <tr>
@@ -12,8 +12,8 @@
     <td class="small">{{.Actor}}</td>
     <td><span class="badge {{stateClass .Event}}">{{.Event}}</span></td>
     <td class="small">{{if .DeviceID.Valid}}<a href="/devices/{{.DeviceID.Int64}}">{{.DeviceName}}</a>{{end}}</td>
-    <td class="small">{{.Target}}</td>
-    <td class="small text-body-secondary">{{.Detail}}</td>
+    <td class="small d-none d-md-table-cell">{{.Target}}</td>
+    <td class="small text-body-secondary d-none d-lg-table-cell">{{.Detail}}</td>
    </tr>
   {{else}}<tr><td colspan="6">No events.</td></tr>{{end}}
   </tbody>

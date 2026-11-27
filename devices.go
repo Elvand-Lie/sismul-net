@@ -164,7 +164,8 @@ func (a *webApp) createDevice(c *gin.Context) {
 		a.renderError(c, http.StatusServiceUnavailable, "Device could not be saved; no configuration was issued.")
 		return
 	}
-	v := view{Title: "Device created", Active: "new", Device: d, Steps: lifecycle(d.State), Config: config}
+	d.OwnerEmail = s.User.Email
+	v := view{Title: "Device created", Active: "new", Device: d, Steps: lifecycle(d.State), Config: config, Simulated: settings.Simulated}
 	// The QR code is built in memory and embedded as a data URL: it is never
 	// written to disk, cached, logged or exposed through a separate URL.
 	if png, err := qrcode.Encode(config, qrcode.Medium, 320); err == nil {

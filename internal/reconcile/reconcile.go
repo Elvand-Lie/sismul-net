@@ -179,9 +179,14 @@ func (w *Worker) Once(ctx context.Context) error {
 				}
 			}
 		}
-		if status.Observed {
+		if status.Observed && exists {
 			// Counters are the node's current totals; they restart when a peer is re-added.
+			// A removed peer keeps its last observed totals as history.
 			if _, err = tx.ExecContext(ctx, `UPDATE peers SET last_observed_at=now(),last_handshake=greatest(last_handshake,$2),rx_bytes=$3,tx_bytes=$4 WHERE id=$1`, device.PeerID, observed.LatestHandshake, counter(observed.ReceiveBytes), counter(observed.TransmitBytes)); err != nil {
+				return err
+			}
+		} else if status.Observed {
+			if _, err = tx.ExecContext(ctx, `UPDATE peers SET last_observed_at=now() WHERE id=$1`, device.PeerID); err != nil {
 				return err
 			}
 		}

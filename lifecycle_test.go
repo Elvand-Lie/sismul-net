@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/Elvand-Lie/sismul-net/internal/node"
 	"github.com/Elvand-Lie/sismul-net/internal/reconcile"
@@ -417,5 +418,31 @@ func TestIndependentRegions(t *testing.T) {
 	secondWorker.Once(ctx)
 	if d, _ := f.Store.Device(ctx, b.ID); d.State != "active" || len(secondDriver.Peers) != 1 {
 		t.Fatal("recovered region did not reconcile its own peer")
+	}
+}
+
+// Transfer totals stay visible as history after the peer is removed from the node.
+func TestCountersKeptAfterRevocation(t *testing.T) {
+	f := testDatabase(t)
+	ctx := context.Background()
+	driver := newFake(f.Node.PublicKey)
+	worker := reconcile.New(f.Store, f.Node.ID, driver)
+	d, _, err := f.Store.Create(ctx, store.NewDevice{OwnerID: 1, Name: "Counted", Kind: "laptop", NodeID: f.Node.ID}, generateTestConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker.Once(ctx)
+	p := driver.Peers[d.PublicKey]
+	p.ReceiveBytes, p.TransmitBytes, p.LatestHandshake = 5000, 7000, time.Now().Unix()
+	driver.Peers[d.PublicKey] = p
+	worker.Once(ctx)
+	if _, _, err = f.Store.Revoke(ctx, d.ID, 1); err != nil {
+		t.Fatal(err)
+	}
+	worker.Once(ctx)
+	worker.Once(ctx)
+	d, _ = f.Store.Device(ctx, d.ID)
+	if d.State != "revoked" || d.RxBytes != 5000 || d.TxBytes != 7000 || d.LastHandshake == 0 {
+		t.Fatalf("history lost after revocation: %+v", d)
 	}
 }

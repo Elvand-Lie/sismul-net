@@ -233,7 +233,7 @@ func scanDevices(rows *sql.Rows) ([]Device, error) {
 
 // Devices lists one owner's devices, or every device when ownerID is 0 (admin view).
 func (s *Store) Devices(ctx context.Context, ownerID int64) ([]Device, error) {
-	rows, err := s.DB.QueryContext(ctx, deviceSelect+` WHERE $1=0 OR d.owner_id=$1 ORDER BY d.id DESC`, ownerID)
+	rows, err := s.DB.QueryContext(ctx, deviceSelect+` WHERE $1=0 OR d.owner_id=$1 ORDER BY p.state='revoked', d.id DESC`, ownerID)
 	if err != nil {
 		return nil, err
 	}
@@ -297,10 +297,10 @@ func (d Device) Activity() string {
 	if d.State == "revoked" {
 		return "peer removed"
 	}
-	if d.NodeError != "" || !d.LastObserved.Valid || time.Since(d.LastObserved.Time) > 20*time.Second {
+	if d.NodeError != "" || d.LastObserved.Valid && time.Since(d.LastObserved.Time) > 20*time.Second {
 		return "not observed recently"
 	}
-	if d.LastHandshake == 0 {
+	if d.LastHandshake == 0 || !d.LastObserved.Valid {
 		return "never seen"
 	}
 	age := time.Now().Unix() - d.LastHandshake

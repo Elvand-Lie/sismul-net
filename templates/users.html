@@ -4,15 +4,15 @@
 <section class="card sn-card mb-4"><div class="card-body">
  <div class="table-responsive">
  <table class="table align-middle sn-table mb-0">
-  <thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Devices in use</th><th>Created</th><th></th></tr></thead>
+  <thead><tr><th>Account</th><th>Role</th><th>Status</th><th class="d-none d-md-table-cell">Devices in use</th><th class="d-none d-md-table-cell">Created</th><th></th></tr></thead>
   <tbody>
   {{range .Users}}
    <tr class="{{if not .Active}}sn-muted{{end}}">
     <td><strong>{{.DisplayName}}</strong><br><span class="small text-body-secondary">{{if .Email}}{{.Email}}{{else}}no sign-in{{end}}</span></td>
     <td><span class="badge {{if .IsAdmin}}text-bg-warning{{else}}text-bg-light{{end}}">{{.Role}}</span></td>
     <td>{{if .Active}}<span class="badge text-bg-success">active</span>{{else}}<span class="badge text-bg-secondary">deactivated</span>{{end}}</td>
-    <td>{{.Devices}}</td>
-    <td class="small">{{when .CreatedAt}}</td>
+    <td class="d-none d-md-table-cell">{{.Devices}}</td>
+    <td class="small d-none d-md-table-cell">{{when .CreatedAt}}</td>
     <td class="text-end">
      {{if ne .ID $.Session.User.ID}}
      <form method="post" action="/admin/users/{{.ID}}/active" class="m-0">

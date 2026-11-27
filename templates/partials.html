@@ -52,18 +52,18 @@
 <div id="device-table" hx-get="/devices/table" hx-trigger="every 5s" hx-swap="outerHTML">
  <div class="table-responsive">
   <table class="table align-middle sn-table mb-0">
-   <thead><tr><th>Device</th>{{if .Session.User.IsAdmin}}<th>Owner</th>{{end}}<th>Region</th><th>Address</th><th>Provisioning</th><th>Activity</th><th>Last handshake</th><th class="text-end">Transfer (rx / tx)</th></tr></thead>
+   <thead><tr><th>Device</th>{{if .Session.User.IsAdmin}}<th class="d-none d-lg-table-cell">Owner</th>{{end}}<th class="d-none d-md-table-cell">Region</th><th class="d-none d-md-table-cell">Address</th><th>Provisioning</th><th class="d-none d-sm-table-cell">Activity</th><th class="d-none d-lg-table-cell">Last handshake</th><th class="text-end d-none d-md-table-cell">Transfer (rx / tx)</th></tr></thead>
    <tbody>
    {{range .Devices}}
     <tr class="{{if eq .State "revoked"}}sn-muted{{end}}">
      <td><a class="d-flex align-items-center gap-2 text-decoration-none" href="/devices/{{.ID}}">{{template "device-icon" .Kind}}<span>{{.Name}}</span></a>{{with .LastError}}<div class="small text-danger">{{.}}</div>{{end}}</td>
-     {{if $.Session.User.IsAdmin}}<td class="small">{{.OwnerEmail}}</td>{{end}}
-     <td class="small">{{.Region}}</td>
-     <td><code>{{.Address}}</code></td>
+     {{if $.Session.User.IsAdmin}}<td class="small d-none d-lg-table-cell">{{.OwnerEmail}}</td>{{end}}
+     <td class="small d-none d-md-table-cell">{{.Region}}</td>
+     <td class="d-none d-md-table-cell"><code>{{.Address}}</code></td>
      <td>{{template "state-badge" .State}}</td>
-     <td>{{template "activity-badge" .Activity}}</td>
-     <td class="small" title="{{handshakeTime .LastHandshake}}">{{ago .LastHandshake}}</td>
-     <td class="text-end small text-nowrap">{{bytes .RxBytes}} / {{bytes .TxBytes}}</td>
+     <td class="d-none d-sm-table-cell">{{template "activity-badge" .Activity}}</td>
+     <td class="small d-none d-lg-table-cell" title="{{handshakeTime .LastHandshake}}">{{ago .LastHandshake}}</td>
+     <td class="text-end small text-nowrap d-none d-md-table-cell">{{bytes .RxBytes}} / {{bytes .TxBytes}}</td>
     </tr>
    {{else}}
     <tr><td colspan="8" class="text-center py-4 text-body-secondary">No devices yet. <a href="/devices/new">Add your first device</a>.</td></tr>

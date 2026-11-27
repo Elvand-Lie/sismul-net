@@ -25,6 +25,8 @@ body { background: #f3f6fa; }
 .sn-login { margin-top: 2rem; }
 .sn-table th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--sn-gray); font-weight: 600; }
 .sn-muted { opacity: .55; }
+.sn-table code, .sn-facts code, .sn-card dd code { color: inherit; }
+.sn-placeholder { font-style: italic; color: #a06b00; }
 .sn-row { padding: .45rem 0; border-bottom: 1px solid rgba(0, 0, 0, .06); }
 .sn-row:last-child { border-bottom: 0; }
 

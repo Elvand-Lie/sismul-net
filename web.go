@@ -122,6 +122,10 @@ func newWebApplication(s *store.Store, drivers map[string]node.NodeDriver, worke
 	r.Use(a.securityHeaders)
 	static, _ := fs.Sub(staticFiles, "static")
 	r.GET("/static/*file", func(c *gin.Context) {
+		if strings.HasSuffix(c.Param("file"), "/") { // no directory listings
+			c.Status(http.StatusNotFound)
+			return
+		}
 		c.Header("Cache-Control", "public, max-age=3600")
 		c.FileFromFS(c.Param("file"), http.FS(static))
 	})
@@ -296,9 +300,10 @@ func (a *webApp) renderError(c *gin.Context, code int, message string) {
 const supervisorName = ""
 
 var templateFuncs = template.FuncMap{
+	"supervisorKnown": func() bool { return supervisorName != "" },
 	"supervisor": func() string {
 		if supervisorName == "" {
-			return "(name not yet provided)"
+			return "Placeholder: supervisor's name not yet provided by the team"
 		}
 		return supervisorName
 	},
@@ -351,7 +356,7 @@ var templateFuncs = template.FuncMap{
 			return "sn-activity-live"
 		case "inactive":
 			return "sn-activity-idle"
-		case "never seen":
+		case "never seen", "peer removed":
 			return "sn-activity-never"
 		}
 		return "sn-activity-unknown"
