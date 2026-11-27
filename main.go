@@ -25,15 +25,18 @@ func main() {
 	applyEndpoint := flag.Bool("apply-endpoint", false, "persist the reviewed endpoint in PostgreSQL and external app config")
 	adminEmail := flag.String("create-admin", "", "create or claim the first admin account (password read from stdin)")
 	adminName := flag.String("admin-name", "Administrator", "display name for -create-admin")
+	resetEmail := flag.String("reset-password", "", "set a new password for an existing account (read from stdin)")
 	flag.Parse()
 	if *configPath == "" {
-		fmt.Fprintln(os.Stderr, "usage: sismulnet -config <external application.json> [-create-admin EMAIL | -refresh-endpoint HOST:51820]")
+		fmt.Fprintln(os.Stderr, "usage: sismulnet -config <external application.json> [-create-admin EMAIL | -reset-password EMAIL | -refresh-endpoint HOST:51820]")
 		os.Exit(2)
 	}
 	var err error
 	switch {
 	case *adminEmail != "":
 		err = createAdmin(*configPath, *adminEmail, *adminName)
+	case *resetEmail != "":
+		err = resetPassword(*configPath, *resetEmail)
 	case *endpoint != "" || *applyEndpoint:
 		err = refreshEndpoint(*configPath, *nodeID, *endpoint, *applyEndpoint)
 	default:

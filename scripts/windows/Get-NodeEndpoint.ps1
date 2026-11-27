@@ -10,7 +10,7 @@ $addresses = & wsl -d $Distribution --exec ip -j -4 address show dev eth0
 if ($LASTEXITCODE -ne 0) { throw 'Cannot discover the WSL eth0 address' }
 $ips = @((($addresses -join "`n") | ConvertFrom-Json).addr_info | Where-Object { $_.scope -eq 'global' } | ForEach-Object { $_.local })
 if ($ips.Count -ne 1) { throw 'Expected one eth0 IPv4 address; review the actual node network' }
-$statusText = & wsl -d $Distribution -u root --exec /usr/local/libexec/wg-peerctl status
+$statusText = & wsl -d $Distribution -u root --exec /usr/local/libexec/sismulnet-peerctl status
 if ($LASTEXITCODE -ne 0) { throw 'Cannot observe the existing WireGuard interface' }
 $status = ($statusText -join "`n") | ConvertFrom-Json
 $config = Get-Content -LiteralPath $ApplicationConfig -Raw | ConvertFrom-Json

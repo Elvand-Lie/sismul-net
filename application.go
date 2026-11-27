@@ -210,6 +210,31 @@ func createAdmin(path, email, name string) error {
 	return nil
 }
 
+// resetPassword sets a new password for an existing account from the command line,
+// for example when the only administrator has lost theirs. It ends all sessions.
+func resetPassword(path, email string) error {
+	config, err := loadConfig(path)
+	if err != nil {
+		return err
+	}
+	password, err := readPassword()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	database, err := openDatabase(ctx, config)
+	if err != nil {
+		return err
+	}
+	defer database.DB.Close()
+	if err = database.ResetPassword(ctx, email, password); err != nil {
+		return err
+	}
+	fmt.Printf("Password reset for %s; all of its sessions were ended.\n", email)
+	return nil
+}
+
 func readPassword() (string, error) {
 	fd := int(os.Stdin.Fd())
 	if !term.IsTerminal(fd) {
@@ -217,7 +242,8 @@ func readPassword() (string, error) {
 		if err != nil && line == "" {
 			return "", errors.New("provide the admin password on stdin")
 		}
-		return strings.TrimRight(line, "\r\n"), nil
+		// PowerShell can prefix piped text with a UTF-8 byte order mark.
+		return strings.TrimPrefix(strings.TrimRight(line, "\r\n"), string(rune(0xFEFF))), nil
 	}
 	fmt.Fprint(os.Stderr, "Admin password (10-72 characters): ")
 	first, err := term.ReadPassword(fd)

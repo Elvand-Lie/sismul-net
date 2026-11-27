@@ -36,6 +36,8 @@ remove() {
 	delete_all iptables -D INPUT -j SISMULNET-INPUT
 	delete_all iptables -D FORWARD -i wg0 -j SISMULNET-FORWARD
 	delete_all iptables -D FORWARD -o wg0 -j SISMULNET-FORWARD
+	delete_all iptables -D DOCKER-USER -i wg0 -j SISMULNET-FORWARD
+	delete_all iptables -D DOCKER-USER -o wg0 -j SISMULNET-FORWARD
 	delete_all iptables -t nat -D POSTROUTING -j SISMULNET-NAT
 	delete_all iptables -t mangle -D FORWARD -i wg0 -j SISMULNET-MSS
 	delete_all iptables -t mangle -D FORWARD -o wg0 -j SISMULNET-MSS
@@ -100,6 +102,14 @@ fi
 ipt -A SISMULNET-FORWARD -i wg0 -j DROP
 jump_first filter FORWARD -o wg0 -j SISMULNET-FORWARD
 jump_first filter FORWARD -i wg0 -j SISMULNET-FORWARD
+# Docker re-inserts its own FORWARD jumps above ours when it restarts, and those can
+# accept traffic to published container ports. DOCKER-USER is the chain Docker
+# guarantees to evaluate first and never flushes, so hook client traffic there too.
+if command -v dockerd >/dev/null; then
+	ipt -N DOCKER-USER 2>/dev/null || true
+	jump_first filter DOCKER-USER -o wg0 -j SISMULNET-FORWARD
+	jump_first filter DOCKER-USER -i wg0 -j SISMULNET-FORWARD
+fi
 
 new_chain nat SISMULNET-NAT
 if [[ ${EGRESS:-no} == yes ]]; then

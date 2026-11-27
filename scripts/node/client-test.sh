@@ -23,8 +23,9 @@ setup() {
 	[[ ! -e /run/netns/$NS ]] || { echo 'namespace already exists; run teardown first' >&2; exit 2; }
 	! ip link show "$IF" >/dev/null 2>&1 || { echo "$IF already exists" >&2; exit 2; }
 	install -d -m 700 "$DIR"
-	[[ $source == "$DIR/client.conf" ]] || install -m 600 "$source" "$DIR/client.conf"
-	chmod 600 "$DIR/client.conf"
+	# Normalise line endings: configs saved on Windows use CRLF.
+	(umask 077; tr -d '\r' < "$source" > "$DIR/client.conf.tmp")
+	mv "$DIR/client.conf.tmp" "$DIR/client.conf"
 	wg-quick strip "$DIR/client.conf" > "$DIR/wg.conf"
 	chmod 600 "$DIR/wg.conf"
 	ip netns add "$NS"

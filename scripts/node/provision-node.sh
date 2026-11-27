@@ -158,6 +158,7 @@ install -d /etc/systemd/system/wg-quick@wg0.service.d
 install -o root -g root -m 644 "$SOURCE/wg-quick-sismulnet.conf" /etc/systemd/system/wg-quick@wg0.service.d/sismulnet.conf
 rm -f /etc/systemd/system/wg-quick@wg0.service.d/firewall.conf
 render() { sed -e "s/@GATEWAY@/$GATEWAY/" -e "s/@MANAGEMENT@/$MANAGEMENT/" "$1"; }
+install -d -o root -g root -m 755 /run/sshd   # sshd -t needs it to validate configs
 changed_listeners=()
 for pair in "status:sshd_config_sismulnet:sismulnet-sshd" "manage:sshd_config_sismulnet_manager:sismulnet-manager-sshd"; do
 	IFS=: read -r name config unit <<< "$pair"

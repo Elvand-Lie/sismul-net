@@ -181,6 +181,39 @@ func (s *Store) ChangePassword(ctx context.Context, userID int64, current, next 
 	return tx.Commit()
 }
 
+// ResetPassword is the command-line recovery path: no current password is needed,
+// so it is not exposed over HTTP. Every session of the account is ended.
+func (s *Store) ResetPassword(ctx context.Context, email, password string) error {
+	email, ok := NormalizeEmail(email)
+	if !ok || !ValidPassword(password) {
+		return ErrAccount
+	}
+	hash, err := hashPassword(password)
+	if err != nil {
+		return err
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var id int64
+	err = tx.QueryRowContext(ctx, `UPDATE users SET password_hash=$2 WHERE lower(email)=$1 RETURNING id`, email, hash).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrAccount
+	}
+	if err != nil {
+		return err
+	}
+	if _, err = tx.ExecContext(ctx, `DELETE FROM sessions WHERE user_id=$1`, id); err != nil {
+		return err
+	}
+	if err = audit(ctx, tx, id, 0, "password_reset", email, "command line"); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 func tokenHash(token []byte) []byte {
 	sum := sha256.Sum256(token)
 	return sum[:]
