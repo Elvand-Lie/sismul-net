@@ -1,0 +1,13 @@
+[Unit]
+Description=SismulNet WireGuard node firewall (peer isolation, egress NAT)
+Wants=network-online.target
+After=network-online.target
+Before=wg-quick@wg0.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/sismulnet-firewall
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

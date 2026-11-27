@@ -5,13 +5,16 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/Elvand-Lie/sismul-net/internal/node"
 	"github.com/Elvand-Lie/sismul-net/internal/store"
+	"github.com/Elvand-Lie/sismul-net/internal/wireguard"
 )
 
 // driftView lists peers on a node that no SismulNet record manages. They are shown
@@ -19,7 +22,13 @@ import (
 type driftView struct {
 	NodeID string
 	Stale  bool
-	Peers  []node.Peer
+	Peers  []driftPeer
+}
+
+type driftPeer struct {
+	node.Peer
+	Protected bool // gateway or reserved management address: the node refuses removal
+	Pending   bool // an administrator already requested removal
 }
 
 // topologyView positions the control plane and nodes for the architecture diagram.
@@ -52,7 +61,7 @@ func buildTopology(regions []regionView) topologyView {
 	n := max(len(regions), 1)
 	t := topologyView{Width: max(n*230, 600)}
 	for i, r := range regions {
-		t.Nodes = append(t.Nodes, topologyNode{X: (2*i + 1) * t.Width / (2 * n), ID: r.Node.ID, Label: r.Node.Region, Kind: r.Status.State, Simulated: r.Simulated})
+		t.Nodes = append(t.Nodes, topologyNode{X: (2*i + 1) * t.Width / (2 * n), ID: r.Node.ID, Label: r.Node.Region, Kind: r.Status.State, Simulated: r.Settings.Simulated})
 	}
 	return t
 }
@@ -118,6 +127,17 @@ func (a *webApp) adminDashboard(c *gin.Context) {
 		a.renderError(c, http.StatusServiceUnavailable, "Cannot read audit log.")
 		return
 	}
+	removals, err := a.store.DriftRemovals(ctx)
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Cannot read drift requests.")
+		return
+	}
+	pending := map[string]bool{}
+	for _, r := range removals {
+		if r.State == "pending" {
+			pending[r.NodeID+"|"+r.PublicKey] = true
+		}
+	}
 	stats := deviceStats(devices)
 	drift := []driftView{}
 	for _, r := range regions {
@@ -129,7 +149,11 @@ func (a *webApp) adminDashboard(c *gin.Context) {
 		var peers []node.Peer
 		if json.Unmarshal([]byte(r.Node.Drift), &peers) == nil && len(peers) > 0 {
 			stats.Drift += len(peers)
-			drift = append(drift, driftView{NodeID: r.Node.ID, Stale: r.Node.LastError != "", Peers: peers})
+			view := driftView{NodeID: r.Node.ID, Stale: r.Node.LastError != ""}
+			for _, p := range peers {
+				view.Peers = append(view.Peers, driftPeer{Peer: p, Protected: reservedPeer(r.Node.Subnet, p.AllowedIPs), Pending: pending[r.Node.ID+"|"+p.PublicKey]})
+			}
+			drift = append(drift, view)
 		}
 	}
 	for _, u := range users {
@@ -145,8 +169,49 @@ func (a *webApp) adminDashboard(c *gin.Context) {
 	}
 	a.render(c, http.StatusOK, "admin", view{
 		Title: "Administration", Active: "admin", Regions: regions, Topology: buildTopology(regions),
-		Devices: failing, Drift: drift, Transfer: buildTransfer(devices), Audit: audit, Stats: stats,
+		Devices: failing, Drift: drift, Removals: removals, Transfer: buildTransfer(devices), Audit: audit, Stats: stats,
+		Notice: notices[c.Query("done")],
 	})
+}
+
+var notices = map[string]string{"drift": "Drift removal requested. The node's reconciler will remove the peer and record the result below."}
+
+// reservedPeer reports peers on the gateway (.1) or the reserved management
+// address (.2). The UI hides their remove button; the node refuses them anyway.
+func reservedPeer(subnet, allowedIPs string) bool {
+	network, err := netip.ParsePrefix(subnet)
+	if err != nil {
+		return true
+	}
+	gateway := network.Addr().Next()
+	for _, field := range strings.Fields(strings.ReplaceAll(allowedIPs, ",", " ")) {
+		p, err := netip.ParsePrefix(field)
+		if err != nil || p.Contains(gateway) || p.Contains(gateway.Next()) {
+			return true
+		}
+	}
+	return false
+}
+
+// requestDriftRemoval records an explicit administrator decision to delete an
+// unmanaged peer. Only the node's reconciler performs the deletion.
+func (a *webApp) requestDriftRemoval(c *gin.Context) {
+	nodeID, key := c.Param("id"), c.PostForm("public_key")
+	if a.drivers[nodeID] == nil || !wireguard.ValidKey(key) {
+		a.renderError(c, http.StatusBadRequest, "Unknown node or peer.")
+		return
+	}
+	err := a.store.RequestDriftRemoval(c.Request.Context(), a.session(c).User.ID, nodeID, key)
+	if errors.Is(err, store.ErrInvalid) {
+		a.renderError(c, http.StatusBadRequest, "That key belongs to a managed device; revoke the device instead.")
+		return
+	}
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Drift removal could not be requested.")
+		return
+	}
+	a.wake(nodeID)
+	c.Redirect(http.StatusSeeOther, "/admin?done=drift")
 }
 
 func (a *webApp) users(c *gin.Context) {

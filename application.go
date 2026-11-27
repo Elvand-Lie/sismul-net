@@ -38,16 +38,21 @@ type ApplicationConfig struct {
 	ActivityWindowSeconds int      `json:"activity_window_seconds,omitempty"`
 }
 type NodeConfig struct {
-	ID               string `json:"id"`
-	Region           string `json:"region"`
-	Endpoint         string `json:"endpoint"`
-	PublicKey        string `json:"public_key"`
-	Subnet           string `json:"subnet,omitempty"` // default 10.8.1.0/24
-	Driver           string `json:"driver,omitempty"` // "ssh" (default) or "fake" for simulation
-	StatusTarget     string `json:"status_target"`
-	StatusConfig     string `json:"status_config"`
-	ManagementTarget string `json:"management_target"`
-	ManagementConfig string `json:"management_config"`
+	ID        string `json:"id"`
+	Region    string `json:"region"`
+	Endpoint  string `json:"endpoint"`
+	PublicKey string `json:"public_key"`
+	Subnet    string `json:"subnet,omitempty"` // default 10.8.1.0/24
+	Driver    string `json:"driver,omitempty"` // "ssh" (default) or "fake" for simulation
+	// Egress means the node forwards and NATs client traffic to the Internet, so
+	// full-tunnel configurations are offered. Only set it after enabling it on the node.
+	Egress           bool     `json:"egress,omitempty"`
+	DNS              []string `json:"dns,omitempty"` // full-tunnel resolvers; default 1.1.1.1, 1.0.0.1
+	MTU              int      `json:"mtu,omitempty"` // client MTU; default 1380
+	StatusTarget     string   `json:"status_target"`
+	StatusConfig     string   `json:"status_config"`
+	ManagementTarget string   `json:"management_target"`
+	ManagementConfig string   `json:"management_config"`
 }
 
 // loadConfig never echoes file contents, because the file holds the database password.
@@ -110,7 +115,7 @@ func runApplication(path string) error {
 	defer database.DB.Close()
 	drivers := map[string]node.NodeDriver{}
 	workers := map[string]*reconcile.Worker{}
-	simulated := map[string]bool{}
+	settings := map[string]regionSettings{}
 	for _, n := range config.Nodes {
 		if n.ID == "" || drivers[n.ID] != nil {
 			return errors.New("duplicate or empty node identifier")
@@ -129,11 +134,14 @@ func runApplication(path string) error {
 		case "fake":
 			// Simulation for development and UI demonstrations; never a real node.
 			d = node.NewFakeDriver(n.ID, n.Region, n.PublicKey)
-			simulated[n.ID] = true
 			log.Printf("node %s uses the simulated FakeDriver", n.ID)
 		default:
 			return fmt.Errorf("node %s: unknown driver", n.ID)
 		}
+		if err = (wireguard.Tunnel{DNS: n.DNS, MTU: n.MTU}).Validate(); err != nil {
+			return fmt.Errorf("node %s: %v", n.ID, err)
+		}
+		settings[n.ID] = regionSettings{Simulated: n.Driver == "fake", Egress: n.Egress, DNS: n.DNS, MTU: n.MTU}
 		drivers[n.ID] = d
 		workers[n.ID] = reconcile.New(database, n.ID, d)
 	}
@@ -150,7 +158,7 @@ func runApplication(path string) error {
 		SecureCookies:  config.SecureCookies,
 		AllowedHosts:   config.AllowedHosts,
 		TrustedProxies: config.TrustedProxies,
-		Simulated:      simulated,
+		Regions:        settings,
 	})
 	if err != nil {
 		return err

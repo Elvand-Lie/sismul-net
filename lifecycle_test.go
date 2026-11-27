@@ -82,7 +82,7 @@ func testDatabase(t *testing.T) databaseFixture {
 	return databaseFixture{s, dsn, record}
 }
 func generateTestConfig(n store.Node, address string) (string, string, error) {
-	return wireguard.Generate(n.Endpoint, n.PublicKey, netip.MustParsePrefix(n.Subnet), address, false)
+	return wireguard.Generate(n.Endpoint, n.PublicKey, netip.MustParsePrefix(n.Subnet), address, wireguard.Tunnel{})
 }
 
 // newFake simulates the node with the original unmanaged .2 demonstration peer.
@@ -98,7 +98,7 @@ func TestPostgresLifecycleAndRestart(t *testing.T) {
 	ctx := context.Background()
 	driver := newFake(f.Node.PublicKey)
 	worker := reconcile.New(f.Store, f.Node.ID, driver)
-	d, config, err := f.Store.Create(ctx, 1, "University laptop", "laptop", f.Node.ID, generateTestConfig)
+	d, config, err := f.Store.Create(ctx, store.NewDevice{OwnerID: 1, Name: "University laptop", Kind: "laptop", NodeID: f.Node.ID}, generateTestConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestNodeFailureRetryAndRepair(t *testing.T) {
 	ctx := context.Background()
 	driver := newFake(f.Node.PublicKey)
 	worker := reconcile.New(f.Store, f.Node.ID, driver)
-	d, _, err := f.Store.Create(ctx, 1, "Retry device", "laptop", f.Node.ID, generateTestConfig)
+	d, _, err := f.Store.Create(ctx, store.NewDevice{OwnerID: 1, Name: "Retry device", Kind: "laptop", NodeID: f.Node.ID}, generateTestConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +223,7 @@ func TestConstraintsAndConcurrentAllocation(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			d, _, err := f.Store.Create(ctx, 1, "Concurrent", "laptop", f.Node.ID, generateTestConfig)
+			d, _, err := f.Store.Create(ctx, store.NewDevice{OwnerID: 1, Name: "Concurrent", Kind: "laptop", NodeID: f.Node.ID}, generateTestConfig)
 			if err != nil {
 				t.Error(err)
 				return
@@ -275,7 +275,7 @@ func TestWorkerLockAndRevokeDuringApply(t *testing.T) {
 	ctx := context.Background()
 	driver := newFake(f.Node.PublicKey)
 	worker := reconcile.New(f.Store, f.Node.ID, driver)
-	d, _, err := f.Store.Create(ctx, 1, "Racing revoke", "laptop", f.Node.ID, generateTestConfig)
+	d, _, err := f.Store.Create(ctx, store.NewDevice{OwnerID: 1, Name: "Racing revoke", Kind: "laptop", NodeID: f.Node.ID}, generateTestConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -319,11 +319,11 @@ func TestFailedPeerDoesNotBlockOtherDevices(t *testing.T) {
 	ctx := context.Background()
 	driver := newFake(f.Node.PublicKey)
 	worker := reconcile.New(f.Store, f.Node.ID, driver)
-	first, _, err := f.Store.Create(ctx, 1, "Failure", "laptop", f.Node.ID, generateTestConfig)
+	first, _, err := f.Store.Create(ctx, store.NewDevice{OwnerID: 1, Name: "Failure", Kind: "laptop", NodeID: f.Node.ID}, generateTestConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, _, err := f.Store.Create(ctx, 1, "Healthy", "laptop", f.Node.ID, generateTestConfig)
+	second, _, err := f.Store.Create(ctx, store.NewDevice{OwnerID: 1, Name: "Healthy", Kind: "laptop", NodeID: f.Node.ID}, generateTestConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -354,7 +354,7 @@ func TestDisabledOrWrongIdentityNodeDoesNotProvision(t *testing.T) {
 	ctx := context.Background()
 	driver := newFake(f.Node.PublicKey)
 	worker := reconcile.New(f.Store, f.Node.ID, driver)
-	d, _, err := f.Store.Create(ctx, 1, "Protected node", "laptop", f.Node.ID, generateTestConfig)
+	d, _, err := f.Store.Create(ctx, store.NewDevice{OwnerID: 1, Name: "Protected node", Kind: "laptop", NodeID: f.Node.ID}, generateTestConfig)
 	if err != nil {
 		t.Fatal(err)
 	}

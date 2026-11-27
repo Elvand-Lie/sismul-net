@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"html"
 	"net/http"
@@ -386,7 +387,7 @@ func TestMigrationFromVersionOnePreservesDevices(t *testing.T) {
 	if err = s.EnsureNode(ctx, store.Node{ID: "region-2", Region: "Second", Endpoint: "192.0.2.20:51820", PublicKey: n.PublicKey, Subnet: "10.8.2.0/24"}); err != nil {
 		t.Fatal(err)
 	}
-	d2, _, err := s.Create(ctx, admin.ID, "Second region device", "desktop", "region-2", generateTestConfig)
+	d2, _, err := s.Create(ctx, store.NewDevice{OwnerID: admin.ID, Name: "Second region device", Kind: "desktop", NodeID: "region-2"}, generateTestConfig)
 	if err != nil || d2.Address != "10.8.2.3" {
 		t.Fatal("second region did not allocate from its own subnet", err, d2.Address)
 	}
@@ -399,4 +400,78 @@ func mustInt(t *testing.T, s string) int64 {
 		t.Fatal("bad integer", s)
 	}
 	return v
+}
+
+func TestDriftRemovalAndFullTunnel(t *testing.T) {
+	f := testDatabase(t)
+	ctx := context.Background()
+	driver := newFake(f.Node.PublicKey)
+	stray := strings.Repeat("S", 42) + "Q="
+	driver.Peers[stray] = node.Peer{PublicKey: stray, AllowedIPs: "10.8.1.90/32"}
+	worker := reconcile.New(f.Store, f.Node.ID, driver)
+	app, err := newWebApplication(f.Store, map[string]node.NodeDriver{f.Node.ID: driver}, map[string]*reconcile.Worker{f.Node.ID: worker},
+		webOptions{Regions: map[string]regionSettings{f.Node.ID: {Egress: true, DNS: []string{"9.9.9.9"}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.Store.BootstrapAdmin(ctx, "admin@sismulnet.test", "Admin", "admin-password-1"); err != nil {
+		t.Fatal(err)
+	}
+	admin := &browser{t: t, app: app}
+	admin.login("admin@sismulnet.test", "admin-password-1")
+	token := admin.csrf()
+
+	// Full tunnel only where the region has egress; DNS comes from the region.
+	created := admin.do("POST", "/devices", url.Values{"name": {"Full"}, "kind": {"laptop"}, "region": {f.Node.ID}, "tunnel": {"full"}, "csrf": {token}}, nil)
+	body := html.UnescapeString(created.Body.String())
+	if !strings.Contains(body, "AllowedIPs = 0.0.0.0/0, ::/0") || !strings.Contains(body, "DNS = 9.9.9.9") {
+		t.Fatal("full tunnel configuration not issued")
+	}
+	split := html.UnescapeString(admin.do("POST", "/devices", url.Values{"name": {"Split"}, "kind": {"phone"}, "region": {f.Node.ID}, "tunnel": {"split"}, "csrf": {token}}, nil).Body.String())
+	if !strings.Contains(split, "AllowedIPs = 10.8.1.0/24") || strings.Contains(split, "DNS =") {
+		t.Fatal("split tunnel configuration not issued")
+	}
+	worker.Once(ctx)
+	worker.Once(ctx)
+
+	page := admin.do("GET", "/admin", nil, nil).Body.String()
+	if !strings.Contains(page, `value="`+stray+`"`) {
+		t.Fatal("removable drift peer has no remove action")
+	}
+	demo := base64.StdEncoding.EncodeToString([]byte(strings.Repeat("d", 32)))
+	if strings.Contains(page, `name="public_key" value="`+demo+`"`) {
+		t.Fatal("protected management peer offered for removal")
+	}
+	full, _ := f.Store.Devices(ctx, 0)
+	if r := admin.do("POST", "/admin/nodes/"+f.Node.ID+"/drift", url.Values{"public_key": {full[0].PublicKey}, "csrf": {token}}, nil); r.Code != http.StatusBadRequest {
+		t.Fatal("managed key accepted as drift")
+	}
+	if r := admin.do("POST", "/admin/nodes/"+f.Node.ID+"/drift", url.Values{"public_key": {stray}}, nil); r.Code != http.StatusForbidden {
+		t.Fatal("drift removal without CSRF accepted")
+	}
+	// Even if requested directly, the protected peer is refused and kept.
+	for _, key := range []string{stray, demo} {
+		if r := admin.do("POST", "/admin/nodes/"+f.Node.ID+"/drift", url.Values{"public_key": {key}, "csrf": {token}}, nil); r.Code != http.StatusSeeOther {
+			t.Fatalf("drift request failed: %d", r.Code)
+		}
+	}
+	if _, ok := driver.Peers[stray]; !ok {
+		t.Fatal("handler changed the node directly")
+	}
+	worker.Once(ctx)
+	worker.Once(ctx)
+	if _, ok := driver.Peers[stray]; ok {
+		t.Fatal("requested drift peer not removed by the reconciler")
+	}
+	if _, ok := driver.Peers[demo]; !ok {
+		t.Fatal("protected peer removed")
+	}
+	var removed, refused int
+	f.Store.DB.QueryRow(`SELECT count(*) FILTER (WHERE state='removed'), count(*) FILTER (WHERE state='refused') FROM drift_removals`).Scan(&removed, &refused)
+	if removed != 1 || refused != 1 {
+		t.Fatalf("drift outcomes not recorded: removed=%d refused=%d", removed, refused)
+	}
+	if d, _ := f.Store.Device(ctx, full[1].ID); d.State != "active" || len(driver.Peers) != 3 {
+		t.Fatal("drift removal disturbed managed peers")
+	}
 }

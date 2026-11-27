@@ -18,7 +18,7 @@ import (
 var migrations embed.FS
 
 // Applied in order; each file runs once inside the migration transaction.
-var migrationFiles = []string{"001_devices.sql", "002_accounts_regions.sql"}
+var migrationFiles = []string{"001_devices.sql", "002_accounts_regions.sql", "003_drift_tunnels.sql"}
 
 var ErrInvalid = errors.New("invalid device name, type or region")
 var ErrFull = errors.New("no free addresses on this node")
@@ -41,6 +41,15 @@ type Device struct {
 	LastObserved                                                          sql.NullTime
 	LastHandshake, RxBytes, TxBytes                                       int64
 	Attempts                                                              int
+	FullTunnel                                                            bool
+}
+
+// NewDevice is a registration request from the web form.
+type NewDevice struct {
+	OwnerID    int64
+	Name, Kind string
+	NodeID     string
+	FullTunnel bool
 }
 
 // Open checks connectivity without including credentials in returned errors.
@@ -152,8 +161,8 @@ func ValidDeviceName(name string) bool {
 
 // Create serializes address allocation per node. Configuration generation happens
 // before commit; only its public key is written to SQL, never the private config.
-func (s *Store) Create(ctx context.Context, ownerID int64, name, kind, nodeID string, generate func(Node, string) (string, string, error)) (Device, string, error) {
-	name = strings.TrimSpace(name)
+func (s *Store) Create(ctx context.Context, req NewDevice, generate func(Node, string) (string, string, error)) (Device, string, error) {
+	name, kind, nodeID, ownerID := strings.TrimSpace(req.Name), req.Kind, req.NodeID, req.OwnerID
 	if !ValidDeviceName(name) || !slices.Contains(DeviceKinds, kind) {
 		return Device{}, "", ErrInvalid
 	}
@@ -185,8 +194,8 @@ func (s *Store) Create(ctx context.Context, ownerID int64, name, kind, nodeID st
 	if err != nil {
 		return Device{}, "", err
 	}
-	d := Device{Name: name, Kind: kind, NodeID: n.ID, Region: n.Region, PublicKey: key, Address: address, State: "pending", OwnerID: ownerID}
-	err = tx.QueryRowContext(ctx, `INSERT INTO devices(owner_id,name,kind,public_key) SELECT id,$2,$3,$4 FROM users WHERE id=$1 AND active RETURNING id,created_at`, ownerID, name, kind, key).Scan(&d.ID, &d.CreatedAt)
+	d := Device{Name: name, Kind: kind, NodeID: n.ID, Region: n.Region, PublicKey: key, Address: address, State: "pending", OwnerID: ownerID, FullTunnel: req.FullTunnel}
+	err = tx.QueryRowContext(ctx, `INSERT INTO devices(owner_id,name,kind,public_key,full_tunnel) SELECT id,$2,$3,$4,$5 FROM users WHERE id=$1 AND active RETURNING id,created_at`, ownerID, name, kind, key, req.FullTunnel).Scan(&d.ID, &d.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Device{}, "", ErrInvalid
 	}
@@ -206,7 +215,7 @@ func (s *Store) Create(ctx context.Context, ownerID int64, name, kind, nodeID st
 	return d, config, nil
 }
 
-const deviceSelect = `SELECT d.id,p.id,d.owner_id,coalesce(u.email,u.display_name),d.name,d.kind,p.node_id,n.region,d.public_key,host(p.address),p.state,p.last_error,n.last_error,d.created_at,p.last_observed_at,p.last_handshake,p.rx_bytes,p.tx_bytes,p.attempts
+const deviceSelect = `SELECT d.id,p.id,d.owner_id,coalesce(u.email,u.display_name),d.name,d.kind,p.node_id,n.region,d.public_key,host(p.address),p.state,p.last_error,n.last_error,d.created_at,p.last_observed_at,p.last_handshake,p.rx_bytes,p.tx_bytes,p.attempts,d.full_tunnel
 FROM devices d JOIN peers p ON p.device_id=d.id JOIN nodes n ON n.id=p.node_id JOIN users u ON u.id=d.owner_id`
 
 func scanDevices(rows *sql.Rows) ([]Device, error) {
@@ -214,7 +223,7 @@ func scanDevices(rows *sql.Rows) ([]Device, error) {
 	result := []Device{}
 	for rows.Next() {
 		var d Device
-		if err := rows.Scan(&d.ID, &d.PeerID, &d.OwnerID, &d.OwnerEmail, &d.Name, &d.Kind, &d.NodeID, &d.Region, &d.PublicKey, &d.Address, &d.State, &d.LastError, &d.NodeError, &d.CreatedAt, &d.LastObserved, &d.LastHandshake, &d.RxBytes, &d.TxBytes, &d.Attempts); err != nil {
+		if err := rows.Scan(&d.ID, &d.PeerID, &d.OwnerID, &d.OwnerEmail, &d.Name, &d.Kind, &d.NodeID, &d.Region, &d.PublicKey, &d.Address, &d.State, &d.LastError, &d.NodeError, &d.CreatedAt, &d.LastObserved, &d.LastHandshake, &d.RxBytes, &d.TxBytes, &d.Attempts, &d.FullTunnel); err != nil {
 			return nil, err
 		}
 		result = append(result, d)
@@ -349,6 +358,59 @@ func (s *Store) NodeSummaries(ctx context.Context) (map[string]NodeSummary, erro
 			return nil, err
 		}
 		result[n.NodeID] = n
+	}
+	return result, rows.Err()
+}
+
+// DriftRemoval is an administrator's request to delete one unmanaged peer.
+type DriftRemoval struct {
+	ID        int64
+	NodeID    string
+	PublicKey string
+	State     string
+	LastError string
+	Attempts  int
+	CreatedAt time.Time
+}
+
+// RequestDriftRemoval records the request only; the node's reconciler executes it.
+// Keys that belong to a managed device are refused here and again on the node.
+func (s *Store) RequestDriftRemoval(ctx context.Context, actorID int64, nodeID, publicKey string) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var managed bool
+	if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM peers p JOIN devices d ON d.id=p.device_id WHERE p.node_id=$1 AND d.public_key=$2 AND p.state<>'revoked')`, nodeID, publicKey).Scan(&managed); err != nil {
+		return err
+	}
+	if managed {
+		return ErrInvalid
+	}
+	if _, err = tx.ExecContext(ctx, `INSERT INTO drift_removals(node_id,public_key,requested_by) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, nodeID, publicKey, actorID); err != nil {
+		return err
+	}
+	if err = audit(ctx, tx, actorID, 0, "drift_removal_requested", nodeID, publicKey); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// DriftRemovals lists recent requests, newest first, for the admin dashboard.
+func (s *Store) DriftRemovals(ctx context.Context) ([]DriftRemoval, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT id,node_id,public_key,state,last_error,attempts,created_at FROM drift_removals ORDER BY id DESC LIMIT 20`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := []DriftRemoval{}
+	for rows.Next() {
+		var r DriftRemoval
+		if err = rows.Scan(&r.ID, &r.NodeID, &r.PublicKey, &r.State, &r.LastError, &r.Attempts, &r.CreatedAt); err != nil {
+			return nil, err
+		}
+		result = append(result, r)
 	}
 	return result, rows.Err()
 }

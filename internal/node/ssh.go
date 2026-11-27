@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/netip"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 
@@ -42,12 +43,23 @@ type Status struct {
 }
 
 // NodeDriver separates observations and narrowly scoped peer operations from HTTP.
-// Only the reconciler calls ApplyPeer and RemovePeer.
+// Only the reconciler calls the mutating methods (single-writer per node).
 type NodeDriver interface {
 	Status(context.Context) Status
 	ApplyPeer(context.Context, PeerConfig) error
 	RemovePeer(context.Context, PeerConfig) error
+	// RemoveDrift deletes an unmanaged peer after an explicit administrator request.
+	RemoveDrift(ctx context.Context, publicKey string) error
 }
+
+// RejectedError is a deliberate refusal by the node's helper (for example a
+// protected peer). Retrying the same request cannot succeed.
+type RejectedError struct{ Code string }
+
+func (e *RejectedError) Error() string { return "node rejected peer operation: " + e.Code }
+
+// Refusals that describe the request, not a transient failure.
+var permanentRejections = []string{"invalid_request", "protected_address", "protected_key", "protected_peer", "unmanaged_peer", "ownership_mismatch", "address_conflict", "managed_peer"}
 
 type PeerConfig struct {
 	PublicKey string `json:"public_key"`
@@ -66,31 +78,41 @@ type SSHDriver struct {
 	Subnet netip.Prefix
 }
 
-func (d SSHDriver) ApplyPeer(ctx context.Context, p PeerConfig) error { return d.manage(ctx, "add", p) }
-func (d SSHDriver) RemovePeer(ctx context.Context, p PeerConfig) error {
-	return d.manage(ctx, "remove", p)
-}
-
-// manage sends validated JSON on stdin to a fixed forced command, never a shell string.
-func (d SSHDriver) manage(ctx context.Context, operation string, p PeerConfig) error {
+func (d SSHDriver) ApplyPeer(ctx context.Context, p PeerConfig) error {
 	if !wireguard.ValidKey(p.PublicKey) || !wireguard.ManagedAddress(d.Subnet, p.Address) {
 		return errors.New("invalid managed peer")
 	}
+	return d.manage(ctx, managementRequest{"add", p.PublicKey, p.Address})
+}
+
+func (d SSHDriver) RemovePeer(ctx context.Context, p PeerConfig) error {
+	if !wireguard.ValidKey(p.PublicKey) || !wireguard.ManagedAddress(d.Subnet, p.Address) {
+		return errors.New("invalid managed peer")
+	}
+	return d.manage(ctx, managementRequest{"remove", p.PublicKey, p.Address})
+}
+
+func (d SSHDriver) RemoveDrift(ctx context.Context, publicKey string) error {
+	if !wireguard.ValidKey(publicKey) {
+		return errors.New("invalid drift peer")
+	}
+	return d.manage(ctx, managementRequest{Operation: "remove-drift", PublicKey: publicKey})
+}
+
+type managementRequest struct {
+	Operation string `json:"operation"`
+	PublicKey string `json:"public_key"`
+	Address   string `json:"address"`
+}
+
+// manage sends validated JSON on stdin to a fixed forced command, never a shell string.
+func (d SSHDriver) manage(ctx context.Context, request managementRequest) error {
 	if d.ManagementTarget == "" || d.ManagementConfigFile == "" {
 		return errors.New("management SSH is not configured")
 	}
-	for _, c := range d.ManagementTarget {
-		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_' || c == '.') {
-			return errors.New("invalid management SSH alias")
-		}
-	}
-	if strings.HasPrefix(d.ManagementTarget, "-") {
+	if !validAlias(d.ManagementTarget) {
 		return errors.New("invalid management SSH alias")
 	}
-	request := struct {
-		Operation string `json:"operation"`
-		PeerConfig
-	}{operation, p}
 	payload, err := json.Marshal(request)
 	if err != nil {
 		return err
@@ -106,9 +128,11 @@ func (d SSHDriver) manage(ctx context.Context, operation string, p PeerConfig) e
 	}
 	decoded := json.Unmarshal(out, &reply) == nil
 	if decoded && !reply.OK {
-		switch reply.Error {
-		case "invalid_request", "protected_address", "protected_key", "unmanaged_peer", "ownership_mismatch", "address_conflict", "invalid_configuration", "unmanaged_configuration", "invalid_manifest", "verification_failed", "node_operation_failed":
-			return errors.New("node rejected peer operation: " + reply.Error)
+		if slices.Contains(permanentRejections, reply.Error) {
+			return &RejectedError{reply.Error}
+		}
+		if reply.Error == "verification_failed" || reply.Error == "node_operation_failed" {
+			return errors.New("node could not complete the operation: " + reply.Error)
 		}
 	}
 	if err != nil {
@@ -118,6 +142,20 @@ func (d SSHDriver) manage(ctx context.Context, operation string, p PeerConfig) e
 		return errors.New("management operation was not acknowledged")
 	}
 	return nil
+}
+
+// validAlias restricts SSH targets to config aliases, so a target can never be
+// parsed as an ssh option or carry shell syntax.
+func validAlias(alias string) bool {
+	if alias == "" || strings.HasPrefix(alias, "-") {
+		return false
+	}
+	for _, c := range alias {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_' || c == '.') {
+			return false
+		}
+	}
+	return true
 }
 
 // Status observes the node; an SSH failure never reuses an earlier healthy result.
@@ -140,15 +178,7 @@ func (d SSHDriver) Status(ctx context.Context) Status {
 	if d.Target == "" {
 		return s
 	}
-	// Restrict this to a config alias so it cannot become an SSH option or shell command.
-	for _, c := range d.Target {
-		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_' || c == '.') {
-			s.State = "error"
-			s.Detail = "Invalid SSH alias"
-			return s
-		}
-	}
-	if strings.HasPrefix(d.Target, "-") {
+	if !validAlias(d.Target) {
 		s.State = "error"
 		s.Detail = "Invalid SSH alias"
 		return s

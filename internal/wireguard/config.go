@@ -44,11 +44,36 @@ func ManagedAddress(subnet netip.Prefix, address string) bool {
 	return host >= 3 && host <= 254
 }
 
+// DefaultDNS are public resolvers reached through the tunnel in full mode.
+var DefaultDNS = []string{"1.1.1.1", "1.0.0.1"}
+
+// Tunnel selects what a client sends through the node.
+type Tunnel struct {
+	// Full routes all IPv4 through the node (it needs node forwarding and NAT) and
+	// IPv6 into the tunnel, where the IPv4-only node drops it instead of leaking it.
+	// Split routes only the node's own VPN subnet.
+	Full bool
+	DNS  []string // full mode only; DefaultDNS when empty
+	MTU  int      // 1380 when zero
+}
+
+// Validate checks the MTU range and that resolvers are public IPv4 addresses
+// (private resolvers are unreachable because the node blocks private destinations).
+func (t Tunnel) Validate() error {
+	if t.MTU != 0 && (t.MTU < 1280 || t.MTU > 1420) {
+		return fmt.Errorf("MTU must be 1280 through 1420")
+	}
+	for _, r := range t.DNS {
+		if a, err := netip.ParseAddr(r); err != nil || !a.Is4() || !a.IsGlobalUnicast() || a.IsPrivate() {
+			return fmt.Errorf("DNS resolvers must be public IPv4 addresses")
+		}
+	}
+	return nil
+}
+
 // Generate returns a client configuration and its public key. The configuration contains
 // the private key; callers must protect it and keep it out of logs.
-// Split mode routes only the node's tunnel subnet; full mode routes all IPv4 and
-// sets a DNS resolver, and requires node forwarding/NAT (Stage 2) to be useful.
-func Generate(endpoint, serverKey string, subnet netip.Prefix, address string, full bool) (config, public string, err error) {
+func Generate(endpoint, serverKey string, subnet netip.Prefix, address string, tunnel Tunnel) (config, public string, err error) {
 	if !ValidKey(serverKey) {
 		return "", "", fmt.Errorf("invalid server public key")
 	}
@@ -82,13 +107,21 @@ func Generate(endpoint, serverKey string, subnet netip.Prefix, address string, f
 	if err != nil {
 		return "", "", err
 	}
-	routes, dns := subnet.String(), ""
-	if full {
-		// ::/0 sends IPv6 into the IPv4-only tunnel, where it is dropped instead of
-		// leaking outside the VPN.
-		routes = "0.0.0.0/0, ::/0"
-		dns = "DNS = 1.1.1.1\n"
+	if err = tunnel.Validate(); err != nil {
+		return "", "", err
 	}
-	config = fmt.Sprintf("[Interface]\nPrivateKey = %s\nAddress = %s/32\n%sMTU = 1380\n\n[Peer]\nPublicKey = %s\nEndpoint = %s\nAllowedIPs = %s\nPersistentKeepalive = 25\n", base64.StdEncoding.EncodeToString(privateBytes), address, dns, serverKey, endpoint, routes)
+	mtu, routes, dns := tunnel.MTU, subnet.String(), ""
+	if mtu == 0 {
+		mtu = 1380
+	}
+	if tunnel.Full {
+		resolvers := tunnel.DNS
+		if len(resolvers) == 0 {
+			resolvers = DefaultDNS
+		}
+		routes = "0.0.0.0/0, ::/0"
+		dns = "DNS = " + strings.Join(resolvers, ", ") + "\n"
+	}
+	config = fmt.Sprintf("[Interface]\nPrivateKey = %s\nAddress = %s/32\n%sMTU = %d\n\n[Peer]\nPublicKey = %s\nEndpoint = %s\nAllowedIPs = %s\nPersistentKeepalive = 25\n", base64.StdEncoding.EncodeToString(privateBytes), address, dns, mtu, serverKey, endpoint, routes)
 	return config, base64.StdEncoding.EncodeToString(key.PublicKey().Bytes()), nil
 }

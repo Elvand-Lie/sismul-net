@@ -23,7 +23,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "invalid -subnet")
 		os.Exit(1)
 	}
-	config, public, err := wireguard.Generate(*endpoint, *server, prefix, *address, *full)
+	config, public, err := wireguard.Generate(*endpoint, *server, prefix, *address, wireguard.Tunnel{Full: *full})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

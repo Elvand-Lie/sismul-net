@@ -21,10 +21,10 @@ import (
 
 // regionView joins a node's desired metadata with its latest observation.
 type regionView struct {
-	Node      store.Node
-	Status    node.Status
-	Summary   store.NodeSummary
-	Simulated bool
+	Node     store.Node
+	Status   node.Status
+	Summary  store.NodeSummary
+	Settings regionSettings
 }
 
 type dashboardStats struct {
@@ -59,7 +59,7 @@ func (a *webApp) regions(c *gin.Context) ([]regionView, error) {
 	}
 	result := []regionView{}
 	for _, n := range nodes {
-		result = append(result, regionView{Node: n, Status: a.nodeStatus(c, n.ID), Summary: summaries[n.ID], Simulated: a.simulated[n.ID]})
+		result = append(result, regionView{Node: n, Status: a.nodeStatus(c, n.ID), Summary: summaries[n.ID], Settings: a.settings[n.ID]})
 	}
 	return result, nil
 }
@@ -119,7 +119,7 @@ func (a *webApp) deviceTable(c *gin.Context) {
 }
 
 func (a *webApp) newDevice(c *gin.Context) {
-	a.renderNewDevice(c, http.StatusOK, "", map[string]string{"kind": "laptop"})
+	a.renderNewDevice(c, http.StatusOK, "", map[string]string{"kind": "laptop", "tunnel": "full"})
 }
 
 func (a *webApp) renderNewDevice(c *gin.Context, code int, message string, form map[string]string) {
@@ -139,17 +139,21 @@ func (a *webApp) renderNewDevice(c *gin.Context, code int, message string, form 
 func (a *webApp) createDevice(c *gin.Context) {
 	s := a.session(c)
 	name, kind, region := c.PostForm("name"), c.PostForm("kind"), c.PostForm("region")
-	form := map[string]string{"name": name, "kind": kind, "region": region}
+	form := map[string]string{"name": name, "kind": kind, "region": region, "tunnel": c.PostForm("tunnel")}
 	if a.drivers[region] == nil {
 		a.renderNewDevice(c, http.StatusBadRequest, "Choose an available region.", form)
 		return
 	}
-	d, config, err := a.store.Create(c.Request.Context(), s.User.ID, name, kind, region, func(n store.Node, address string) (string, string, error) {
+	// A full tunnel is only offered where the node actually forwards to the Internet.
+	settings := a.settings[region]
+	tunnel := wireguard.Tunnel{Full: settings.Egress && form["tunnel"] == "full", DNS: settings.DNS, MTU: settings.MTU}
+	request := store.NewDevice{OwnerID: s.User.ID, Name: name, Kind: kind, NodeID: region, FullTunnel: tunnel.Full}
+	d, config, err := a.store.Create(c.Request.Context(), request, func(n store.Node, address string) (string, string, error) {
 		subnet, err := netip.ParsePrefix(n.Subnet)
 		if err != nil {
 			return "", "", err
 		}
-		return wireguard.Generate(n.Endpoint, n.PublicKey, subnet, address, false)
+		return wireguard.Generate(n.Endpoint, n.PublicKey, subnet, address, tunnel)
 	})
 	if errors.Is(err, store.ErrInvalid) || errors.Is(err, store.ErrFull) {
 		a.renderNewDevice(c, http.StatusBadRequest, err.Error()+".", form)
@@ -193,7 +197,7 @@ func (a *webApp) visibleDevice(c *gin.Context) (store.Device, bool) {
 
 func (a *webApp) deviceView(c *gin.Context, d store.Device) (view, error) {
 	history, err := a.store.History(c.Request.Context(), d.ID)
-	return view{Title: d.Name, Device: d, History: history, Steps: lifecycle(d.State), Simulated: a.simulated[d.NodeID]}, err
+	return view{Title: d.Name, Device: d, History: history, Steps: lifecycle(d.State), Simulated: a.settings[d.NodeID].Simulated}, err
 }
 
 func (a *webApp) deviceDetail(c *gin.Context) {
@@ -303,7 +307,7 @@ func (a *webApp) health(c *gin.Context) {
 		if s.State != "operational" {
 			overall = "degraded"
 		}
-		result = append(result, nodeHealth{n.ID, s.State, s.Observed, s.PublicKey, s.PeerCount, a.simulated[n.ID]})
+		result = append(result, nodeHealth{n.ID, s.State, s.Observed, s.PublicKey, s.PeerCount, a.settings[n.ID].Simulated})
 	}
 	c.JSON(http.StatusOK, gin.H{"state": overall, "database": "ok", "nodes": result})
 }

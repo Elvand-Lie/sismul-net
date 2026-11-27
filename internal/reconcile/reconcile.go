@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"log"
@@ -191,11 +192,21 @@ func (w *Worker) Once(ctx context.Context) error {
 		}
 		return tx.Commit()
 	}
-	// Unmanaged keys, including the demonstration peer, are reported and never removed.
+	// Unmanaged keys, including the demonstration peer, are reported and only removed
+	// after an explicit administrator request.
 	managed := map[string]bool{}
 	for _, d := range devices {
 		if d.State != "revoked" {
 			managed[d.PublicKey] = true
+		}
+	}
+	if !mutated {
+		if status, err = w.removeRequestedDrift(ctx, tx, status, managed); err != nil {
+			return err
+		}
+		if !status.Observed {
+			// Keep the previous drift list rather than storing an empty observation.
+			return tx.Commit()
 		}
 	}
 	drift := []node.Peer{}
@@ -213,6 +224,50 @@ func (w *Worker) Once(ctx context.Context) error {
 		return err
 	}
 	return tx.Commit()
+}
+
+// removeRequestedDrift executes at most one pending administrator request per cycle.
+// A key that became managed, or that the node refuses (protected), is marked
+// refused and never retried; transient failures stay pending with an error.
+func (w *Worker) removeRequestedDrift(ctx context.Context, tx *sql.Tx, status node.Status, managed map[string]bool) (node.Status, error) {
+	var id int64
+	var key string
+	err := tx.QueryRowContext(ctx, `SELECT id,public_key FROM drift_removals WHERE node_id=$1 AND state='pending' ORDER BY attempts,id LIMIT 1 FOR UPDATE`, w.NodeID).Scan(&id, &key)
+	if errors.Is(err, sql.ErrNoRows) {
+		return status, nil
+	}
+	if err != nil {
+		return status, err
+	}
+	finish := func(state, message, event string) error {
+		if _, err := tx.ExecContext(ctx, `UPDATE drift_removals SET state=$2,last_error=$3,attempts=attempts+1,completed_at=now() WHERE id=$1`, id, state, message); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO audit_log(event,target,detail) VALUES($1,$2,$3)`, event, w.NodeID, key)
+		return err
+	}
+	if managed[key] {
+		return status, finish("refused", "key belongs to a managed device", "drift_removal_refused")
+	}
+	if _, present := find(status, key); !present {
+		return status, finish("removed", "", "drift_removed")
+	}
+	opErr := w.Driver.RemoveDrift(ctx, key)
+	if opErr == nil {
+		status = w.observe(ctx)
+		if _, present := find(status, key); present || !status.Observed {
+			opErr = errors.New("node did not confirm drift removal")
+		}
+	}
+	var rejected *node.RejectedError
+	switch {
+	case opErr == nil:
+		return status, finish("removed", "", "drift_removed")
+	case errors.As(opErr, &rejected):
+		return status, finish("refused", opErr.Error(), "drift_removal_refused")
+	}
+	_, err = tx.ExecContext(ctx, `UPDATE drift_removals SET attempts=attempts+1,last_error=$2 WHERE id=$1`, id, opErr.Error())
+	return status, err
 }
 
 func counter(v uint64) int64 {

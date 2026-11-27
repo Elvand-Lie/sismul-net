@@ -3,6 +3,8 @@ package node
 import (
 	"context"
 	"errors"
+	"net/netip"
+	"strings"
 	"sync"
 	"time"
 )
@@ -75,5 +77,29 @@ func (f *FakeDriver) RemovePeer(_ context.Context, p PeerConfig) error {
 	if !f.FalseAcknowledgement {
 		delete(f.Peers, p.PublicKey)
 	}
+	return nil
+}
+
+// RemoveDrift mirrors the node helper's protection of the gateway (.1) and the
+// reserved management address (.2).
+func (f *FakeDriver) RemoveDrift(_ context.Context, key string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.RemoveCalls++
+	if f.FailRemove {
+		return errors.New("simulated node remove failure")
+	}
+	p, ok := f.Peers[key]
+	if !ok {
+		return nil
+	}
+	for _, field := range strings.Fields(p.AllowedIPs) {
+		if prefix, err := netip.ParsePrefix(field); err == nil {
+			if host := prefix.Addr().As4()[3]; prefix.Bits() < 32 || host <= 2 {
+				return &RejectedError{"protected_address"}
+			}
+		}
+	}
+	delete(f.Peers, key)
 	return nil
 }

@@ -37,7 +37,7 @@ type webApp struct {
 	store         *store.Store
 	drivers       map[string]node.NodeDriver
 	workers       map[string]*reconcile.Worker
-	simulated     map[string]bool
+	settings      map[string]regionSettings
 	pages         map[string]*template.Template
 	limiter       *loginLimiter
 	secureCookies bool
@@ -48,7 +48,15 @@ type webOptions struct {
 	SecureCookies  bool
 	AllowedHosts   []string
 	TrustedProxies []string
-	Simulated      map[string]bool
+	Regions        map[string]regionSettings
+}
+
+// regionSettings are per-node options from the external configuration.
+type regionSettings struct {
+	Simulated bool     // FakeDriver: never a real node, always labelled in the UI
+	Egress    bool     // node forwards client traffic to the Internet
+	DNS       []string // full-tunnel resolvers
+	MTU       int
 }
 
 // view carries everything a page or fragment may render.
@@ -72,6 +80,7 @@ type view struct {
 	Users     []store.User
 	Audit     []store.AuditEntry
 	Drift     []driftView
+	Removals  []store.DriftRemoval
 	Transfer  transferChart
 	Stats     dashboardStats
 	Simulated bool
@@ -81,13 +90,13 @@ var pageNames = []string{"login", "dashboard", "device_new", "device_created", "
 
 func newWebApplication(s *store.Store, drivers map[string]node.NodeDriver, workers map[string]*reconcile.Worker, opts webOptions) (http.Handler, error) {
 	a := &webApp{
-		store: s, drivers: drivers, workers: workers, simulated: opts.Simulated,
+		store: s, drivers: drivers, workers: workers, settings: opts.Regions,
 		pages: map[string]*template.Template{}, limiter: newLoginLimiter(),
 		secureCookies: opts.SecureCookies,
 		allowedHosts:  map[string]bool{"127.0.0.1": true, "localhost": true},
 	}
-	if a.simulated == nil {
-		a.simulated = map[string]bool{}
+	if a.settings == nil {
+		a.settings = map[string]regionSettings{}
 	}
 	for _, h := range opts.AllowedHosts {
 		a.allowedHosts[strings.ToLower(h)] = true
@@ -140,6 +149,7 @@ func newWebApplication(s *store.Store, drivers map[string]node.NodeDriver, worke
 	admin.POST("/users", a.createUser)
 	admin.POST("/users/:id/active", a.setUserActive)
 	admin.GET("/audit", a.auditLog)
+	admin.POST("/nodes/:id/drift", a.requestDriftRemoval)
 	auth.GET("/api/nodes", a.requireAdmin, a.apiNodes)
 
 	r.NoRoute(a.optionalSession, func(c *gin.Context) {
@@ -293,10 +303,25 @@ var templateFuncs = template.FuncMap{
 		return supervisorName
 	},
 	"handshakeTime": formatHandshake,
-	"half":          func(n int) int { return n / 2 },
-	"chartHeight":   func(rows []transferRow) int { return len(rows)*44 + 4 },
-	"barEnd":        func(width int) int { return 170 + width + 6 },
-	"bytes":         formatBytes,
+	"shortKey": func(key string) string {
+		if len(key) > 12 {
+			return key[:12] + "…"
+		}
+		return key
+	},
+	"removalClass": func(state string) string {
+		switch state {
+		case "removed":
+			return "text-bg-success"
+		case "refused":
+			return "text-bg-danger"
+		}
+		return "text-bg-warning"
+	},
+	"half":        func(n int) int { return n / 2 },
+	"chartHeight": func(rows []transferRow) int { return len(rows)*44 + 4 },
+	"barEnd":      func(width int) int { return 170 + width + 6 },
+	"bytes":       formatBytes,
 	"when": func(t time.Time) string {
 		if t.IsZero() {
 			return "—"

@@ -7,3 +7,4 @@ graphify-out/
 tmp/
 __pycache__/
 *.pyc
+scripts/node/sismulnet-peerctl

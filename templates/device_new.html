@@ -30,13 +30,25 @@
         <input type="radio" name="region" value="{{.Node.ID}}"{{if eq .Node.ID (index $.Form "region")}} checked{{end}}>
         <span class="sn-choice-body d-flex align-items-center gap-3">
          <span class="sn-health sn-health-{{health .Status.State}}"></span>
-         <span><strong>{{.Node.Region}}</strong>{{if .Simulated}} <span class="badge text-bg-info">simulated</span>{{end}}<br><span class="small text-body-secondary">{{.Node.ID}} · {{.Status.State}} · {{.Node.Subnet}}</span></span>
+         <span><strong>{{.Node.Region}}</strong>{{if .Settings.Simulated}} <span class="badge text-bg-info">simulated</span>{{end}}{{if .Settings.Egress}} <span class="badge text-bg-primary">Internet egress</span>{{end}}<br><span class="small text-body-secondary">{{.Node.ID}} · {{.Status.State}} · {{.Node.Subnet}}</span></span>
         </span>
        </label>
       </div>
       {{end}}
      </div>
      <div class="form-text">A region that is currently unreachable still accepts the request. The device stays pending and is retried automatically.</div>
+    </fieldset>
+    <fieldset class="mb-4">
+     <legend class="form-label fs-6">Traffic</legend>
+     <div class="form-check">
+      <input class="form-check-input" type="radio" name="tunnel" id="tunnel-full" value="full"{{if eq (index .Form "tunnel") "full"}} checked{{end}}>
+      <label class="form-check-label" for="tunnel-full"><strong>All Internet traffic</strong> leaves through the region (full tunnel, region DNS, IPv6 blocked to prevent leaks)</label>
+     </div>
+     <div class="form-check">
+      <input class="form-check-input" type="radio" name="tunnel" id="tunnel-split" value="split"{{if ne (index .Form "tunnel") "full"}} checked{{end}}>
+      <label class="form-check-label" for="tunnel-split"><strong>Private network only</strong> (split tunnel; normal Internet use is unchanged)</label>
+     </div>
+     <div class="form-text">Regions without Internet egress always issue a private-network configuration.</div>
     </fieldset>
     <button class="btn btn-primary">Create device</button>
     <a class="btn btn-link" href="/">Cancel</a>
