@@ -1,6 +1,6 @@
 # Video 2: Tutorial Penggunaan SismulNet
 
-**Target durasi** 6 menit 55 detik setelah bagian jeda dipotong. Bacakan bagian **Narasi**. Pakai `video2.user@sismulnet.local` (role `user`, nama `Demo Tutorial`), perangkat `Laptop Tutorial`, dan file `sismulnet-video2.conf`. Masuk sebagai admin di Edge biasa sebelum merekam dan buka jendela InPrivate kosong untuk pengguna. Siapkan folder unduhan sesuai [Checklist Rekaman](RECORDING_CHECKLIST.md). Gunakan perangkat dan file yang sama sampai uji pencabutan selesai.
+**Target durasi** 6 menit 55 detik setelah bagian jeda dipotong. Bacakan bagian **Narasi**. Pakai `video2.user@sismulnet.local` (peran **Pengguna**, nama `Demo Tutorial`), perangkat `Laptop Tutorial`, dan file `sismulnet-video2.conf`. Masuk sebagai admin di Edge biasa sebelum merekam dan buka jendela InPrivate kosong untuk pengguna. Siapkan folder unduhan sesuai [Checklist Rekaman](RECORDING_CHECKLIST.md). Gunakan perangkat dan file yang sama sampai uji pencabutan selesai.
 
 ### 00:00-00:40 Jalankan SismulNet dan buka browser
 
@@ -29,39 +29,39 @@ Set-Location 'C:\sismul-net'
 
 **Halaman:** `http://127.0.0.1:8081/login`, lalu `http://127.0.0.1:8081/`.
 
-**Lokasi:** **Email**, **Password**, tombol biru **Sign in** di tengah. Setelah login, **My devices** di kiri atas dan **+ Add device** di kanannya.
+**Lokasi:** **Email**, **Kata sandi**, tombol biru **Masuk** di tengah. Setelah login, **Perangkat saya** di kiri atas dan **+ Tambah perangkat** di kanannya.
 
-**Tindakan 1:** Isi **Email** dengan `video2.user@sismulnet.local`. **JEDA REKAMAN**, isi **Password** dengan kata sandi akun demo, klik **Sign in** di bawahnya dan tutup prompt simpan kata sandi jika muncul. Lanjutkan setelah dashboard terbuka.
+**Tindakan 1:** Isi **Email** dengan `video2.user@sismulnet.local`. **JEDA REKAMAN**, isi **Kata sandi** dengan kata sandi akun demo, klik **Masuk** di bawahnya dan tutup prompt simpan kata sandi jika muncul. Lanjutkan setelah dashboard terbuka.
 
 **Narasi:**
 
-> Masukkan email dan kata sandi dari admin. Setelah login kita sampai di My devices. Saya belum punya perangkat, jadi daftarnya kosong. Nanti perangkat yang aktif dan yang masih pending dihitung di bagian atas. Klik Dashboard untuk balik ke daftar ini, atau klik nama akun di kanan kalau mau ganti kata sandi. Sekarang saya klik Add device.
+> Masukkan email dan kata sandi dari admin. Setelah login kita sampai di Perangkat saya. Saya belum punya perangkat, jadi daftarnya kosong. Nanti perangkat yang aktif dan yang masih Menunggu dihitung di bagian atas. Klik Dasbor untuk balik ke daftar ini, atau klik nama akun di kanan kalau mau ganti kata sandi. Sekarang saya klik Tambah perangkat.
 
-**Tindakan 2:** Tunjuk **No devices yet** dan gulir sedikit ke **Regions**. Tunjuk kartu **Local WSL2 prototype**. Tekan `Ctrl+Home` dan klik **+ Add device**.
+**Tindakan 2:** Tunjuk **Belum ada perangkat** dan gulir sedikit ke **Wilayah**. Tunjuk kartu **Prototipe WSL2 lokal**. Tekan `Ctrl+Home` dan klik **+ Tambah perangkat**.
 
-**Hasil yang diharapkan:** Akun demo baru memiliki tabel kosong. Kartu `local-1` menampilkan **Internet egress** dan `operational`. Navbar pengguna hanya memuat menu yang sesuai perannya.
+**Hasil yang diharapkan:** Akun demo baru memiliki tabel kosong. Kartu `local-1` menampilkan **Akses internet** dan **Beroperasi**. Navbar pengguna hanya memuat menu yang sesuai perannya.
 
-**Tindakan berikutnya:** Isi form **Add device** mulai dari kotak paling atas.
+**Tindakan berikutnya:** Isi form **Tambah perangkat** mulai dari kotak paling atas.
 
 ### 01:25-02:10 Isi form perangkat
 
 **Halaman:** `http://127.0.0.1:8081/devices/new`.
 
-**Lokasi:** **Device name** di bagian atas form. Di bawahnya berturut-turut **Device type**, **Region**, **Traffic**, dan tombol **Create device**.
+**Lokasi:** **Nama perangkat** di bagian atas form. Di bawahnya berturut-turut **Jenis perangkat**, **Wilayah**, **Trafik**, dan tombol **Buat perangkat**.
 
-**Tindakan 1:** Ketik `Laptop Tutorial`. Pada **Device type**, klik kartu pertama **Laptop**. Pada **Region**, pilih kartu **Local WSL2 prototype** dengan kode `local-1`. Pada **Traffic**, klik radio **All Internet traffic**.
-
-**Narasi:**
-
-> Saya isi Laptop Tutorial dan pilih jenis Laptop. Di sini region yang tersedia adalah Local WSL2 prototype. Saya pilih All Internet traffic supaya trafik internet IPv4 dari klien uji lewat node ini. Kalau cuma butuh rute VPN privat, pilih Private network only.
-
-**Tindakan 2:** Arahkan kursor ke tombol biru **Create device** di kiri bawah kartu. Bacakan kalimat berikut, **JEDA**, lalu klik sekali.
+**Tindakan 1:** Ketik `Laptop Tutorial`. Pada **Jenis perangkat**, klik kartu pertama **Laptop**. Pada **Wilayah**, pilih kartu **Prototipe WSL2 lokal** dengan kode `local-1`. Pada **Trafik**, klik radio **Seluruh trafik internet**.
 
 **Narasi:**
 
-> Klik Create device. Siapkan tempat menyimpan file karena konfigurasinya cuma ditampilkan sekali.
+> Saya isi Laptop Tutorial dan pilih jenis Laptop. Di sini region yang tersedia adalah Prototipe WSL2 lokal. Saya pilih Seluruh trafik internet supaya trafik internet IPv4 dari klien uji lewat node ini. Kalau cuma butuh rute VPN privat, pilih Hanya jaringan privat.
 
-**Hasil yang diharapkan:** `http://127.0.0.1:8081/devices` menampilkan **Save this configuration now.** dan QR/config asli. Rekaman tetap dijeda.
+**Tindakan 2:** Arahkan kursor ke tombol biru **Buat perangkat** di kiri bawah kartu. Bacakan kalimat berikut, **JEDA**, lalu klik sekali.
+
+**Narasi:**
+
+> Klik Buat perangkat. Siapkan tempat menyimpan file karena konfigurasinya cuma ditampilkan sekali.
+
+**Hasil yang diharapkan:** `http://127.0.0.1:8081/devices` menampilkan **Simpan konfigurasi ini sekarang.** dan QR/config asli. Rekaman tetap dijeda.
 
 **Tindakan berikutnya:** Jangan tekan `Ctrl+R` atau Back. Samarkan QR dan konfigurasi sebelum melanjutkan.
 
@@ -69,7 +69,7 @@ Set-Location 'C:\sismul-net'
 
 **Halaman:** Halaman hasil pembuatan perangkat di `/devices`, lalu detail `/devices/<id>`.
 
-**Lokasi:** **Scan with the WireGuard app** di kartu kiri. **Configuration file**, **Download .conf**, **Copy**, dan **View device** di kartu kanan pada desktop.
+**Lokasi:** **Pindai dengan aplikasi WireGuard** di kartu kiri. **File konfigurasi**, **Unduh .conf**, **Salin**, dan **Lihat perangkat** di kartu kanan pada desktop.
 
 **Tindakan 1:** **MASIH JEDA.** Tekan `Ctrl+Shift+J` untuk membuka **Console** Edge. Jalankan baris ini, dengan mengetik manual jika penempelan diblokir. Tekan `Enter`, tutup DevTools dengan `F12`, dan pastikan QR maupun isi konfigurasi sama-sama kosong dari area tangkapan.
 
@@ -77,15 +77,15 @@ Set-Location 'C:\sismul-net'
 document.querySelector('.sn-qr')?.style.setProperty('visibility','hidden'); document.querySelector('#client-config').style.setProperty('visibility','hidden');
 ```
 
-**Tindakan 2:** Lanjutkan rekaman dengan kedua judul kartu dan tombol terlihat. Tunjuk petunjuk **Mobile: WireGuard app → + → Scan from QR code.** Klik **Download .conf**, **JEDA**, lalu di **Save As** tekan `Alt+D`, masukkan `%LOCALAPPDATA%\SismulNet\recording`, dan tekan `Enter`. Isi **File name** dengan `sismulnet-video2.conf` dan klik **Save**. Jika unduhan langsung selesai tanpa dialog, ikuti langkah **Show in folder** pada checklist saat jeda. Tutup panel unduhan dan lanjutkan. Tunjuk tombol **Copy** tanpa menyalin lagi pada video ini.
+**Tindakan 2:** Lanjutkan rekaman dengan kedua judul kartu dan tombol terlihat. Tunjuk petunjuk **Di ponsel: buka WireGuard, tekan +, lalu pilih opsi pindai kode QR.** Klik **Unduh .conf**, **JEDA**, lalu di **Save As** tekan `Alt+D`, masukkan `%LOCALAPPDATA%\SismulNet\recording`, dan tekan `Enter`. Isi **File name** dengan `sismulnet-video2.conf` dan klik **Save**. Jika unduhan langsung selesai tanpa dialog, ikuti langkah **Show in folder** pada checklist saat jeda. Tutup panel unduhan dan lanjutkan. Tunjuk tombol **Salin** tanpa menyalin lagi pada video ini.
 
 **Narasi:**
 
-> Kalau ponselnya bisa menjangkau server VPN, buka WireGuard, tekan tombol tambah, lalu pilih Scan from QR code. Di video ini QR saya tutup karena memuat kunci privat. Di laptop, saya klik Download .conf dan simpan filenya untuk klien uji. Tombol Copy menyalin konfigurasi yang sama. Isinya perlu disimpan privat.
+> Kalau ponselnya bisa menjangkau server VPN, buka WireGuard, tekan tombol tambah, lalu pilih Scan from QR code. Di video ini QR saya tutup karena memuat kunci privat. Di laptop, saya klik Unduh .conf dan simpan filenya untuk klien uji. Tombol Salin menyalin konfigurasi yang sama. Isinya perlu disimpan privat.
 
-**Tindakan 3:** Klik **View device**. Jika penyamaran gagal, simpan file dan klik tautan ini saat rekaman masih dijeda, lalu baca narasi di halaman detail. Pada detail, tunggu badge `active` sampai 15 detik. Saat perangkat masih `pending`, biarkan kartu memperbarui diri tanpa refresh.
+**Tindakan 3:** Klik **Lihat perangkat**. Jika penyamaran gagal, simpan file dan klik tautan ini saat rekaman masih dijeda, lalu baca narasi di halaman detail. Pada detail, tunggu badge **Aktif** sampai 15 detik. Saat perangkat masih **Menunggu**, biarkan kartu memperbarui diri tanpa refresh.
 
-**Hasil yang diharapkan:** Detail menampilkan `Laptop Tutorial`, provisioning `active`, dan aktivitas `never seen` sebelum klien menyambung. Tidak ada unduh ulang pada detail.
+**Hasil yang diharapkan:** Detail menampilkan `Laptop Tutorial`, provisioning **Aktif**, dan aktivitas **Belum pernah terdeteksi** sebelum klien menyambung. Tidak ada unduh ulang pada detail.
 
 **Tindakan berikutnya:** Pertahankan detail terbuka. Pindah ke PowerShell untuk uji sambungan. Jika konfigurasi hilang, cabut perangkat tersebut, ulangi dengan nama `Laptop Tutorial Ulang`, dan gunakan nama file contoh yang sama setelah memastikan file lama tersingkir.
 
@@ -121,21 +121,21 @@ wsl.exe -d Ubuntu -u root --exec bash /mnt/c/sismul-net/scripts/node/client-test
 
 **Halaman:** Detail `Laptop Tutorial` di `http://127.0.0.1:8081/devices/<id>`.
 
-**Lokasi:** Badge di kanan atas kartu. **Latest handshake**, **Traffic**, dan **Transfer** di tengah. **Revoke device** di kiri bawah data perangkat.
+**Lokasi:** Badge di kanan atas kartu. **Handshake terakhir**, **Trafik**, dan **Transfer** di tengah. **Cabut akses** di kiri bawah data perangkat.
 
-**Tindakan 1:** Tunjuk `active`, `active recently`, waktu **Latest handshake**, dan **Transfer**. Jika masih `never seen` setelah uji berhasil, tunggu 5 detik dan muat ulang detail sekali lagi. Data detail perangkat yang sudah `active` tidak dipoll seperti kartu yang masih `pending`.
-
-**Narasi:**
-
-> Saya muat ulang halaman detail. Badge active menunjukkan peer sudah terpasang. Di sebelahnya sekarang ada active recently, karena klien baru saja melakukan handshake. Waktunya ada di Latest handshake. Di bawahnya ada Transfer, yaitu jumlah data yang masuk dan keluar dari sisi node.
-
-**Tindakan 2:** Klik **Revoke device**. Di dialog `Revoke Laptop Tutorial? It will lose VPN access.` klik **OK**. Jangan tinggalkan halaman hingga `revoked` muncul. Tunggu sekitar 15 detik dan gunakan fallback jika status tertahan.
+**Tindakan 1:** Tunjuk **Aktif**, **Baru aktif**, waktu **Handshake terakhir**, dan **Transfer**. Jika masih **Belum pernah terdeteksi** setelah uji berhasil, tunggu 5 detik dan muat ulang detail sekali lagi. Data detail perangkat yang sudah **Aktif** tidak dipoll seperti kartu yang masih **Menunggu**.
 
 **Narasi:**
 
-> Sekarang saya klik Revoke device dan tekan OK. Kalau masih revoking, tunggu sebentar. Begitu muncul revoked dan peer removed, peer-nya sudah dihapus dari node.
+> Saya muat ulang halaman detail. Label Aktif menunjukkan peer sudah terpasang. Di sebelahnya ada Baru aktif karena klien baru saja melakukan handshake. Waktunya ada di Handshake terakhir. Di bawahnya ada Transfer, yaitu jumlah data yang masuk dan keluar dari sisi node.
 
-**Hasil yang diharapkan:** Kartu berubah tanpa reload. **Revoke device** hilang, **Recorded lifecycle** berakhir pada `revoked`, dan angka transfer serta waktu handshake terakhir tetap terlihat sebagai riwayat. Jangan lanjut ke klaim pencabutan berhasil jika badge masih `revoking`.
+**Tindakan 2:** Klik **Cabut akses**. Di dialog `Cabut akses Laptop Tutorial? Perangkat ini akan kehilangan akses VPN.` klik **OK**. Jangan tinggalkan halaman hingga **Dicabut** muncul. Tunggu sekitar 15 detik dan gunakan fallback jika status tertahan.
+
+**Narasi:**
+
+> Sekarang saya klik Cabut akses dan tekan OK. Kalau masih Sedang dicabut, tunggu sebentar. Begitu muncul Dicabut dan Peer sudah dihapus, peer-nya sudah dihapus dari node.
+
+**Hasil yang diharapkan:** Kartu berubah tanpa reload. **Cabut akses** hilang, **Riwayat status** berakhir pada **Dicabut**, dan angka transfer serta waktu handshake terakhir tetap terlihat sebagai riwayat. Jangan lanjut ke klaim pencabutan berhasil jika badge masih **Sedang dicabut**.
 
 **Tindakan berikutnya:** Pindah ke terminal yang tadi dipakai. Biarkan antarmuka klien uji tetap ada sampai pemeriksaan berikut selesai.
 
@@ -145,7 +145,7 @@ wsl.exe -d Ubuntu -u root --exec bash /mnt/c/sismul-net/scripts/node/client-test
 
 **Lokasi:** Prompt terminal, lalu baris ringkasan hasil ping.
 
-**Tindakan 1:** Setelah melihat `revoked`, jalankan perintah berikut. Jika ping masih menjawab atau terminal melaporkan namespace tidak ditemukan, jangan gunakan hasilnya sebagai bukti. Periksa detail, pastikan uji awal lulus dari namespace yang sama, dan pakai laporan cadangan bila perlu.
+**Tindakan 1:** Setelah melihat **Dicabut**, jalankan perintah berikut. Jika ping masih menjawab atau terminal melaporkan namespace tidak ditemukan, jangan gunakan hasilnya sebagai bukti. Periksa detail, pastikan uji awal lulus dari namespace yang sama, dan pakai laporan cadangan bila perlu.
 
 ```powershell
 wsl.exe -d Ubuntu -u root --exec ip netns exec sismul-client-test ping -c 3 -W 2 10.8.1.1
@@ -166,41 +166,41 @@ if (Test-Path -LiteralPath $cfg) { Remove-Item -LiteralPath $cfg }
 Set-Clipboard -Value 'SismulNet demo'
 ```
 
-**Tindakan berikutnya:** Saat terminal menampilkan `Client test removed.`, kembali ke jendela Edge pengguna dan lanjutkan rekaman. Klik **Sign out** di kanan atas.
+**Tindakan berikutnya:** Saat terminal menampilkan `Client test removed.`, kembali ke jendela Edge pengguna dan lanjutkan rekaman. Klik **Keluar** di kanan atas.
 
 ### 05:30-06:30 Admin mengecek kejadian dan kesehatan node
 
 **Halaman:** Setelah logout pengguna, jendela Edge biasa di `http://127.0.0.1:8081/admin/audit`, lalu `/admin` dan `/admin/users`.
 
-**Lokasi:** **Sign out** di kanan atas jendela pengguna. Di jendela admin, **Audit log**, **Nodes & drift**, dan **Users** berada di navbar.
+**Lokasi:** **Keluar** di kanan atas jendela pengguna. Di jendela admin, **Log audit**, **Node dan peer**, dan **Pengguna** berada di navbar.
 
-**Tindakan 1:** Tahan halaman login pengguna sesaat setelah klik **Sign out**. Pindah ke jendela admin dan klik **Audit log**. Cari `Laptop Tutorial` dengan `Ctrl+F`, `Enter`, `Esc`, lalu tunjuk baris `revoked` untuk perangkat tersebut.
-
-**Narasi:**
-
-> Saya keluar dari akun pengguna lewat Sign out, lalu pindah ke jendela admin. Di Audit log, saya cari Laptop Tutorial. Ini baris revoked dari pencabutan yang barusan kita lakukan.
-
-**Tindakan 2:** Tekan `Ctrl+Home` dan klik **Nodes & drift**. Tunjuk **Nodes operational** dan `local-1` pada grafik topologi. Lalu klik **Users** di navbar, tekan `Ctrl+F`, ketik `video2.user@sismulnet.local`, lalu `Enter` dan `Esc`. Pada baris itu saja, klik **Deactivate**, kemudian **OK** pada `Deactivate this account and revoke its devices?`. Jika ada akun atau rincian pribadi di layar, samarkan area itu saat jeda.
+**Tindakan 1:** Tahan halaman login pengguna sesaat setelah klik **Keluar**. Pindah ke jendela admin dan klik **Log audit**. Cari `Laptop Tutorial` dengan `Ctrl+F`, `Enter`, `Esc`, lalu tunjuk baris **Dicabut** untuk perangkat tersebut.
 
 **Narasi:**
 
-> Di Nodes & drift, local-1 masih operational. Sekarang saya buka Users dan nonaktifkan akun Demo Tutorial karena sudah selesai dipakai. Riwayat perangkatnya masih bisa dibuka dari audit.
+> Saya keluar dari akun pengguna lewat Keluar, lalu pindah ke jendela admin. Di Log audit, saya cari Laptop Tutorial. Ini baris Dicabut dari pencabutan yang barusan kita lakukan.
 
-**Hasil yang diharapkan:** Admin tetap masuk. `Demo Tutorial` muncul sebagai **deactivated** dengan tombol **Reactivate**. Grafik transfer dapat kosong setelah perangkat dicabut. Riwayat perangkat yang dicabut tetap dapat dibuka dari audit.
+**Tindakan 2:** Tekan `Ctrl+Home` dan klik **Node dan peer**. Tunjuk **Node beroperasi** dan `local-1` pada grafik topologi. Lalu klik **Pengguna** di navbar, tekan `Ctrl+F`, ketik `video2.user@sismulnet.local`, lalu `Enter` dan `Esc`. Pada baris itu saja, klik **Nonaktifkan**, kemudian **OK** pada `Nonaktifkan akun ini dan cabut akses perangkatnya?`. Jika ada akun atau rincian pribadi di layar, samarkan area itu saat jeda.
 
-**Tindakan berikutnya:** Tekan `Ctrl+Home` dan arahkan kursor ke **Sign out** di ujung kanan navbar admin.
+**Narasi:**
 
-### 06:30-06:55 Sign out dan penutup
+> Di Node dan peer, local-1 masih beroperasi. Sekarang saya buka menu Pengguna dan nonaktifkan akun Demo Tutorial karena sudah selesai dipakai. Riwayat perangkatnya masih bisa dibuka dari audit.
+
+**Hasil yang diharapkan:** Admin tetap masuk. `Demo Tutorial` muncul sebagai **Nonaktif** dengan tombol **Aktifkan kembali**. Grafik transfer dapat kosong setelah perangkat dicabut. Riwayat perangkat yang dicabut tetap dapat dibuka dari audit.
+
+**Tindakan berikutnya:** Tekan `Ctrl+Home` dan arahkan kursor ke **Keluar** di ujung kanan navbar admin.
+
+### 06:30-06:55 Keluar dan penutup
 
 **Halaman:** Jendela admin `/admin/users`, lalu `http://127.0.0.1:8081/login`.
 
-**Lokasi:** Tombol **Sign out** di kanan atas, di samping badge `admin`.
+**Lokasi:** Tombol **Keluar** di kanan atas, di samping badge **Admin**.
 
-**Tindakan 1:** Klik **Sign out**. Tahan halaman **Sign in to SismulNet** hingga narasi selesai.
+**Tindakan 1:** Klik **Keluar**. Tahan halaman **Masuk ke SismulNet** hingga narasi selesai.
 
 **Narasi:**
 
-> Terakhir, klik Sign out di jendela admin. Tadi kita sudah membuat perangkat, mencoba tersambung, dan mengecek bahwa aksesnya berhenti setelah dicabut. Terima kasih.
+> Terakhir, klik Keluar di jendela admin. Tadi kita sudah membuat perangkat, mencoba tersambung, dan mengecek bahwa aksesnya berhenti setelah dicabut. Terima kasih.
 
 **Hasil yang diharapkan:** Halaman login tampil dengan field kata sandi kosong. Akun dan klien uji sudah dibersihkan sesuai alur.
 
@@ -208,7 +208,7 @@ Set-Clipboard -Value 'SismulNet demo'
 
 ## Pengganti bila sambungan langsung gagal
 
-Gunakan bagian ini untuk menggantikan uji terminal pada 03:05 dan 04:50. Jika setelah 15 detik perangkat masih `pending` atau `revoking`, baca status yang terlihat. Beri node sampai sekitar 30 detik lagi saat perekam dijeda, lalu cek **Nodes & drift** sebagai admin. Jangan menekan **Create device** atau **Revoke device** berulang kali.
+Gunakan bagian ini untuk menggantikan uji terminal pada 03:05 dan 04:50. Jika setelah 15 detik perangkat masih **Menunggu** atau **Sedang dicabut**, baca status yang terlihat. Beri node sampai sekitar 30 detik lagi saat perekam dijeda, lalu cek **Node dan peer** sebagai admin. Jangan menekan **Buat perangkat** atau **Cabut akses** berulang kali.
 
 **Halaman dan lokasi:** PowerShell **Bukti**, di `C:\sismul-net`. Jalankan blok berikut di PowerShell biasa. Ini hanya membaca hasil uji yang tersimpan.
 
@@ -217,7 +217,7 @@ Set-Location 'C:\sismul-net'
 Get-Content .\tmp\final\live-e2e-final.txt | Select-String 'PASS ping VPN gateway|PASS recent handshake|HTTPS to the Internet|Client transfer:|reconciler confirms removal|revoked client can no longer|40/40 checks passed' | ForEach-Object Line
 ```
 
-**Tindakan dan hasil:** Tunjuk hasil handshake, transfer dan akses ditolak. Jika file tidak ada, tampilkan bagian **Live end-to-end** di [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md). Untuk memperlihatkan riwayat dari UI, buka `/admin/audit` sebagai admin, cari `E2E laptop` melalui `Ctrl+F`, dan klik tautan nama perangkat pada baris `revoked` jika ada. Tunjuk **Latest handshake**, **Transfer**, dan **Recorded lifecycle**. Perangkat yang baru didaftarkan tetap harus di-revoke jika masih aktif.
+**Tindakan dan hasil:** Tunjuk hasil handshake, transfer dan akses ditolak. Jika file tidak ada, tampilkan bagian **Live end-to-end** di [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md). Untuk memperlihatkan riwayat dari UI, buka `/admin/audit` sebagai admin, cari `E2E laptop` melalui `Ctrl+F`, dan klik tautan nama perangkat pada baris **Dicabut** jika ada. Tunjuk **Handshake terakhir**, **Transfer**, dan **Riwayat status**. Perangkat yang baru didaftarkan tetap harus di-revoke jika masih aktif.
 
 **Narasi cadangan sebelum revoke:**
 
@@ -227,4 +227,4 @@ Get-Content .\tmp\final\live-e2e-final.txt | Select-String 'PASS ping VPN gatewa
 
 > Di tes yang sama, gateway dan internet lewat tunnel tidak bisa dijangkau setelah peer dihapus. Untuk perangkat di rekaman ini, kita bisa cek hasil pencabutannya di badge provisioning.
 
-**Tindakan berikutnya:** Lanjutkan dari 05:30. Jika namespace sempat dibuat untuk demo ini, bersihkan dengan `teardown` setelah pengecekan dan hapus file demo. Jika keadaan node belum pulih, jangan mengklaim pencabutan selesai sampai statusnya `revoked`.
+**Tindakan berikutnya:** Lanjutkan dari 05:30. Jika namespace sempat dibuat untuk demo ini, bersihkan dengan `teardown` setelah pengecekan dan hapus file demo. Jika keadaan node belum pulih, jangan mengklaim pencabutan selesai sampai statusnya **Dicabut**.

@@ -1,21 +1,21 @@
 {{define "content"}}
-<h1 class="h3">Audit log</h1>
-<p class="text-body-secondary small">Latest 200 events. Records actions and lifecycle changes only, never keys, configurations or traffic.</p>
+<h1 class="h3">Log audit</h1>
+<p class="text-body-secondary small">Menampilkan 200 kejadian terbaru. Log mencatat tindakan dan perubahan status perangkat. Kunci privat, konfigurasi, dan isi trafik tidak dicatat.</p>
 <section class="card sn-card"><div class="card-body">
  <div class="table-responsive">
  <table class="table table-sm align-middle sn-table mb-0">
-  <thead><tr><th>Time</th><th>Actor</th><th>Event</th><th>Device</th><th class="d-none d-md-table-cell">Target</th><th class="d-none d-lg-table-cell">Detail</th></tr></thead>
+  <thead><tr><th>Waktu</th><th>Pelaku</th><th>Kejadian</th><th>Perangkat</th><th class="d-none d-md-table-cell">Sasaran</th><th class="d-none d-lg-table-cell">Keterangan</th></tr></thead>
   <tbody>
   {{range .Audit}}
    <tr>
     <td class="small text-nowrap">{{when .CreatedAt}}</td>
-    <td class="small">{{.Actor}}</td>
-    <td><span class="badge {{stateClass .Event}}">{{.Event}}</span></td>
+    <td class="small">{{label .Actor}}</td>
+    <td><span class="badge {{stateClass .Event}}" data-event="{{.Event}}">{{label .Event}}</span></td>
     <td class="small">{{if .DeviceID.Valid}}<a href="/devices/{{.DeviceID.Int64}}">{{.DeviceName}}</a>{{end}}</td>
     <td class="small d-none d-md-table-cell">{{.Target}}</td>
-    <td class="small text-body-secondary d-none d-lg-table-cell">{{.Detail}}</td>
+    <td class="small text-body-secondary d-none d-lg-table-cell">{{label .Detail}}</td>
    </tr>
-  {{else}}<tr><td colspan="6">No events.</td></tr>{{end}}
+  {{else}}<tr><td colspan="6">Belum ada kejadian.</td></tr>{{end}}
   </tbody>
  </table>
  </div>

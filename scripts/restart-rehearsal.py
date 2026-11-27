@@ -46,7 +46,7 @@ def create(admin, name):
 
 def public_key(admin, device_id):
     body = admin.request('GET', f'/devices/{device_id}')[2]
-    key = body.split('Public key</dt><dd class="col-sm-8"><code class="text-break">')[1].split('<')[0]
+    key = body.split('data-peer-key>')[1].split('<')[0]
     return html.unescape(key)  # html/template escapes '+' as &#43;
 
 
@@ -74,10 +74,10 @@ def main():
             admin.request('POST', f'/devices/{victim}/revoke', {}, headers={'HX-Request': 'true', 'X-CSRF-Token': admin.csrf()})
             time.sleep(10)
             body = admin.request('GET', f'/devices/{pending}')[2]
-            record('device created while node is down waits as pending', 'text-bg-warning">pending<' in body)
-            record('pending device shows the node error', 'node observation unavailable' in body or 'Retrying' in body)
+            record('device created while node is down waits as pending', 'data-state="pending"' in body)
+            record('pending device shows the node error', 'data-node-error' in body or 'data-peer-error' in body)
             body = admin.request('GET', f'/devices/{victim}')[2]
-            record('revocation while node is down waits as revoking', 'text-bg-danger">revoking<' in body)
+            record('revocation while node is down waits as revoking', 'data-state="revoking"' in body)
         ok, tail = launcher()
         record(f'launcher recovers the node after wsl {mode}', ok, ' '.join(tail))
         ok, failures = node_verified()

@@ -10,9 +10,9 @@
 
 {{define "device-icon"}}<svg class="sn-icon" aria-hidden="true"><use href="#i-{{.}}"></use></svg>{{end}}
 
-{{define "state-badge"}}<span class="badge {{stateClass .}}">{{.}}</span>{{end}}
+{{define "state-badge"}}<span class="badge {{stateClass .}}" data-state="{{.}}">{{label .}}</span>{{end}}
 
-{{define "activity-badge"}}<span class="sn-activity {{activityClass .}}"><span class="sn-dot" aria-hidden="true"></span>{{.}}</span>{{end}}
+{{define "activity-badge"}}<span class="sn-activity {{activityClass .}}" data-activity="{{.}}"><span class="sn-dot" aria-hidden="true"></span>{{label .}}</span>{{end}}
 
 {{define "region-cards"}}
 <div class="row g-3">
@@ -23,27 +23,27 @@
     <div class="d-flex justify-content-between align-items-start gap-2">
      <div class="d-flex gap-2 align-items-center">
       <svg class="sn-icon sn-icon-lg text-body-secondary" aria-hidden="true"><use href="#i-server"></use></svg>
-      <div><div class="small text-body-secondary">{{.Node.ID}}</div><h3 class="h6 mb-0">{{.Node.Region}}</h3></div>
+      <div><div class="small text-body-secondary">{{.Node.ID}}</div><h3 class="h6 mb-0">{{regionLabel .Node.Region}}</h3></div>
      </div>
-     <span class="sn-health sn-health-{{health .Status.State}}" title="{{.Status.State}}"><span class="visually-hidden">{{.Status.State}}</span></span>
+     <span class="sn-health sn-health-{{health .Status.State}}" title="{{label .Status.State}}"><span class="visually-hidden">{{label .Status.State}}</span></span>
     </div>
     <div class="d-flex flex-wrap gap-1 mt-2">
-     {{if .Settings.Simulated}}<span class="badge text-bg-info">Simulated · FakeDriver</span>{{end}}
-     {{if .Settings.Egress}}<span class="badge text-bg-primary">Internet egress</span>{{else}}<span class="badge text-bg-light">Private network only</span>{{end}}
+     {{if .Settings.Simulated}}<span class="badge text-bg-info">Simulasi · FakeDriver</span>{{end}}
+     {{if .Settings.Egress}}<span class="badge text-bg-primary">Akses internet</span>{{else}}<span class="badge text-bg-light">Hanya jaringan privat</span>{{end}}
     </div>
     <dl class="sn-facts mt-3 mb-2">
-     <dt>Node</dt><dd>{{.Status.State}}</dd>
+     <dt>Node</dt><dd>{{label .Status.State}}</dd>
      <dt>Subnet</dt><dd><code>{{.Node.Subnet}}</code></dd>
      <dt>Endpoint</dt><dd><code>{{.Node.Endpoint}}</code></dd>
-     <dt>Peers on node</dt><dd>{{if .Status.Observed}}{{.Status.PeerCount}}{{else}}not observed{{end}}</dd>
-     <dt>Managed</dt><dd>{{.Summary.Active}} active · {{.Summary.Pending}} pending</dd>
+     <dt>Peer pada node</dt><dd>{{if .Status.Observed}}{{.Status.PeerCount}}{{else}}Belum terpantau{{end}}</dd>
+     <dt>Peer terkelola</dt><dd>{{.Summary.Active}} aktif · {{.Summary.Pending}} menunggu</dd>
     </dl>
-    <p class="small text-body-secondary mb-0">{{.Status.Detail}}</p>
-    {{with .Node.LastError}}<p class="small text-danger mb-0 mt-1">Reconcile: {{.}}</p>{{end}}
+    <p class="small text-body-secondary mb-0">{{label .Status.Detail}}</p>
+    {{with .Node.LastError}}<p class="small text-danger mb-0 mt-1">Sinkronisasi: {{label .}}</p>{{end}}
    </div>
   </article>
  </div>
-{{else}}<p class="text-body-secondary">No regions are configured.</p>
+{{else}}<p class="text-body-secondary">Belum ada wilayah yang dikonfigurasi.</p>
 {{end}}
 </div>
 {{end}}
@@ -52,13 +52,13 @@
 <div id="device-table" hx-get="/devices/table" hx-trigger="every 5s" hx-swap="outerHTML">
  <div class="table-responsive">
   <table class="table align-middle sn-table mb-0">
-   <thead><tr><th>Device</th>{{if .Session.User.IsAdmin}}<th class="d-none d-lg-table-cell">Owner</th>{{end}}<th class="d-none d-md-table-cell">Region</th><th class="d-none d-md-table-cell">Address</th><th>Provisioning</th><th class="d-none d-sm-table-cell">Activity</th><th class="d-none d-lg-table-cell">Last handshake</th><th class="text-end d-none d-md-table-cell">Transfer (rx / tx)</th></tr></thead>
+   <thead><tr><th>Perangkat</th>{{if .Session.User.IsAdmin}}<th class="d-none d-lg-table-cell">Pemilik</th>{{end}}<th class="d-none d-md-table-cell">Wilayah</th><th class="d-none d-md-table-cell">Alamat</th><th>Status perangkat</th><th class="d-none d-sm-table-cell">Aktivitas</th><th class="d-none d-lg-table-cell">Handshake terakhir</th><th class="text-end d-none d-md-table-cell">Transfer (terima / kirim)</th></tr></thead>
    <tbody>
    {{range .Devices}}
     <tr class="{{if eq .State "revoked"}}sn-muted{{end}}">
-     <td><a class="d-flex align-items-center gap-2 text-decoration-none" href="/devices/{{.ID}}">{{template "device-icon" .Kind}}<span>{{.Name}}</span></a>{{with .LastError}}<div class="small text-danger">{{.}}</div>{{end}}</td>
+     <td><a class="d-flex align-items-center gap-2 text-decoration-none" href="/devices/{{.ID}}">{{template "device-icon" .Kind}}<span>{{.Name}}</span></a>{{with .LastError}}<div class="small text-danger">{{label .}}</div>{{end}}</td>
      {{if $.Session.User.IsAdmin}}<td class="small d-none d-lg-table-cell">{{.OwnerEmail}}</td>{{end}}
-     <td class="small d-none d-md-table-cell">{{.Region}}</td>
+     <td class="small d-none d-md-table-cell">{{regionLabel .Region}}</td>
      <td class="d-none d-md-table-cell"><code>{{.Address}}</code></td>
      <td>{{template "state-badge" .State}}</td>
      <td class="d-none d-sm-table-cell">{{template "activity-badge" .Activity}}</td>
@@ -66,7 +66,7 @@
      <td class="text-end small text-nowrap d-none d-md-table-cell">{{bytes .RxBytes}} / {{bytes .TxBytes}}</td>
     </tr>
    {{else}}
-    <tr><td colspan="8" class="text-center py-4 text-body-secondary">No devices yet. <a href="/devices/new">Add your first device</a>.</td></tr>
+    <tr><td colspan="8" class="text-center py-4 text-body-secondary">Belum ada perangkat. <a href="/devices/new">Tambahkan perangkat pertama</a>.</td></tr>
    {{end}}
    </tbody>
   </table>
@@ -82,39 +82,39 @@
     <span class="sn-device-icon">{{template "device-icon" .Device.Kind}}</span>
     <div>
      <h1 class="h4 mb-1">{{.Device.Name}}</h1>
-     <div class="text-body-secondary small">{{.Device.Region}} · <code>{{.Device.Address}}/32</code>{{if $.Session.User.IsAdmin}} · owner {{.Device.OwnerEmail}}{{end}}</div>
+     <div class="text-body-secondary small">{{regionLabel .Device.Region}} · <code>{{.Device.Address}}/32</code>{{if $.Session.User.IsAdmin}} · pemilik {{.Device.OwnerEmail}}{{end}}</div>
     </div>
    </div>
    <div class="d-flex gap-2 align-items-center">{{template "state-badge" .Device.State}}{{template "activity-badge" .Device.Activity}}</div>
   </div>
 
-  <ol class="sn-steps my-4" aria-label="Provisioning lifecycle">
-   {{range .Steps}}<li class="sn-step sn-step-{{.Class}}"><span class="sn-step-dot"></span><span class="sn-step-label">{{.Name}}</span></li>{{end}}
+  <ol class="sn-steps my-4" aria-label="Tahapan status perangkat">
+   {{range .Steps}}<li class="sn-step sn-step-{{.Class}}"><span class="sn-step-dot"></span><span class="sn-step-label">{{label .Name}}</span></li>{{end}}
   </ol>
-  {{if .Device.InProgress}}<p class="small text-body-secondary"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Waiting for the reconciler to confirm the change on the node…</p>{{end}}
-  {{if .Simulated}}<div class="alert alert-info small">This region is simulated by FakeDriver. No real tunnel can connect to it.</div>{{end}}
-  {{with .Device.LastError}}<div class="alert alert-warning small">Retrying (attempt {{$.Device.Attempts}}): {{.}}</div>{{end}}
-  {{with .Device.NodeError}}<div class="alert alert-danger small">Node: {{.}}</div>{{end}}
+  {{if .Device.InProgress}}<p class="small text-body-secondary"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Menunggu konfirmasi dari node…</p>{{end}}
+  {{if .Simulated}}<div class="alert alert-info small">Wilayah ini disimulasikan oleh FakeDriver dan tidak menerima koneksi VPN sungguhan.</div>{{end}}
+  {{with .Device.LastError}}<div class="alert alert-warning small" data-peer-error>Mencoba lagi (percobaan {{$.Device.Attempts}}): {{label .}}</div>{{end}}
+  {{with .Device.NodeError}}<div class="alert alert-danger small" data-node-error>Node: {{label .}}</div>{{end}}
 
   <dl class="row small mb-0">
-   <dt class="col-sm-4">Latest handshake</dt><dd class="col-sm-8">{{handshakeTime .Device.LastHandshake}} ({{ago .Device.LastHandshake}})</dd>
-   <dt class="col-sm-4">Traffic</dt><dd class="col-sm-8">{{if .Device.FullTunnel}}All Internet traffic through {{.Device.NodeID}}{{else}}Private VPN network only{{end}}</dd>
-   <dt class="col-sm-4">Transfer</dt><dd class="col-sm-8">received {{bytes .Device.RxBytes}} · sent {{bytes .Device.TxBytes}} <span class="text-body-secondary">(node counters)</span></dd>
-   <dt class="col-sm-4">Created</dt><dd class="col-sm-8">{{when .Device.CreatedAt}}</dd>
-   <dt class="col-sm-4">Public key</dt><dd class="col-sm-8"><code class="text-break">{{.Device.PublicKey}}</code></dd>
+   <dt class="col-sm-4">Handshake terakhir</dt><dd class="col-sm-8">{{handshakeTime .Device.LastHandshake}} ({{ago .Device.LastHandshake}})</dd>
+   <dt class="col-sm-4">Trafik</dt><dd class="col-sm-8">{{if .Device.FullTunnel}}Seluruh trafik internet lewat {{.Device.NodeID}}{{else}}Hanya jaringan VPN privat{{end}}</dd>
+   <dt class="col-sm-4">Transfer</dt><dd class="col-sm-8">diterima <span data-rx-bytes="{{.Device.RxBytes}}">{{bytes .Device.RxBytes}}</span> · dikirim {{bytes .Device.TxBytes}} <span class="text-body-secondary">(data dari node)</span></dd>
+   <dt class="col-sm-4">Dibuat</dt><dd class="col-sm-8">{{when .Device.CreatedAt}}</dd>
+   <dt class="col-sm-4">Kunci publik</dt><dd class="col-sm-8"><code class="text-break" data-peer-key>{{.Device.PublicKey}}</code></dd>
   </dl>
 
   {{if .Device.CanRevoke}}
-  <form class="mt-3" method="post" action="/devices/{{.Device.ID}}/revoke" hx-post="/devices/{{.Device.ID}}/revoke" hx-target="#device-status" hx-swap="outerHTML" hx-confirm="Revoke {{.Device.Name}}? It will lose VPN access.">
+  <form class="mt-3" method="post" action="/devices/{{.Device.ID}}/revoke" hx-post="/devices/{{.Device.ID}}/revoke" hx-target="#device-status" hx-swap="outerHTML" hx-confirm="Cabut akses {{.Device.Name}}? Perangkat ini akan kehilangan akses VPN.">
    <input type="hidden" name="csrf" value="{{.CSRF}}">
-   <button class="btn btn-outline-danger btn-sm">Revoke device</button>
+   <button class="btn btn-outline-danger btn-sm">Cabut akses</button>
   </form>
   {{end}}
 
   {{if .History}}
-  <h2 class="h6 mt-4">Recorded lifecycle</h2>
+  <h2 class="h6 mt-4">Riwayat status</h2>
   <ul class="sn-timeline small mb-0">
-   {{range .History}}<li><span class="badge {{stateClass .Event}}">{{.Event}}</span> <span class="text-body-secondary">{{when .CreatedAt}}</span></li>{{end}}
+   {{range .History}}<li><span class="badge {{stateClass .Event}}">{{label .Event}}</span> <span class="text-body-secondary">{{when .CreatedAt}}</span></li>{{end}}
   </ul>
   {{end}}
  </div>
@@ -122,23 +122,23 @@
 {{end}}
 
 {{define "topology"}}
-<svg class="sn-topology" viewBox="0 0 {{.Width}} 250" role="img" aria-label="Control plane to node topology">
+<svg class="sn-topology" viewBox="0 0 {{.Width}} 250" role="img" aria-label="Topologi server pengelola dan node">
  <rect class="sn-topo-cp" x="{{half .Width}}" y="12" width="200" height="52" rx="10" transform="translate(-100 0)"></rect>
- <text class="sn-topo-title sn-on-dark" x="{{half .Width}}" y="35" text-anchor="middle">Control plane</text>
- <text class="sn-topo-sub sn-on-dark" x="{{half .Width}}" y="53" text-anchor="middle">Go · PostgreSQL · reconcilers</text>
+ <text class="sn-topo-title sn-on-dark" x="{{half .Width}}" y="35" text-anchor="middle">Server pengelola</text>
+ <text class="sn-topo-sub sn-on-dark" x="{{half .Width}}" y="53" text-anchor="middle">Go · PostgreSQL · sinkronisasi</text>
  {{range .Nodes}}
   <line class="sn-topo-link sn-topo-{{health .Kind}}" x1="{{half $.Width}}" y1="64" x2="{{.X}}" y2="150"></line>
   <rect class="sn-topo-node sn-topo-{{health .Kind}}" x="{{.X}}" y="150" width="190" height="60" rx="10" transform="translate(-95 0)"></rect>
   <text class="sn-topo-title" x="{{.X}}" y="174" text-anchor="middle">{{.ID}}</text>
-  <text class="sn-topo-sub" x="{{.X}}" y="193" text-anchor="middle">{{.Kind}}{{if .Simulated}} · simulated{{end}}</text>
+  <text class="sn-topo-sub" x="{{.X}}" y="193" text-anchor="middle">{{label .Kind}}{{if .Simulated}} · simulasi{{end}}</text>
  {{end}}
- <text class="sn-topo-sub" x="{{half .Width}}" y="240" text-anchor="middle">Dashed: restricted SSH management · client traffic goes straight to its node</text>
+ <text class="sn-topo-sub" x="{{half .Width}}" y="240" text-anchor="middle">Garis putus-putus: SSH terbatas. Trafik VPN langsung menuju node.</text>
 </svg>
 {{end}}
 
 {{define "transfer-chart"}}
 {{if .Rows}}
-<svg class="sn-chart" viewBox="0 0 640 {{chartHeight .Rows}}" role="img" aria-label="Bytes received and sent per device">
+<svg class="sn-chart" viewBox="0 0 640 {{chartHeight .Rows}}" role="img" aria-label="Byte diterima dan dikirim per perangkat">
  {{range .Rows}}
   <g transform="translate(0 {{.Y}})">
    <text class="sn-chart-label" x="0" y="17">{{.Label}}</text>
@@ -149,6 +149,6 @@
   </g>
  {{end}}
 </svg>
-<div class="small d-flex gap-3"><span><span class="sn-key sn-bar-rx"></span>received by node</span><span><span class="sn-key sn-bar-tx"></span>sent by node</span></div>
-{{else}}<p class="text-body-secondary small mb-0">No transfer has been observed for managed devices yet.</p>{{end}}
+<div class="small d-flex gap-3"><span><span class="sn-key sn-bar-rx"></span>diterima node</span><span><span class="sn-key sn-bar-tx"></span>dikirim node</span></div>
+{{else}}<p class="text-body-secondary small mb-0">Belum ada transfer yang tercatat untuk perangkat terkelola.</p>{{end}}
 {{end}}

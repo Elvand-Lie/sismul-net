@@ -1,27 +1,27 @@
 {{define "content"}}
 <div class="alert alert-warning" role="alert">
- <strong>Save this configuration now.</strong>
- It contains the device's private key and is shown only once. The server keeps no copy. If it is lost, revoke the device and create a new one.
+ <strong>Simpan konfigurasi ini sekarang.</strong>
+ Konfigurasi ini berisi kunci privat perangkat dan hanya ditampilkan sekali. Server tidak menyimpan salinannya. Jika file hilang, cabut akses perangkat ini lalu buat perangkat baru.
 </div>
 <div class="row g-4 mb-4">
  <div class="col-12 col-md-5 col-lg-4">
   <div class="card sn-card h-100">
    <div class="card-body text-center">
-    <h2 class="h6">Scan with the WireGuard app</h2>
-    {{if .QRCode}}<img class="sn-qr img-fluid" src="{{.QRCode}}" alt="WireGuard configuration QR code" width="320" height="320">{{else}}<p class="text-body-secondary small">QR code unavailable; use the file instead.</p>{{end}}
-    <p class="small text-body-secondary mt-2 mb-0">Mobile: WireGuard app → + → Scan from QR code.</p>
+    <h2 class="h6">Pindai dengan aplikasi WireGuard</h2>
+    {{if .QRCode}}<img class="sn-qr img-fluid" src="{{.QRCode}}" alt="Kode QR konfigurasi WireGuard" width="320" height="320">{{else}}<p class="text-body-secondary small">Kode QR tidak tersedia. Gunakan file konfigurasi.</p>{{end}}
+    <p class="small text-body-secondary mt-2 mb-0">Di ponsel: buka WireGuard, tekan +, lalu pilih opsi pindai kode QR.</p>
    </div>
   </div>
  </div>
  <div class="col-12 col-md-7 col-lg-8">
   <div class="card sn-card h-100">
    <div class="card-body d-flex flex-column">
-    <h2 class="h6">Configuration file</h2>
+    <h2 class="h6">File konfigurasi</h2>
     <textarea id="client-config" class="form-control font-monospace small flex-grow-1 sn-config" readonly autocomplete="off" spellcheck="false" data-filename="sn-{{.Device.ID}}.conf">{{.Config}}</textarea>
     <div class="d-flex flex-wrap gap-2 mt-3">
-     <button type="button" class="btn btn-primary" data-download-config>Download .conf</button>
-     <button type="button" class="btn btn-outline-secondary" data-copy-config>Copy</button>
-     <a class="btn btn-link ms-auto" href="/devices/{{.Device.ID}}">View device</a>
+     <button type="button" class="btn btn-primary" data-download-config>Unduh .conf</button>
+     <button type="button" class="btn btn-outline-secondary" data-copy-config>Salin</button>
+     <a class="btn btn-link ms-auto" href="/devices/{{.Device.ID}}">Lihat perangkat</a>
     </div>
    </div>
   </div>

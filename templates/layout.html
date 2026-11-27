@@ -1,5 +1,5 @@
 {{define "layout"}}<!doctype html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,34 +10,34 @@
 <link rel="stylesheet" href="/static/app.css">
 <script src="/static/htmx.min.js" defer></script>
 <script src="/static/bootstrap.bundle.min.js" defer></script>
-<script src="/static/app.js" defer></script>
+<script src="/static/app.js?v=2" defer></script>
 </head>
 <body>
 {{template "icons"}}
 <nav class="navbar navbar-expand-lg sn-navbar" data-bs-theme="dark">
  <div class="container">
   <a class="navbar-brand d-flex align-items-center gap-2" href="/"><svg class="sn-icon sn-logo" aria-hidden="true"><use href="#i-logo"></use></svg>SismulNet</a>
-  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sn-nav" aria-controls="sn-nav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sn-nav" aria-controls="sn-nav" aria-expanded="false" aria-label="Buka atau tutup menu"><span class="navbar-toggler-icon"></span></button>
   <div class="collapse navbar-collapse" id="sn-nav">
    <ul class="navbar-nav me-auto">
    {{if .Session}}
-    <li class="nav-item"><a class="nav-link{{if eq .Active "dashboard"}} active{{end}}" href="/">Dashboard</a></li>
-    <li class="nav-item"><a class="nav-link{{if eq .Active "new"}} active{{end}}" href="/devices/new">Add device</a></li>
+    <li class="nav-item"><a class="nav-link{{if eq .Active "dashboard"}} active{{end}}" href="/">Dasbor</a></li>
+    <li class="nav-item"><a class="nav-link{{if eq .Active "new"}} active{{end}}" href="/devices/new">Tambah perangkat</a></li>
     {{if .Session.User.IsAdmin}}
-    <li class="nav-item"><a class="nav-link{{if eq .Active "admin"}} active{{end}}" href="/admin">Nodes &amp; drift</a></li>
-    <li class="nav-item"><a class="nav-link{{if eq .Active "users"}} active{{end}}" href="/admin/users">Users</a></li>
-    <li class="nav-item"><a class="nav-link{{if eq .Active "audit"}} active{{end}}" href="/admin/audit">Audit log</a></li>
+    <li class="nav-item"><a class="nav-link{{if eq .Active "admin"}} active{{end}}" href="/admin">Node dan peer</a></li>
+    <li class="nav-item"><a class="nav-link{{if eq .Active "users"}} active{{end}}" href="/admin/users">Pengguna</a></li>
+    <li class="nav-item"><a class="nav-link{{if eq .Active "audit"}} active{{end}}" href="/admin/audit">Log audit</a></li>
     {{end}}
    {{end}}
-    <li class="nav-item"><a class="nav-link{{if eq .Active "about"}} active{{end}}" href="/about">About</a></li>
+    <li class="nav-item"><a class="nav-link{{if eq .Active "about"}} active{{end}}" href="/about">Tentang</a></li>
    </ul>
    {{if .Session}}
    <div class="d-flex align-items-center gap-2 py-2 py-lg-0">
     <a class="nav-link text-light small" href="/account">{{.Session.User.DisplayName}}</a>
-    {{if .Session.User.IsAdmin}}<span class="badge text-bg-warning">admin</span>{{end}}
-    <form method="post" action="/logout" class="m-0"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-sm btn-outline-light">Sign out</button></form>
+    {{if .Session.User.IsAdmin}}<span class="badge text-bg-warning">Admin</span>{{end}}
+    <form method="post" action="/logout" class="m-0"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-sm btn-outline-light">Keluar</button></form>
    </div>
-   {{else}}<a class="btn btn-sm btn-outline-light" href="/login">Sign in</a>{{end}}
+   {{else}}<a class="btn btn-sm btn-outline-light" href="/login">Masuk</a>{{end}}
   </div>
  </div>
 </nav>
@@ -47,8 +47,8 @@
 {{template "content" .}}
 </main>
 <footer class="container pb-4 small text-body-secondary d-flex flex-wrap gap-2 justify-content-between">
- <span>SismulNet · Kelompok 14 · Sistem Multimedia · Telkom University</span>
- <a href="/about" class="link-secondary">About &amp; attribution</a>
+ <span>SismulNet · Kelompok 14 · Sistem Multimedia · Universitas Telkom</span>
+ <a href="/about" class="link-secondary">Tentang aplikasi dan tim</a>
 </footer>
 </body>
 </html>{{end}}

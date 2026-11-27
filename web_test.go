@@ -123,7 +123,7 @@ func TestAuthenticationSessionsAndRateLimit(t *testing.T) {
 		t.Fatalf("valid login failed: %d", r.Code)
 	}
 	cookie := b.do("GET", "/", nil, nil)
-	if cookie.Code != 200 || !strings.Contains(cookie.Body.String(), "My devices") {
+	if cookie.Code != 200 || !strings.Contains(cookie.Body.String(), "Perangkat saya") {
 		t.Fatal("dashboard not shown after login")
 	}
 	var stored []byte
@@ -207,12 +207,12 @@ func TestDeviceOwnershipOneTimeConfigAndRevoke(t *testing.T) {
 
 	// Polling shows pending until the reconciler confirms the peer on the node.
 	poll := user.do("GET", "/devices/"+id+"/status", nil, map[string]string{"HX-Request": "true"})
-	if !strings.Contains(poll.Body.String(), `hx-trigger="every 2s"`) || !strings.Contains(poll.Body.String(), ">pending<") {
+	if !strings.Contains(poll.Body.String(), `hx-trigger="every 2s"`) || !strings.Contains(poll.Body.String(), `data-state="pending">Menunggu<`) {
 		t.Fatal("pending status fragment does not poll")
 	}
 	w.worker.Once(ctx)
 	poll = user.do("GET", "/devices/"+id+"/status", nil, map[string]string{"HX-Request": "true"})
-	if strings.Contains(poll.Body.String(), "hx-trigger") || !strings.Contains(poll.Body.String(), ">active<") {
+	if strings.Contains(poll.Body.String(), "hx-trigger") || !strings.Contains(poll.Body.String(), `data-state="active">Aktif<`) {
 		t.Fatal("active status fragment should stop polling")
 	}
 	detail := user.do("GET", "/devices/"+id, nil, nil).Body.String()
@@ -244,7 +244,7 @@ func TestDeviceOwnershipOneTimeConfigAndRevoke(t *testing.T) {
 
 	// HTMX revoke swaps the status card and records revoking first.
 	revoked := user.do("POST", "/devices/"+id+"/revoke", url.Values{}, map[string]string{"HX-Request": "true", "X-CSRF-Token": token})
-	if revoked.Code != 200 || !strings.Contains(revoked.Body.String(), ">revoking<") || !strings.Contains(revoked.Body.String(), `id="device-status"`) {
+	if revoked.Code != 200 || !strings.Contains(revoked.Body.String(), `data-state="revoking">Sedang dicabut<`) || !strings.Contains(revoked.Body.String(), `id="device-status"`) {
 		t.Fatalf("HTMX revoke failed: %d", revoked.Code)
 	}
 	w.worker.Once(ctx)
@@ -305,7 +305,7 @@ func TestDeactivationRevokesDevicesAndEndsSessions(t *testing.T) {
 	}
 	audit := admin.do("GET", "/admin/audit", nil, nil).Body.String()
 	for _, event := range []string{"user_deactivated", "revoking", "revoked", "login"} {
-		if !strings.Contains(audit, ">"+event+"<") {
+		if !strings.Contains(audit, `data-event="`+event+`"`) {
 			t.Fatalf("audit log lacks %s", event)
 		}
 	}

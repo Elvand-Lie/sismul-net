@@ -1,55 +1,55 @@
 {{define "content"}}
-<h1 class="h3">Nodes &amp; drift</h1>
-<p class="text-body-secondary small">Each node has one reconciler goroutine. It compares the desired state in PostgreSQL with the node's WireGuard peers, applies pending peers, removes revoking peers and reports unmanaged peers without deleting them.</p>
+<h1 class="h3">Node dan peer</h1>
+<p class="text-body-secondary small">Setiap node membandingkan data di PostgreSQL dengan peer di WireGuard. Sistem memasang atau mencabut peer sesuai permintaan dan melaporkan peer yang tidak terdaftar.</p>
 
 <div class="row g-3 mb-4">
- <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-ok"><div class="sn-stat-value">{{.Stats.Operational}}/{{.Stats.Nodes}}</div><div class="sn-stat-label">Nodes operational</div></div></div>
- <div class="col-6 col-lg-2"><div class="sn-stat"><div class="sn-stat-value">{{.Stats.Active}}</div><div class="sn-stat-label">Active peers</div></div></div>
- <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-warn"><div class="sn-stat-value">{{.Stats.Pending}}</div><div class="sn-stat-label">Pending</div></div></div>
- <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-warn"><div class="sn-stat-value">{{.Stats.Revoking}}</div><div class="sn-stat-label">Revoking</div></div></div>
- <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-bad"><div class="sn-stat-value">{{.Stats.Failing}}</div><div class="sn-stat-label">Failing to reconcile</div></div></div>
- <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-bad"><div class="sn-stat-value">{{.Stats.Drift}}</div><div class="sn-stat-label">Drift peers</div></div></div>
+ <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-ok"><div class="sn-stat-value">{{.Stats.Operational}}/{{.Stats.Nodes}}</div><div class="sn-stat-label">Node beroperasi</div></div></div>
+ <div class="col-6 col-lg-2"><div class="sn-stat"><div class="sn-stat-value">{{.Stats.Active}}</div><div class="sn-stat-label">Peer aktif</div></div></div>
+ <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-warn"><div class="sn-stat-value">{{.Stats.Pending}}</div><div class="sn-stat-label">Menunggu</div></div></div>
+ <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-warn"><div class="sn-stat-value">{{.Stats.Revoking}}</div><div class="sn-stat-label">Sedang dicabut</div></div></div>
+ <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-bad"><div class="sn-stat-value">{{.Stats.Failing}}</div><div class="sn-stat-label">Gagal disinkronkan</div></div></div>
+ <div class="col-6 col-lg-2"><div class="sn-stat sn-stat-bad"><div class="sn-stat-value">{{.Stats.Drift}}</div><div class="sn-stat-label">Peer di luar pengelolaan</div></div></div>
 </div>
 
 <section class="card sn-card mb-4"><div class="card-body">
- <h2 class="h6">Topology</h2>
+ <h2 class="h6">Topologi</h2>
  {{template "topology" .Topology}}
 </div></section>
 
-<h2 class="h5 mb-3">Regions</h2>
+<h2 class="h5 mb-3">Wilayah</h2>
 <div class="mb-4">{{template "region-cards" .}}</div>
 
 <div class="row g-4 mb-4">
  <div class="col-12 col-xl-7">
   <section class="card sn-card h-100"><div class="card-body">
-   <h2 class="h6">Transfer per device</h2>
-   <p class="small text-body-secondary">Node byte counters for managed peers (top 8). Metadata only; traffic content is never inspected.</p>
+   <h2 class="h6">Transfer per perangkat</h2>
+   <p class="small text-body-secondary">Hingga delapan perangkat dengan transfer terbesar. Grafik memakai jumlah byte yang dicatat node. Isi trafik tidak diperiksa.</p>
    {{template "transfer-chart" .Transfer}}
   </div></section>
  </div>
  <div class="col-12 col-xl-5">
   <section class="card sn-card h-100"><div class="card-body">
-   <h2 class="h6">Unmanaged drift</h2>
-   <p class="small text-body-secondary">Peers on a node without a SismulNet record. They are never removed automatically. <strong>Remove</strong> records an explicit request that the node's reconciler carries out; the gateway, the reserved management address and protected keys are refused by the node.</p>
+   <h2 class="h6">Peer di luar pengelolaan</h2>
+   <p class="small text-body-secondary">Peer berikut ada di WireGuard tanpa catatan di SismulNet. Klik <strong>Hapus</strong> untuk meminta penghapusan. Node tetap melindungi gateway, alamat manajemen, dan kunci yang dilindungi.</p>
    {{range .Drift}}
-    <h3 class="h6 small mt-3">{{.NodeID}}{{if .Stale}} <span class="badge text-bg-secondary">observation may be stale</span>{{end}}</h3>
+    <h3 class="h6 small mt-3">{{.NodeID}}{{if .Stale}} <span class="badge text-bg-secondary">Data mungkin sudah kedaluwarsa</span>{{end}}</h3>
     <ul class="list-unstyled small mb-0">
      {{$node := .NodeID}}
      {{range .Peers}}<li class="sn-row d-flex justify-content-between gap-2 align-items-start">
-      <span><code class="text-break">{{.PublicKey}}</code><br><span class="text-body-secondary">{{.AllowedIPs}} · handshake {{handshakeTime .LatestHandshake}}</span></span>
-      {{if .Protected}}<span class="badge text-bg-secondary">protected</span>
-      {{else if .Pending}}<span class="badge text-bg-warning">removal pending</span>
+      <span><code class="text-break">{{.PublicKey}}</code><br><span class="text-body-secondary">{{.AllowedIPs}} · Handshake {{handshakeTime .LatestHandshake}}</span></span>
+      {{if .Protected}}<span class="badge text-bg-secondary">Dilindungi</span>
+      {{else if .Pending}}<span class="badge text-bg-warning">Menunggu penghapusan</span>
       {{else}}<form method="post" action="/admin/nodes/{{$node}}/drift" class="m-0">
        <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="public_key" value="{{.PublicKey}}">
-       <button class="btn btn-sm btn-outline-danger" data-confirm="Remove this unmanaged peer from {{$node}}? Its device loses access.">Remove</button>
+       <button class="btn btn-sm btn-outline-danger" data-confirm="Hapus peer ini dari {{$node}}? Perangkatnya akan kehilangan akses.">Hapus</button>
       </form>{{end}}
      </li>{{end}}
     </ul>
-   {{else}}<p class="small mb-0">No drift detected.</p>{{end}}
+   {{else}}<p class="small mb-0">Semua peer tercatat di SismulNet.</p>{{end}}
    {{if .Removals}}
-   <h3 class="h6 small mt-4">Removal requests</h3>
+   <h3 class="h6 small mt-4">Permintaan penghapusan</h3>
    <ul class="list-unstyled small mb-0">
-    {{range .Removals}}<li class="sn-row"><span class="badge {{removalClass .State}}">{{.State}}</span> {{.NodeID}} · <code>{{shortKey .PublicKey}}</code> <span class="text-body-secondary">{{when .CreatedAt}}</span>{{with .LastError}}<br><span class="text-danger">{{.}}</span>{{end}}</li>{{end}}
+    {{range .Removals}}<li class="sn-row"><span class="badge {{removalClass .State}}" data-removal-state="{{.State}}">{{label .State}}</span> {{.NodeID}} · <code>{{shortKey .PublicKey}}</code> <span class="text-body-secondary">{{when .CreatedAt}}</span>{{with .LastError}}<br><span class="text-danger">{{label .}}</span>{{end}}</li>{{end}}
    </ul>
    {{end}}
   </div></section>
@@ -59,17 +59,17 @@
 <div class="row g-4">
  <div class="col-12 col-xl-6">
   <section class="card sn-card h-100"><div class="card-body">
-   <h2 class="h6">Failing provisioning</h2>
+   <h2 class="h6">Kendala pemasangan dan pencabutan</h2>
    {{range .Devices}}
-    <div class="sn-row small"><a href="/devices/{{.ID}}">{{.Name}}</a> {{template "state-badge" .State}} · {{.NodeID}} · attempt {{.Attempts}}<br><span class="text-danger">{{.LastError}}</span></div>
-   {{else}}<p class="small mb-0">Every pending or revoking peer is progressing normally.</p>{{end}}
+    <div class="sn-row small"><a href="/devices/{{.ID}}">{{.Name}}</a> {{template "state-badge" .State}} · {{.NodeID}} · percobaan {{.Attempts}}<br><span class="text-danger">{{label .LastError}}</span></div>
+   {{else}}<p class="small mb-0">Tidak ada kendala pemasangan atau pencabutan.</p>{{end}}
   </div></section>
  </div>
  <div class="col-12 col-xl-6">
   <section class="card sn-card h-100"><div class="card-body">
-   <div class="d-flex justify-content-between"><h2 class="h6">Recent audit events</h2><a class="small" href="/admin/audit">Full log</a></div>
+   <div class="d-flex justify-content-between"><h2 class="h6">Aktivitas terbaru</h2><a class="small" href="/admin/audit">Lihat log audit</a></div>
    <ul class="list-unstyled small mb-0">
-    {{range .Audit}}<li class="sn-row"><span class="badge {{stateClass .Event}}">{{.Event}}</span> {{.Actor}}{{with .DeviceName}} · {{.}}{{end}}{{with .Target}} · {{.}}{{end}} <span class="text-body-secondary">{{when .CreatedAt}}</span></li>{{end}}
+    {{range .Audit}}<li class="sn-row"><span class="badge {{stateClass .Event}}">{{label .Event}}</span> {{label .Actor}}{{with .DeviceName}} · {{.}}{{end}}{{with .Target}} · {{.}}{{end}} <span class="text-body-secondary">{{when .CreatedAt}}</span></li>{{end}}
    </ul>
   </div></section>
  </div>

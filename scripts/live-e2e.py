@@ -29,7 +29,6 @@ NODE = 'local-1'
 CREDENTIALS = os.path.join(os.environ['LOCALAPPDATA'], 'SismulNet', 'control-plane', 'admin-credentials.txt')
 CLIENT_TEST = '/mnt/c/sismul-net/scripts/node/client-test.sh'
 results = []
-BADGES = {'pending': 'warning', 'active': 'success', 'revoking': 'danger', 'revoked': 'secondary'}
 
 
 def record(label, ok, detail=''):
@@ -81,7 +80,7 @@ def wait_state(browser, device_id, wanted, seconds=40):
     while time.time() < deadline:
         body = browser.request('GET', f'/devices/{device_id}/status', headers={'HX-Request': 'true'})[2]
         # The status badge, not the lifecycle stepper (which lists every state).
-        if f'badge text-bg-{BADGES[wanted]}">{wanted}<' in body:
+        if f'data-state="{wanted}"' in body:
             return body
         time.sleep(1)
     return ''
@@ -134,12 +133,12 @@ def main():
     record('all client checks passed (traffic, DNS, NAT, isolation, IPv6)', check.returncode == 0 and 'FAIL' not in check.stdout and 'PASS' in check.stdout)
     time.sleep(6)
     body = owner.request('GET', f'/devices/{device_id}')[2]
-    record('dashboard shows recent activity', 'active recently' in body)
-    record('dashboard shows transfer counters', re.search(r'received [1-9][0-9.]* [KMG]?i?B', body) is not None)
+    record('dashboard shows recent activity', 'data-activity="active recently"' in body)
+    record('dashboard shows transfer counters', re.search(r'data-rx-bytes="[1-9][0-9]*"', body) is not None)
 
     # Revoke through HTMX; the real peer must disappear and the client lose access.
     revoke = owner.request('POST', f'/devices/{device_id}/revoke', {}, headers={'HX-Request': 'true', 'X-CSRF-Token': owner.csrf()})
-    record('revoke records revoking first', revoke[0] == 200 and 'text-bg-danger">revoking<' in revoke[2])
+    record('revoke records revoking first', revoke[0] == 200 and 'data-state="revoking"' in revoke[2])
     record('reconciler confirms removal (revoked)', bool(wait_state(owner, device_id, 'revoked')))
     after = wsl_root(CLIENT_TEST, 'check')
     record('revoked client can no longer reach the gateway', 'FAIL ping VPN gateway' in after.stdout)
@@ -163,11 +162,11 @@ def main():
     while time.time() < deadline:
         peers = wsl_root('wg', 'show', 'wg0', 'peers').stdout
         page = admin.request('GET', '/admin')[2]
-        if stray not in peers and '>refused<' in page:
+        if stray not in peers and 'data-removal-state="refused"' in page:
             break
         time.sleep(2)
     record('requested drift peer removed by reconciler', stray not in peers)
-    record('management peer refused and kept', management in peers and '>refused<' in page)
+    record('management peer refused and kept', management in peers and 'data-removal-state="refused"' in page)
 
     # Deactivation ends the session; the audit log has the trail.
     users = admin.request('GET', '/admin/users')[2]
@@ -178,7 +177,7 @@ def main():
     record('deactivated user cannot sign in', Browser().login(*accounts['owner']) == 401)
     audit = admin.request('GET', '/admin/audit')[2]
     for event in ('user_created', 'login', 'pending', 'active', 'revoking', 'revoked', 'drift_removal_requested', 'drift_removed', 'drift_removal_refused', 'user_deactivated'):
-        record(f'audit log contains {event}', f'>{event}<' in audit)
+        record(f'audit log contains {event}', f'data-event="{event}"' in audit)
 
     failed = [label for label, ok in results if not ok]
     print(f'\n{len(results) - len(failed)}/{len(results)} checks passed')

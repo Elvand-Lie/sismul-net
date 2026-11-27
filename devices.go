@@ -98,15 +98,15 @@ func deviceStats(devices []store.Device) dashboardStats {
 func (a *webApp) dashboard(c *gin.Context) {
 	devices, err := a.ownedDevices(c)
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Cannot read devices.")
+		a.renderError(c, http.StatusServiceUnavailable, "Daftar perangkat tidak bisa dimuat.")
 		return
 	}
 	regions, err := a.regions(c)
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Cannot read regions.")
+		a.renderError(c, http.StatusServiceUnavailable, "Daftar wilayah tidak bisa dimuat.")
 		return
 	}
-	a.render(c, http.StatusOK, "dashboard", view{Title: "Dashboard", Active: "dashboard", Devices: devices, Regions: regions, Stats: deviceStats(devices)})
+	a.render(c, http.StatusOK, "dashboard", view{Title: "Dasbor", Active: "dashboard", Devices: devices, Regions: regions, Stats: deviceStats(devices)})
 }
 
 func (a *webApp) deviceTable(c *gin.Context) {
@@ -125,13 +125,13 @@ func (a *webApp) newDevice(c *gin.Context) {
 func (a *webApp) renderNewDevice(c *gin.Context, code int, message string, form map[string]string) {
 	regions, err := a.regions(c)
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Cannot read regions.")
+		a.renderError(c, http.StatusServiceUnavailable, "Daftar wilayah tidak bisa dimuat.")
 		return
 	}
 	if form["region"] == "" && len(regions) > 0 {
 		form["region"] = regions[0].Node.ID
 	}
-	a.render(c, code, "device_new", view{Title: "Add device", Active: "new", Regions: regions, Kinds: store.DeviceKinds, Form: form, Error: message})
+	a.render(c, code, "device_new", view{Title: "Tambah perangkat", Active: "new", Regions: regions, Kinds: store.DeviceKinds, Form: form, Error: message})
 }
 
 // createDevice commits a pending peer and returns the client configuration exactly once.
@@ -141,7 +141,7 @@ func (a *webApp) createDevice(c *gin.Context) {
 	name, kind, region := c.PostForm("name"), c.PostForm("kind"), c.PostForm("region")
 	form := map[string]string{"name": name, "kind": kind, "region": region, "tunnel": c.PostForm("tunnel")}
 	if a.drivers[region] == nil {
-		a.renderNewDevice(c, http.StatusBadRequest, "Choose an available region.", form)
+		a.renderNewDevice(c, http.StatusBadRequest, "Pilih wilayah yang tersedia.", form)
 		return
 	}
 	// A full tunnel is only offered where the node actually forwards to the Internet.
@@ -155,17 +155,21 @@ func (a *webApp) createDevice(c *gin.Context) {
 		}
 		return wireguard.Generate(n.Endpoint, n.PublicKey, subnet, address, tunnel)
 	})
-	if errors.Is(err, store.ErrInvalid) || errors.Is(err, store.ErrFull) {
-		a.renderNewDevice(c, http.StatusBadRequest, err.Error()+".", form)
+	if errors.Is(err, store.ErrInvalid) {
+		a.renderNewDevice(c, http.StatusBadRequest, "Nama, jenis perangkat, atau wilayah tidak valid.", form)
+		return
+	}
+	if errors.Is(err, store.ErrFull) {
+		a.renderNewDevice(c, http.StatusBadRequest, "Tidak ada alamat VPN yang tersisa di wilayah ini.", form)
 		return
 	}
 	if err != nil {
 		log.Printf("create device: %v", err)
-		a.renderError(c, http.StatusServiceUnavailable, "Device could not be saved; no configuration was issued.")
+		a.renderError(c, http.StatusServiceUnavailable, "Perangkat gagal disimpan sehingga konfigurasi belum dibuat.")
 		return
 	}
 	d.OwnerEmail = s.User.Email
-	v := view{Title: "Device created", Active: "new", Device: d, Steps: lifecycle(d.State), Config: config, Simulated: settings.Simulated}
+	v := view{Title: "Perangkat dibuat", Active: "new", Device: d, Steps: lifecycle(d.State), Config: config, Simulated: settings.Simulated}
 	// The QR code is built in memory and embedded as a data URL: it is never
 	// written to disk, cached, logged or exposed through a separate URL.
 	if png, err := qrcode.Encode(config, qrcode.Medium, 320); err == nil {
@@ -180,17 +184,17 @@ func (a *webApp) createDevice(c *gin.Context) {
 func (a *webApp) visibleDevice(c *gin.Context) (store.Device, bool) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
-		a.renderError(c, http.StatusNotFound, "Device not found.")
+		a.renderError(c, http.StatusNotFound, "Perangkat tidak ditemukan.")
 		return store.Device{}, false
 	}
 	d, err := a.store.Device(c.Request.Context(), id)
 	s := a.session(c)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && d.OwnerID != s.User.ID && !s.User.IsAdmin() {
-		a.renderError(c, http.StatusNotFound, "Device not found.")
+		a.renderError(c, http.StatusNotFound, "Perangkat tidak ditemukan.")
 		return store.Device{}, false
 	}
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Cannot read device.")
+		a.renderError(c, http.StatusServiceUnavailable, "Data perangkat tidak bisa dimuat.")
 		return store.Device{}, false
 	}
 	return d, true
@@ -208,7 +212,7 @@ func (a *webApp) deviceDetail(c *gin.Context) {
 	}
 	v, err := a.deviceView(c, d)
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Cannot read lifecycle.")
+		a.renderError(c, http.StatusServiceUnavailable, "Riwayat status perangkat tidak bisa dimuat.")
 		return
 	}
 	a.render(c, http.StatusOK, "device_detail", v)
@@ -237,7 +241,7 @@ func (a *webApp) revokeDevice(c *gin.Context) {
 	}
 	nodeID, _, err := a.store.Revoke(c.Request.Context(), d.ID, a.session(c).User.ID)
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Cannot request revocation.")
+		a.renderError(c, http.StatusServiceUnavailable, "Permintaan pencabutan akses gagal disimpan.")
 		return
 	}
 	a.wake(nodeID)

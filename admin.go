@@ -109,27 +109,27 @@ func (a *webApp) adminDashboard(c *gin.Context) {
 	ctx := c.Request.Context()
 	regions, err := a.regions(c)
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Cannot read nodes.")
+		a.renderError(c, http.StatusServiceUnavailable, "Daftar node tidak bisa dimuat.")
 		return
 	}
 	devices, err := a.store.Devices(ctx, 0)
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Cannot read devices.")
+		a.renderError(c, http.StatusServiceUnavailable, "Daftar perangkat tidak bisa dimuat.")
 		return
 	}
 	users, err := a.store.Users(ctx)
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Cannot read users.")
+		a.renderError(c, http.StatusServiceUnavailable, "Daftar pengguna tidak bisa dimuat.")
 		return
 	}
 	audit, err := a.store.AuditLog(ctx, 12)
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Cannot read audit log.")
+		a.renderError(c, http.StatusServiceUnavailable, "Log audit tidak bisa dimuat.")
 		return
 	}
 	removals, err := a.store.DriftRemovals(ctx)
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Cannot read drift requests.")
+		a.renderError(c, http.StatusServiceUnavailable, "Permintaan penghapusan peer tidak bisa dimuat.")
 		return
 	}
 	pending := map[string]bool{}
@@ -168,13 +168,13 @@ func (a *webApp) adminDashboard(c *gin.Context) {
 		}
 	}
 	a.render(c, http.StatusOK, "admin", view{
-		Title: "Administration", Active: "admin", Regions: regions, Topology: buildTopology(regions),
+		Title: "Node dan peer", Active: "admin", Regions: regions, Topology: buildTopology(regions),
 		Devices: failing, Drift: drift, Removals: removals, Transfer: buildTransfer(devices), Audit: audit, Stats: stats,
 		Notice: notices[c.Query("done")],
 	})
 }
 
-var notices = map[string]string{"drift": "Drift removal requested. The node's reconciler will remove the peer and record the result below."}
+var notices = map[string]string{"drift": "Permintaan penghapusan sudah dicatat. Hasilnya akan tampil pada daftar di bawah."}
 
 // reservedPeer reports peers on the gateway (.1) or the reserved management
 // address (.2). The UI hides their remove button; the node refuses them anyway.
@@ -198,16 +198,16 @@ func reservedPeer(subnet, allowedIPs string) bool {
 func (a *webApp) requestDriftRemoval(c *gin.Context) {
 	nodeID, key := c.Param("id"), c.PostForm("public_key")
 	if a.drivers[nodeID] == nil || !wireguard.ValidKey(key) {
-		a.renderError(c, http.StatusBadRequest, "Unknown node or peer.")
+		a.renderError(c, http.StatusBadRequest, "Node atau peer tidak dikenal.")
 		return
 	}
 	err := a.store.RequestDriftRemoval(c.Request.Context(), a.session(c).User.ID, nodeID, key)
 	if errors.Is(err, store.ErrInvalid) {
-		a.renderError(c, http.StatusBadRequest, "That key belongs to a managed device; revoke the device instead.")
+		a.renderError(c, http.StatusBadRequest, "Kunci ini milik perangkat terkelola. Cabut aksesnya dari halaman perangkat.")
 		return
 	}
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Drift removal could not be requested.")
+		a.renderError(c, http.StatusServiceUnavailable, "Permintaan penghapusan peer gagal disimpan.")
 		return
 	}
 	a.wake(nodeID)
@@ -221,14 +221,14 @@ func (a *webApp) users(c *gin.Context) {
 func (a *webApp) renderUsers(c *gin.Context, code int, v view) {
 	users, err := a.store.Users(c.Request.Context())
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Cannot read users.")
+		a.renderError(c, http.StatusServiceUnavailable, "Daftar pengguna tidak bisa dimuat.")
 		return
 	}
-	v.Title, v.Active, v.Users = "Users", "users", users
+	v.Title, v.Active, v.Users = "Pengguna", "users", users
 	if c.Query("done") == "created" {
-		v.Notice = "Account created. Share the initial password privately; the user can change it under Account."
+		v.Notice = "Akun berhasil dibuat. Bagikan kata sandi awal secara pribadi. Pengguna bisa menggantinya melalui halaman Akun."
 	} else if c.Query("done") == "updated" {
-		v.Notice = "Account status updated."
+		v.Notice = "Status akun berhasil diperbarui."
 	}
 	a.render(c, code, "users", v)
 }
@@ -238,11 +238,11 @@ func (a *webApp) createUser(c *gin.Context) {
 	_, err := a.store.CreateUser(c.Request.Context(), a.session(c).User.ID, form["email"], form["name"], c.PostForm("password"), form["role"])
 	switch {
 	case errors.Is(err, store.ErrAccount):
-		a.renderUsers(c, http.StatusBadRequest, view{Form: form, Error: "Enter a valid email, a name, a role and a password of 10 to 72 characters."})
+		a.renderUsers(c, http.StatusBadRequest, view{Form: form, Error: "Isi email yang valid, nama, peran, dan kata sandi 10 hingga 72 karakter."})
 	case errors.Is(err, store.ErrDuplicateEmail):
-		a.renderUsers(c, http.StatusBadRequest, view{Form: form, Error: err.Error() + "."})
+		a.renderUsers(c, http.StatusBadRequest, view{Form: form, Error: "Email ini sudah terdaftar."})
 	case err != nil:
-		a.renderError(c, http.StatusServiceUnavailable, "Account could not be created.")
+		a.renderError(c, http.StatusServiceUnavailable, "Akun gagal dibuat.")
 	default:
 		c.Redirect(http.StatusSeeOther, "/admin/users?done=created")
 	}
@@ -252,19 +252,19 @@ func (a *webApp) createUser(c *gin.Context) {
 func (a *webApp) setUserActive(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
-		a.renderError(c, http.StatusNotFound, "User not found.")
+		a.renderError(c, http.StatusNotFound, "Pengguna tidak ditemukan.")
 		return
 	}
 	nodes, err := a.store.SetUserActive(c.Request.Context(), a.session(c).User.ID, id, c.PostForm("active") == "true")
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		a.renderError(c, http.StatusNotFound, "User not found.")
+		a.renderError(c, http.StatusNotFound, "Pengguna tidak ditemukan.")
 		return
 	case errors.Is(err, store.ErrAccount):
-		a.renderUsers(c, http.StatusBadRequest, view{Form: map[string]string{"role": "user"}, Error: "You cannot deactivate your own account."})
+		a.renderUsers(c, http.StatusBadRequest, view{Form: map[string]string{"role": "user"}, Error: "Anda tidak bisa menonaktifkan akun sendiri."})
 		return
 	case err != nil:
-		a.renderError(c, http.StatusServiceUnavailable, "Account status could not be changed.")
+		a.renderError(c, http.StatusServiceUnavailable, "Status akun gagal diubah.")
 		return
 	}
 	for _, n := range nodes {
@@ -276,8 +276,8 @@ func (a *webApp) setUserActive(c *gin.Context) {
 func (a *webApp) auditLog(c *gin.Context) {
 	entries, err := a.store.AuditLog(c.Request.Context(), 200)
 	if err != nil {
-		a.renderError(c, http.StatusServiceUnavailable, "Cannot read audit log.")
+		a.renderError(c, http.StatusServiceUnavailable, "Log audit tidak bisa dimuat.")
 		return
 	}
-	a.render(c, http.StatusOK, "audit", view{Title: "Audit log", Active: "audit", Audit: entries})
+	a.render(c, http.StatusOK, "audit", view{Title: "Log audit", Active: "audit", Audit: entries})
 }

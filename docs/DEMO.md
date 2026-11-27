@@ -1,47 +1,39 @@
-# University demonstration
+# Panduan demo SismulNet
 
-The real node is the Ubuntu WSL2 instance on this laptop (not a VPS, not Singapore).
-The control plane is **http://127.0.0.1:8081**. The old :8080 monitor was retired;
-its functions are on the admin pages. Keep the laptop awake and avoid Docker
-restarts or network changes during the presentation.
+Node demo berjalan di Ubuntu WSL2 pada laptop ini. Server pengelola tersedia di
+**http://127.0.0.1:8081**. Pemantauan node ada di halaman admin. Selama demo,
+jaga laptop tetap menyala dan hindari restart Docker atau perubahan jaringan.
 
-## Start and check
+## Jalankan dan periksa
 
-From PowerShell in `C:\sismul-net` (PostgreSQL must be running; starting the
-`postgresql-x64-17` service needs an elevated shell):
+Jalankan dari PowerShell di `C:\sismul-net`. PostgreSQL harus sudah berjalan.
+Menjalankan layanan `postgresql-x64-17` memerlukan PowerShell sebagai administrator.
 
 ```powershell
-.\scripts\windows\Start-Demo.ps1             # start missing parts, then verify everything
-.\scripts\windows\Start-Demo.ps1 -CheckOnly  # verify only
-.\scripts\windows\Start-Demo.ps1 -RestartApps
+.\scripts\windows\Start-Demo.ps1              # Jalankan komponen yang belum hidup, lalu periksa.
+.\scripts\windows\Start-Demo.ps1 -CheckOnly   # Lakukan pemeriksaan saja.
+.\scripts\windows\Start-Demo.ps1 -RestartApps # Muat ulang proses web setelah mendapat persetujuan.
 ```
 
-The launcher starts the WSL distribution and keeps it running (`tmp/demo/wsl-keepalive.pid`),
-checks the node services, verifies the node identity and endpoint, the pinned status
-SSH and the management command restriction, the Windows tunnel (gateway ping, recent
-handshake, increasing counters), then starts or reuses the control plane and checks
-`/healthz`. It never installs anything or changes keys, firewall, routes or endpoints.
+Peluncur menjaga WSL tetap berjalan (`tmp/demo/wsl-keepalive.pid`). Peluncur
+memeriksa layanan, identitas dan endpoint node, kunci host SSH yang sudah diverifikasi,
+batasan perintah pengelolaan, serta tunnel Windows melalui ping, handshake, dan
+penghitung trafik. Lalu peluncur menjalankan atau memakai ulang proses web dan mengecek
+`/healthz`. Pemeriksaan ini tidak mengubah kunci, firewall, rute, atau endpoint.
 
-Sign in with `admin@sismulnet.local` and the password in
-`%LOCALAPPDATA%\SismulNet\control-plane\admin-credentials.txt` (do not project it).
+Klik **Masuk** dan gunakan `admin@sismulnet.local`. Kata sandi ada di
+`%LOCALAPPDATA%\SismulNet\control-plane\admin-credentials.txt`. Buka file ini di luar rekaman.
 
-## Ten-minute walkthrough
+## Alur demo
 
-1. **About** (no login needed): purpose, architecture, team. **Sign in.**
-2. **Nodes & drift**: tiles, topology diagram, region card (operational, Internet egress),
-   the `.2` management peer listed as *protected* drift, removal history, audit events.
-3. **Users**: create a demo user; explain roles, deactivation and the audit trail.
-4. Sign in as the demo user in a private window. **Add device**: name, type icon,
-   region, *All Internet traffic*. The one-time page shows the QR code and config;
-   the status card turns from `pending` to `active` by itself (HTMX) once the node
-   confirms. Never project the QR/config of a device you will keep.
-5. Show real traffic without a second machine: run the live test, which issues a
-   device, sends DNS and HTTPS through the node, and proves isolation and revocation:
-   `python scripts\live-e2e.py` (about one minute, 40 checks).
-6. **Revoke** a device: confirm dialog → `revoking` → `revoked` without reloading.
-7. Back as admin: transfer chart and the audit log show the whole lifecycle.
+1. Buka **Tentang** untuk memperkenalkan aplikasi, arsitektur, dan anggota tim.
+2. Masuk sebagai admin dan buka **Node dan peer**. Tunjukkan topologi, kartu **Prototipe WSL2 lokal**, dan peer manajemen `.2` yang berlabel **Dilindungi**.
+3. Dari **Pengguna**, buat akun demo. Masuk dengan akun itu di jendela privat dan klik **Tambah perangkat**. Pilih wilayah lokal dan **Seluruh trafik internet**.
+4. Simpan konfigurasi saat rekaman dijeda. Tunjukkan pembaruan HTMX dari **Menunggu** ke **Aktif**. Rahasiakan kode QR dan isi konfigurasi.
+5. Untuk menguji koneksi dari laptop yang sama, jalankan klien terisolasi sesuai [naskah tutorial](VIDEO_2_TUTORIAL.md). Selagi perangkat masih aktif, tunjukkan **Transfer per perangkat** sebagai admin.
+6. Klik **Cabut akses**, konfirmasi, lalu tunggu **Dicabut**. Tunjukkan riwayat di **Log audit**.
 
-Node commands (read-only):
+Perintah untuk membaca kondisi node:
 
 ```powershell
 wsl -d Ubuntu -u root --exec bash /mnt/c/sismul-net/scripts/node/verify-node.sh
@@ -49,15 +41,16 @@ wsl -d Ubuntu -u root --exec wg show wg0 allowed-ips
 ssh -F "$env:LOCALAPPDATA/SismulNet/ssh/config" -T sismul-local-status status
 ```
 
-## Recovery
+## Pemulihan
 
-Run `Start-Demo.ps1` again first: it recovers a stopped or restarted WSL distribution,
-including a leftover `wg0` from an earlier boot (the node's wg-quick drop-in removes
-it and restores managed peers). This was rehearsed with `wsl --terminate` and
-`wsl --shutdown` (see `docs/FINAL_VERIFICATION.md`). If the control plane crashed:
-`-RestartApps`; desired state in PostgreSQL resumes automatically.
+Jalankan kembali `Start-Demo.ps1` terlebih dahulu. Peluncur bisa membawa kembali
+WSL yang berhenti. Jika `wg0` lama masih tertinggal, konfigurasi tambahan wg-quick
+di node membersihkannya dan memulihkan peer terkelola. Pemulihan ini pernah diuji
+dengan `wsl --terminate` dan `wsl --shutdown`; hasilnya ada di
+[laporan verifikasi](FINAL_VERIFICATION.md). Jika proses web perlu dimuat ulang,
+gunakan `-RestartApps`. Permintaan yang tersimpan di PostgreSQL akan diproses kembali.
 
-Diagnose without reinstalling:
+Periksa kondisi layanan tanpa memasang ulang:
 
 ```powershell
 Get-Service postgresql-x64-17,'WireGuardTunnel$sismul-local'
@@ -66,24 +59,24 @@ Get-Content tmp\demo\8081.stderr.log -Tail 20
 .\scripts\windows\Get-NodeEndpoint.ps1
 ```
 
-Do not run provisioning, change permissions, delete `known_hosts` or activate a second
-overlapping Windows tunnel as a workaround. `Configure-NodeAccess.ps1 -Apply` is safe
-to rerun (it changes nothing on a configured system) and is the supported way to
-rebuild node access.
+Untuk masalah akses node, periksa layanan dan validasi endpoint terlebih dahulu.
+Penyiapan ulang akses memakai `Configure-NodeAccess.ps1 -Apply` setelah ditinjau
+bersama pemilik. Pertahankan izin SSH dan `known_hosts`, dan jangan aktifkan tunnel
+Windows kedua yang memakai rute yang sama.
 
-WSL uses a NAT network; its eth0 address could change, in which case the launcher
-stops with an endpoint mismatch.
+Alamat `eth0` WSL bisa berubah karena WSL memakai jaringan NAT. Jika alamatnya berbeda
+dari konfigurasi, peluncur berhenti dan menunjukkan pesan endpoint tidak cocok.
 
-### Endpoint repair (review and approval required)
+### Perbaikan endpoint (perlu ditinjau dan disetujui)
 
-After a WSL address change, the discovery command is read-only and checks the same
-server public key. Keep the existing private keys, `.2` peer and pinned SSH host keys.
-The following proposed repair changes only the original client's endpoint and public
-app/SQL endpoint metadata. It does not restart the tunnel or edit routes. **It has not
-been applied or verified against a changed WSL address.** Review the observed old/new
-values with the owner first. Do not use a stored example address.
+Setelah alamat WSL berubah, perintah deteksi memeriksa alamat dan kunci publik
+server tanpa mengubah konfigurasi. Pertahankan kunci privat, peer `.2`, dan kunci
+host SSH yang sudah diverifikasi. Usulan di bawah hanya mengubah endpoint klien
+asli dan metadata endpoint aplikasi serta SQL. Tunnel tidak dimulai ulang dan rute
+tetap sama. **Prosedur ini belum diuji maupun diterapkan setelah alamat WSL berubah.**
+Tinjau alamat lama dan baru bersama pemilik. Gunakan alamat yang terdeteksi saat itu.
 
-After approval, in elevated PowerShell:
+Setelah disetujui, jalankan di PowerShell sebagai administrator:
 
 ```powershell
 $e = .\scripts\windows\Get-NodeEndpoint.ps1
@@ -110,12 +103,11 @@ go run . -config $appConfig -refresh-endpoint $e.ObservedEndpoint -apply-endpoin
 .\scripts\windows\Start-Demo.ps1 -CheckOnly
 ```
 
-The metadata command authenticates through the original pinned status identity and
-guards the SQL update with the expected server key and old endpoint. SQL commits first;
-if the external file update fails, rerun the same command to finish the repair. It never
-changes device keys or retrieves private configs. Update only `Endpoint` in previously
-exported client files too. Keep secret backups in their protected directory, outside Git.
-For rollback, use the same procedure with the previous endpoint **only if rediscovery
-confirms that address belongs to this node**. A host-key mismatch requires investigation,
-not deleting known_hosts. Stop if `.2`, server identity or permissions differ.
+Perintah metadata memakai identitas SSH status yang sudah diverifikasi. Pembaruan SQL
+memeriksa kunci server dan endpoint lama sebelum menyimpan. SQL disimpan terlebih
+dahulu. Jika pembaruan file eksternal gagal, ulangi perintah yang sama. Pada file
+klien yang sudah diunduh, cukup ubah `Endpoint`. Simpan cadangan rahasia di folder
+terlindungi di luar Git. Gunakan kembali endpoint lama hanya jika deteksi memastikan
+alamat itu masih milik node ini. Jika kunci host berbeda, periksa penyebabnya dan
+pertahankan `known_hosts`. Berhenti jika peer `.2`, identitas server, atau izin berbeda.
 

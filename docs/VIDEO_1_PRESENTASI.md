@@ -4,15 +4,15 @@
 
 ## Sebelum menekan Record
 
-- Jendela pengguna berada di `http://127.0.0.1:8081/about` dan belum login. Jendela admin sudah login di `http://127.0.0.1:8081/admin/users`, dengan halaman digulir ke **Create account**. Beri nama sumber rekaman `Pengguna`, `Admin`, dan `Bukti` jika perekam mendukung pergantian sumber. Tangkap hanya jendela aktif yang telah dipilih.
+- Jendela pengguna berada di `http://127.0.0.1:8081/about` dan belum login. Jendela admin sudah login di `http://127.0.0.1:8081/admin/users`, dengan halaman digulir ke **Buat akun**. Beri nama sumber rekaman `Pengguna`, `Admin`, dan `Bukti` jika perekam mendukung pergantian sumber. Tangkap hanya jendela aktif yang telah dipilih.
 - Gunakan `video1.user@sismulnet.local`, nama tampilan `Demo Presentasi`, perangkat `Laptop Presentasi`, dan nama file `sismulnet-video1.conf`. Siapkan kata sandi sementara yang sama untuk pembuatan akun dan login. Setel unduhan agar Edge menanyakan lokasi penyimpanan. Terminal privat dan pengelola kata sandi selalu di luar tangkapan.
-- Sebelum merekam, pastikan bisa sampai ke detail perangkat dan membuka **Nodes & drift**. Untuk grafik berisi data dari perangkat baru, langkah 04:25 memakai klien uji terisolasi yang sama dengan metode verifikasi proyek. Jika prasyarat koneksi tidak lulus, gunakan ucapan cadangan pada 04:25 dan 05:05 serta bukti tertulis pada 07:35.
+- Sebelum merekam, pastikan bisa sampai ke detail perangkat dan membuka **Node dan peer**. Untuk grafik berisi data dari perangkat baru, langkah 04:25 memakai klien uji terisolasi yang sama dengan metode verifikasi proyek. Jika prasyarat koneksi tidak lulus, gunakan ucapan cadangan pada 04:25 dan 05:05 serta bukti tertulis pada 07:35.
 
 ### 00:00-00:45 Pembukaan
 
 **Halaman:** `http://127.0.0.1:8081/about` di jendela pengguna.
 
-**Lokasi:** Judul **SismulNet** di kiri dan kartu **Developers** di kanan pada tampilan desktop.
+**Lokasi:** Judul **SismulNet** di kiri dan kartu **Pengembang** di kanan pada tampilan desktop.
 
 **Tindakan 1:** Mulai rekaman di bagian paling atas halaman. Arahkan kursor sebentar ke kartu anggota, lalu ke judul aplikasi.
 
@@ -20,75 +20,75 @@
 
 > Halo, kami dari Kelompok 14, kelas IT-02. Anggotanya I Made Danur Ari Artha dan Elvand Lie Nababan. Untuk tugas besar Sistem Multimedia, kami membuat SismulNet. Misalnya kita punya beberapa perangkat yang pakai WireGuard. Kalau semuanya diatur lewat terminal, kita harus ingat perangkat mana pakai alamat yang mana dan akses mana yang sudah dicabut. Lewat SismulNet, kita bisa mengurus semuanya dari browser.
 
-**Hasil yang diharapkan:** Judul, nama anggota, dan identitas mata kuliah terlihat. Kolom **Dosen supervisor** masih menampilkan placeholder.
+**Hasil yang diharapkan:** Judul, nama anggota, dan identitas mata kuliah terlihat. Kolom **Dosen pembimbing** masih menampilkan placeholder.
 
-**Tindakan berikutnya:** Pindah ke jendela admin. Di bilah navigasi atas klik **Nodes & drift**.
+**Tindakan berikutnya:** Pindah ke jendela admin. Di bilah navigasi atas klik **Node dan peer**.
 
 ### 00:45-01:40 Topologi dan node yang berjalan
 
 **Halaman:** `http://127.0.0.1:8081/admin`.
 
-**Lokasi:** Kartu ringkasan di bawah judul **Nodes & drift**, diagram **Topology** di bawahnya, lalu **Regions**.
+**Lokasi:** Kartu ringkasan di bawah judul **Node dan peer**, diagram **Topologi** di bawahnya, lalu **Wilayah**.
 
-**Tindakan 1:** Tunjuk kotak **Control plane**, garis putus-putus, lalu kotak `local-1`. Jika kartu region belum terlihat, gulir sedikit ke bawah.
-
-**Narasi:**
-
-> Di diagram ini, kotak atas adalah control plane. Itu aplikasi Go yang sedang kita buka. Kalau kita menambah perangkat, aplikasinya mencatat di PostgreSQL bahwa perangkat itu boleh masuk. Garis putus-putus ini jalur SSH terbatas yang dipakai aplikasi untuk menerapkan perubahan ke local-1. Kotak bawah itu data plane. WireGuard berjalan di kernel Ubuntu di sana, dan trafik VPN dari perangkat langsung masuk ke node itu.
-
-**Tindakan 2:** Tunjuk kartu **Local WSL2 prototype**, label **Internet egress**, dan nilai **Node**.
+**Tindakan 1:** Tunjuk kotak **Server pengelola**, garis putus-putus, lalu kotak `local-1`. Jika kartu region belum terlihat, gulir sedikit ke bawah.
 
 **Narasi:**
 
-> Untuk demo ini kami pakai satu laptop. Aplikasi web jalan di Windows, dan Ubuntu di WSL2 menjalankan WireGuard. Jadi kami bisa menguji sambungan yang nyata sebelum punya VPS. Di kartu ini kelihatan bahwa local-1 sedang operational dan bisa meneruskan trafik IPv4 ke internet.
+> Kotak atas bertuliskan Server pengelola. Ini control plane, yaitu aplikasi Go yang sedang kita buka. Kalau kita menambah perangkat, aplikasinya menyimpan permintaan di PostgreSQL. Garis putus-putus ini jalur SSH terbatas untuk menerapkan perubahan ke local-1. Kotak bawah itu data plane. WireGuard berjalan di kernel Ubuntu di sana, dan trafik VPN dari perangkat langsung masuk ke node itu.
 
-**Hasil yang diharapkan:** Ringkasan menunjukkan `1/1` **Nodes operational** dan diagram menampilkan satu node `local-1`. Kartu region menggunakan nama **Local WSL2 prototype**.
+**Tindakan 2:** Tunjuk kartu **Prototipe WSL2 lokal**, label **Akses internet**, dan nilai **Node**.
 
-**Tindakan berikutnya:** Tekan `Ctrl+Home`, lalu klik **Users** di navbar atas. Tekan `Ctrl+End` untuk mencapai kartu terakhir dan gulir sedikit ke atas bila judul kartu terpotong.
+**Narasi:**
+
+> Untuk demo ini kami pakai satu laptop. Aplikasi web jalan di Windows, dan Ubuntu di WSL2 menjalankan WireGuard. Jadi kami bisa menguji sambungan yang nyata sebelum punya VPS. Di kartu ini kelihatan bahwa local-1 sedang beroperasi dan bisa meneruskan trafik IPv4 ke internet.
+
+**Hasil yang diharapkan:** Ringkasan menunjukkan `1/1` **Node beroperasi** dan diagram menampilkan satu node `local-1`. Kartu region menggunakan nama **Prototipe WSL2 lokal**.
+
+**Tindakan berikutnya:** Tekan `Ctrl+Home`, lalu klik **Pengguna** di navbar atas. Tekan `Ctrl+End` untuk mencapai kartu terakhir dan gulir sedikit ke atas bila judul kartu terpotong.
 
 ### 01:40-02:25 Buat akun pengguna dan masuk
 
 **Halaman:** Jendela admin `http://127.0.0.1:8081/admin/users`, lalu jendela pengguna `/about` dan `/login`.
 
-**Lokasi:** Kartu **Create account** di bawah tabel akun. Pada halaman About, **Sign in** ada di kanan atas. Form login berada di kartu tengah.
+**Lokasi:** Kartu **Buat akun** di bawah tabel akun. Pada halaman Tentang, **Masuk** ada di kanan atas. Form login berada di kartu tengah.
 
-**Tindakan 1:** Isi **Email** dengan `video1.user@sismulnet.local` dan **Display name** dengan `Demo Presentasi`. Di **Role** pilih `user`.
-
-**Narasi:**
-
-> Saya sedang di menu Users sebagai admin. Saya buat satu akun demo dan pilih role user. Nanti, kalau masuk dengan akun ini, yang bisa dibuka hanya perangkat milik akun itu. Menu seperti Nodes & drift dan Audit log ada di akun admin.
-
-**Tindakan 2:** **JEDA REKAMAN.** Isi **Initial password** dengan kata sandi sementara yang sudah disiapkan, lalu klik **Create account** di bawah form. Abaikan tawaran browser untuk menyimpan kata sandi. Lanjutkan sejenak pada pemberitahuan **Account created**. Cari `video1.user@sismulnet.local` dengan `Ctrl+F`, `Enter`, `Esc`, lalu tunjuk baris `Demo Presentasi` berstatus **active** dan berperan `user`. Pindah ke jendela pengguna yang menampilkan About.
-
-**Tindakan 3:** Klik **Sign in** di kanan atas. Isi **Email** di kartu tengah dengan `video1.user@sismulnet.local`. **JEDA**, masukkan kata sandi di **Password**, klik tombol biru **Sign in** di bawahnya, tutup prompt simpan kata sandi bila ada, lalu lanjutkan saat dashboard tampil.
+**Tindakan 1:** Isi **Email** dengan `video1.user@sismulnet.local` dan **Nama tampilan** dengan `Demo Presentasi`. Di **Peran** pilih `user`.
 
 **Narasi:**
 
-> Saya masuk dengan akun yang baru dibuat. Daftarnya masih kosong. Di atas ada Dashboard, Add device, dan About. Kalau mau ganti kata sandi, klik nama akun di sebelah kanan.
+> Saya sedang di menu Pengguna sebagai admin. Saya buat satu akun demo dan pilih peran Pengguna. Nanti, kalau masuk dengan akun ini, yang terlihat hanya perangkat milik akun itu. Halaman Node dan peer serta Log audit hanya tersedia untuk admin.
 
-**Hasil yang diharapkan:** Admin menerima pemberitahuan **Account created**. Jendela pengguna menampilkan **My devices**, ringkasan perangkat, pesan **No devices yet**, serta kartu **Regions** di bawah tabel.
+**Tindakan 2:** **JEDA REKAMAN.** Isi **Kata sandi awal** dengan kata sandi sementara yang sudah disiapkan, lalu klik **Buat akun** di bawah form. Abaikan tawaran browser untuk menyimpan kata sandi. Lanjutkan sejenak pada pemberitahuan **Akun berhasil dibuat**. Cari `video1.user@sismulnet.local` dengan `Ctrl+F`, `Enter`, `Esc`, lalu tunjuk baris `Demo Presentasi` berstatus **Aktif** dan berperan **Pengguna**. Pindah ke jendela pengguna yang menampilkan **Tentang**.
 
-**Tindakan berikutnya:** Klik tombol biru **+ Add device** di kanan judul **My devices**.
+**Tindakan 3:** Klik **Masuk** di kanan atas. Isi **Email** di kartu tengah dengan `video1.user@sismulnet.local`. **JEDA**, masukkan kata sandi di **Kata sandi**, klik tombol biru **Masuk** di bawahnya, tutup prompt simpan kata sandi bila ada, lalu lanjutkan saat dashboard tampil.
+
+**Narasi:**
+
+> Saya masuk dengan akun yang baru dibuat. Daftarnya masih kosong. Di atas ada Dasbor, Tambah perangkat, dan Tentang. Kalau mau ganti kata sandi, klik nama akun di sebelah kanan.
+
+**Hasil yang diharapkan:** Admin menerima pemberitahuan **Akun berhasil dibuat**. Jendela pengguna menampilkan **Perangkat saya**, ringkasan perangkat, pesan **Belum ada perangkat**, serta kartu **Wilayah** di bawah tabel.
+
+**Tindakan berikutnya:** Klik tombol biru **+ Tambah perangkat** di kanan judul **Perangkat saya**.
 
 ### 02:25-03:15 Daftarkan perangkat dan pilih region
 
 **Halaman:** `http://127.0.0.1:8081/devices/new`.
 
-**Lokasi:** Form **Add device** di tengah. Urutannya **Device name**, **Device type**, **Region**, **Traffic**, lalu **Create device** di kiri bawah form.
+**Lokasi:** Form **Tambah perangkat** di tengah. Urutannya **Nama perangkat**, **Jenis perangkat**, **Wilayah**, **Trafik**, lalu **Buat perangkat** di kiri bawah form.
 
-**Tindakan 1:** Ketik `Laptop Presentasi`. Pada **Device type**, klik kartu **Laptop** bergambar laptop, pilihan pertama. Di **Region**, klik **Local WSL2 prototype** dengan badge **Internet egress**. Gulir bila diperlukan dan pilih radio **All Internet traffic** pada **Traffic**.
-
-**Narasi:**
-
-> Saya beri nama Laptop Presentasi dan pilih ikon laptop. Ikon ini nanti ikut muncul di daftar perangkat. Untuk region, saya pilih Local WSL2 prototype. Di bagian Traffic, saya pilih All Internet traffic supaya trafik IPv4 klien uji keluar lewat node itu. Ada juga Private network only kalau yang dibutuhkan cuma rute VPN privat.
-
-**Tindakan 2:** Letakkan kursor pada **Create device** dan bacakan kalimat berikut. **JEDA REKAMAN sebelum mengklik** tombolnya karena respons berikut langsung memuat kunci privat dan QR asli. Klik sekali, lalu lanjutkan ke langkah penyamaran.
+**Tindakan 1:** Ketik `Laptop Presentasi`. Pada **Jenis perangkat**, klik kartu **Laptop** bergambar laptop, pilihan pertama. Di **Wilayah**, klik **Prototipe WSL2 lokal** dengan badge **Akses internet**. Gulir bila diperlukan dan pilih radio **Seluruh trafik internet** pada **Trafik**.
 
 **Narasi:**
 
-> Saat saya klik Create device, aplikasi simpan permintaannya sebagai pending di PostgreSQL. Setelah itu reconciler memasang peer di WireGuard dan mengecek apakah peer-nya sudah ada di node.
+> Saya beri nama Laptop Presentasi dan pilih ikon laptop. Ikon ini nanti ikut muncul di daftar perangkat. Untuk region, saya pilih Prototipe WSL2 lokal. Di bagian Trafik, saya pilih Seluruh trafik internet supaya trafik IPv4 klien uji keluar lewat node itu. Ada juga Hanya jaringan privat kalau yang dibutuhkan cuma rute VPN privat.
 
-**Hasil yang diharapkan:** Halaman satu kali tampil di `http://127.0.0.1:8081/devices`, dengan peringatan **Save this configuration now.** Jangan muat ulang halaman ini.
+**Tindakan 2:** Letakkan kursor pada **Buat perangkat** dan bacakan kalimat berikut. **JEDA REKAMAN sebelum mengklik** tombolnya karena respons berikut langsung memuat kunci privat dan QR asli. Klik sekali, lalu lanjutkan ke langkah penyamaran.
+
+**Narasi:**
+
+> Saat saya klik Buat perangkat, aplikasi simpan permintaannya dengan status Menunggu di PostgreSQL. Proses sinkronisasi kemudian memasang peer di WireGuard dan mengecek apakah peer-nya sudah ada di node.
+
+**Hasil yang diharapkan:** Halaman satu kali tampil di `http://127.0.0.1:8081/devices`, dengan peringatan **Simpan konfigurasi ini sekarang.** Jangan muat ulang halaman ini.
 
 **Tindakan berikutnya:** Tetap di halaman hasil dengan perekam dijeda.
 
@@ -96,27 +96,27 @@
 
 **Halaman:** Halaman hasil pembuatan di `http://127.0.0.1:8081/devices`.
 
-**Lokasi:** Kartu **Scan with the WireGuard app** di kiri, **Configuration file** di kanan, tombol di bawah kotak teks, kartu status di bawah kedua kartu. Pada jendela sempit, susunannya menjadi vertikal.
+**Lokasi:** Kartu **Pindai dengan aplikasi WireGuard** di kiri, **File konfigurasi** di kanan, tombol di bawah kotak teks, kartu status di bawah kedua kartu. Pada jendela sempit, susunannya menjadi vertikal.
 
-**Tindakan 1:** **MASIH JEDA.** Tekan `Ctrl+Shift+J` di Edge. Pada **Console**, jalankan baris berikut. Ketik manual jika browser menolak penempelan. Tekan `Enter`, lalu tutup DevTools dengan `F12`. Pastikan gambar QR dan seluruh isi kotak konfigurasi tidak terlihat sebelum melanjutkan rekaman. Kedua judul kartu dan tombol tetap tampil. Jika satu saja masih terlihat, lakukan seluruh **Tindakan 2** dan klik **View device** saat dijeda. Bacakan narasi dari halaman detail yang aman.
+**Tindakan 1:** **MASIH JEDA.** Tekan `Ctrl+Shift+J` di Edge. Pada **Console**, jalankan baris berikut. Ketik manual jika browser menolak penempelan. Tekan `Enter`, lalu tutup DevTools dengan `F12`. Pastikan gambar QR dan seluruh isi kotak konfigurasi tidak terlihat sebelum melanjutkan rekaman. Kedua judul kartu dan tombol tetap tampil. Jika satu saja masih terlihat, lakukan seluruh **Tindakan 2** dan klik **Lihat perangkat** saat dijeda. Bacakan narasi dari halaman detail yang aman.
 
 ```javascript
 document.querySelector('.sn-qr')?.style.setProperty('visibility','hidden'); document.querySelector('#client-config').style.setProperty('visibility','hidden');
 ```
 
-**Tindakan 2:** Tunjuk judul **Scan with the WireGuard app** dan petunjuk **Mobile: WireGuard app → + → Scan from QR code.** Di kartu kanan, klik **Copy** dan tunjuk label sesaat **Copied**. Jangan tempel isi clipboard. Klik **Download .conf**, **JEDA**, lalu di **Save As** tekan `Alt+D`, masukkan `%LOCALAPPDATA%\SismulNet\recording`, dan tekan `Enter`. Isi **File name** dengan `sismulnet-video1.conf` dan klik **Save**. Jika unduhan langsung selesai tanpa dialog, ikuti langkah **Show in folder** pada checklist saat jeda. Di terminal privat, jalankan `Set-Clipboard -Value 'SismulNet demo'`. Tutup panel unduhan sebelum melanjutkan rekaman.
+**Tindakan 2:** Tunjuk judul **Pindai dengan aplikasi WireGuard** dan petunjuk **Di ponsel: buka WireGuard, tekan +, lalu pilih opsi pindai kode QR.** Di kartu kanan, klik **Salin** dan tunjuk label sesaat **Tersalin**. Jangan tempel isi clipboard. Klik **Unduh .conf**, **JEDA**, lalu di **Save As** tekan `Alt+D`, masukkan `%LOCALAPPDATA%\SismulNet\recording`, dan tekan `Enter`. Isi **File name** dengan `sismulnet-video1.conf` dan klik **Save**. Jika unduhan langsung selesai tanpa dialog, ikuti langkah **Show in folder** pada checklist saat jeda. Di terminal privat, jalankan `Set-Clipboard -Value 'SismulNet demo'`. Tutup panel unduhan sebelum melanjutkan rekaman.
 
 **Narasi:**
 
-> Begitu perangkat dibuat, halaman ini muncul sekali. Kalau pakai ponsel, kita bisa scan QR lewat aplikasi WireGuard. Kalau butuh file, klik Download .conf. Tombol Copy menyalin isi file yang sama. Saya tutup QR dan teksnya di video karena ada kunci privat. Kalau file terlanjur hilang, cabut perangkat lama dan buat perangkat baru.
+> Begitu perangkat dibuat, halaman ini muncul sekali. Kalau pakai ponsel, kita bisa scan QR lewat aplikasi WireGuard. Kalau butuh file, klik Unduh .conf. Tombol Salin menyalin isi file yang sama. Saya tutup QR dan teksnya di video karena ada kunci privat. Kalau file terlanjur hilang, cabut perangkat lama dan buat perangkat baru.
 
-**Tindakan 3:** Gulir ke kartu `Laptop Presentasi`; tunjuk badge `active` dan `never seen` jika keduanya sudah terlihat. Gulir kembali sedikit dan klik **View device** di bawah kartu kanan. Jika sudah berpindah ke detail saat jeda, lanjutkan dari kartu status di sana.
+**Tindakan 3:** Gulir ke kartu `Laptop Presentasi`; tunjuk badge **Aktif** dan **Belum pernah terdeteksi** jika keduanya sudah terlihat. Gulir kembali sedikit dan klik **Lihat perangkat** di bawah kartu kanan. Jika sudah berpindah ke detail saat jeda, lanjutkan dari kartu status di sana.
 
 **Narasi:**
 
-> Perhatikan dua status di kanan. Active berarti peer sudah terpasang di node. Never seen berarti perangkatnya belum pernah terlihat melakukan handshake. Selama statusnya masih pending, HTMX memperbarui kartu ini tanpa reload halaman.
+> Perhatikan dua status di kanan. Aktif berarti peer sudah terpasang di node. Belum pernah terdeteksi berarti perangkatnya belum pernah terlihat melakukan handshake. Selama statusnya masih Menunggu, HTMX memperbarui kartu ini tanpa reload halaman.
 
-**Hasil yang diharapkan:** Detail beralamat `/devices/<id>` dengan nama `Laptop Presentasi` dan tanpa QR atau kotak konfigurasi. Pada node sehat, `pending` bisa lewat sangat cepat. Kartu detail memperlihatkan alur provisioning, **Latest handshake**, **Traffic**, **Transfer**, dan **Recorded lifecycle**.
+**Hasil yang diharapkan:** Detail beralamat `/devices/<id>` dengan nama `Laptop Presentasi` dan tanpa QR atau kotak konfigurasi. Pada node sehat, **Menunggu** bisa lewat sangat cepat. Kartu detail memperlihatkan alur provisioning, **Handshake terakhir**, **Trafik**, **Transfer**, dan **Riwayat status**.
 
 **Tindakan berikutnya:** Biarkan detail terbuka. Buat trafik uji untuk mengisi kartu dan grafik pada langkah berikut.
 
@@ -124,9 +124,9 @@ document.querySelector('.sn-qr')?.style.setProperty('visibility','hidden'); docu
 
 **Halaman:** Detail `Laptop Presentasi` dan PowerShell privat.
 
-**Lokasi:** **Latest handshake** dan **Transfer** di tengah kartu detail; status aktivitas di kanan atas kartu.
+**Lokasi:** **Handshake terakhir** dan **Transfer** di tengah kartu detail; status aktivitas di kanan atas kartu.
 
-**Tindakan 1:** **JEDA REKAMAN.** Pastikan provisioning `active`. Jalankan blok berikut di PowerShell biasa. `-u root` memberi hak root hanya di Ubuntu WSL untuk klien uji. Jalankan setup satu kali dan lanjutkan ke `ping` hanya bila setup berhasil.
+**Tindakan 1:** **JEDA REKAMAN.** Pastikan provisioning **Aktif**. Jalankan blok berikut di PowerShell biasa. `-u root` memberi hak root hanya di Ubuntu WSL untuk klien uji. Jalankan setup satu kali dan lanjutkan ke `ping` hanya bila setup berhasil.
 
 ```powershell
 $cfg = Join-Path $env:LOCALAPPDATA 'SismulNet\recording\sismulnet-video1.conf'
@@ -142,23 +142,23 @@ wsl.exe -d Ubuntu -u root --exec ip netns exec sismul-client-test ping -c 3 -W 2
 
 **Narasi:**
 
-> Tadi saya jalankan klien uji di jaringan terisolasi di Ubuntu. Sekarang ada waktu di Latest handshake, dan angka Transfer sudah terisi. Active recently muncul karena node baru melihat handshake. Kalau nanti perangkatnya diam, status aktivitas bisa berubah meskipun peer masih terpasang.
+> Tadi saya jalankan klien uji di jaringan terisolasi di Ubuntu. Sekarang ada waktu di Handshake terakhir, dan angka Transfer sudah terisi. Baru aktif muncul karena node baru melihat handshake. Kalau nanti perangkatnya diam, status aktivitas bisa berubah meskipun peer masih terpasang.
 
-**Hasil yang diharapkan:** `active` dan `active recently`, waktu di **Latest handshake**, serta **Transfer** lebih dari nol. Jika koneksi tak bisa diuji, tetap rekam detail yang ada dan ganti narasi dengan kalimat berikut.
+**Hasil yang diharapkan:** **Aktif** dan **Baru aktif**, waktu di **Handshake terakhir**, serta **Transfer** lebih dari nol. Jika koneksi tak bisa diuji, tetap rekam detail yang ada dan ganti narasi dengan kalimat berikut.
 
 **Narasi cadangan:**
 
 > Peer-nya sudah terpasang. Untuk rekaman ini saya lewati sambungannya, jadi handshake perangkat ini belum terlihat. Nanti saya tunjukkan hasil koneksi dari uji yang sudah kami jalankan.
 
-**Tindakan berikutnya:** Pindah ke jendela admin, `Ctrl+Home`, klik **Nodes & drift** dan cari `Transfer per device` dengan `Ctrl+F`, `Enter`, lalu `Esc`.
+**Tindakan berikutnya:** Pindah ke jendela admin, `Ctrl+Home`, klik **Node dan peer** dan cari `Transfer per perangkat` dengan `Ctrl+F`, `Enter`, lalu `Esc`.
 
 ### 05:05-06:00 Grafik, drift, dan pemantauan region
 
 **Halaman:** `http://127.0.0.1:8081/admin`.
 
-**Lokasi:** **Transfer per device** dan **Unmanaged drift** di bawah **Regions**. Kartu **Failing provisioning** dan **Recent audit events** ada lebih bawah.
+**Lokasi:** **Transfer per perangkat** dan **Peer di luar pengelolaan** di bawah **Wilayah**. Kartu **Kendala pemasangan dan pencabutan** dan **Aktivitas terbaru** ada lebih bawah.
 
-**Tindakan 1:** Tunjuk nama `Laptop Presentasi` di grafik, batang, dan legenda **received by node** / **sent by node**. Jika data kosong, tunjuk teks **No transfer has been observed for managed devices yet.** dan gunakan kalimat cadangan.
+**Tindakan 1:** Tunjuk nama `Laptop Presentasi` di grafik, batang, dan legenda **diterima node** / **dikirim node**. Jika data kosong, tunjuk teks **Belum ada transfer yang tercatat untuk perangkat terkelola.** dan gunakan kalimat cadangan.
 
 **Narasi:**
 
@@ -168,57 +168,57 @@ wsl.exe -d Ubuntu -u root --exec ip netns exec sismul-client-test ping -c 3 -W 2
 
 > Grafiknya masih kosong karena belum ada perangkat yang punya trafik dan masih terdaftar. Nanti saya tunjukkan angka transfer yang tercatat di laporan uji.
 
-**Tindakan 2:** Tunjuk **Unmanaged drift**, baris `10.8.1.2/32` dengan badge **protected**, dan **Removal requests** jika terlihat. Jangan tekan **Remove** pada baris apa pun. Gulir ke **Failing provisioning**. Jika terlihat data akun pribadi atau detail tak dikenal di area yang akan ditangkap, samarkan area itu sebelum melanjutkan rekaman.
+**Tindakan 2:** Tunjuk **Peer di luar pengelolaan**, baris `10.8.1.2/32` dengan badge **Dilindungi**, dan **Permintaan penghapusan** jika terlihat. Jangan tekan **Hapus** pada baris apa pun. Gulir ke **Kendala pemasangan dan pencabutan**. Jika terlihat data akun pribadi atau detail tak dikenal di area yang akan ditangkap, samarkan area itu sebelum melanjutkan rekaman.
 
 **Narasi:**
 
-> Di sebelahnya ada Unmanaged drift. Itu daftar peer yang ditemukan di WireGuard dan tidak dikelola SismulNet. Biasanya admin bisa minta peer seperti itu dihapus. Khusus alamat .2, statusnya protected karena dipakai untuk jalur manajemen. Kalau pemasangan perangkat gagal, lihat Failing provisioning di bawah untuk pesan error dan jumlah percobaan. Halaman ini memantau region yang sudah terpasang. Untuk menambah region, kami pakai file konfigurasi deployment.
+> Di sebelahnya ada Peer di luar pengelolaan. Itu daftar peer yang ditemukan di WireGuard dan tidak dikelola SismulNet. Biasanya admin bisa minta peer seperti itu dihapus. Khusus alamat .2, statusnya Dilindungi karena dipakai untuk jalur manajemen. Kalau pemasangan perangkat gagal, lihat Kendala pemasangan dan pencabutan di bawah untuk pesan error dan jumlah percobaan. Halaman ini memantau region yang sudah terpasang. Untuk menambah region, kami pakai file konfigurasi deployment.
 
-**Hasil yang diharapkan:** Peer manajemen berlabel **protected**, tanpa tombol **Remove** pada baris itu. Jika seluruh proses sedang sehat, **Failing provisioning** menampilkan `Every pending or revoking peer is progressing normally.`
+**Hasil yang diharapkan:** Peer manajemen berlabel **Dilindungi**, tanpa tombol **Hapus** pada baris itu. Jika seluruh proses sedang sehat, **Kendala pemasangan dan pencabutan** menampilkan `Tidak ada kendala pemasangan atau pencabutan.`
 
-**Tindakan berikutnya:** Kembali ke detail `Laptop Presentasi` di jendela pengguna. Tekan `Ctrl+Home` lalu klik **Dashboard** di navbar untuk demonstrasi tampilan sempit.
+**Tindakan berikutnya:** Kembali ke detail `Laptop Presentasi` di jendela pengguna. Tekan `Ctrl+Home` lalu klik **Dasbor** di navbar untuk demonstrasi tampilan sempit.
 
 ### 06:00-06:45 Tampilan sempit dan pencabutan akses
 
-**Halaman:** Dashboard `http://127.0.0.1:8081/`, lalu detail `Laptop Presentasi`.
+**Halaman:** Dasbor `http://127.0.0.1:8081/`, lalu detail `Laptop Presentasi`.
 
-**Lokasi:** Menu hamburger kanan atas pada lebar 390 px. Tabel **Device** dan **Provisioning** di bawah ringkasan. **Revoke device** di kiri, di bawah metadata pada halaman detail desktop.
+**Lokasi:** Menu hamburger kanan atas pada lebar 390 px. Tabel **Perangkat** dan **Status perangkat** di bawah ringkasan. **Cabut akses** di kiri, di bawah metadata pada halaman detail desktop.
 
-**Tindakan 1:** **JEDA SAAT MENGATUR.** Di dashboard Edge tekan `Ctrl+Shift+I` dan `Ctrl+Shift+M`. Pada toolbar perangkat pilih **Responsive** atau **Dimensions: Responsive**, lalu atur lebar `390` dan tinggi `844`. Rekam hanya area halaman yang disimulasikan, tanpa panel DevTools. Lanjutkan, klik hamburger kanan atas, dan tunjuk tautan **Dashboard**, **Add device**, serta dua kolom utama tabel. Jika perekam tidak bisa memotong panel, keluarkan mode perangkat saat jeda dan perkecil lebar jendela Edge sampai hamburger muncul. Setelah cuplikan, **JEDA** untuk kembalikan ukuran desktop dan tutup DevTools.
+**Tindakan 1:** **JEDA SAAT MENGATUR.** Di dashboard Edge tekan `Ctrl+Shift+I` dan `Ctrl+Shift+M`. Pada toolbar perangkat pilih **Responsive** atau **Dimensions: Responsive**, lalu atur lebar `390` dan tinggi `844`. Rekam hanya area halaman yang disimulasikan, tanpa panel DevTools. Lanjutkan, klik hamburger kanan atas, dan tunjuk tautan **Dasbor**, **Tambah perangkat**, serta dua kolom utama tabel. Jika perekam tidak bisa memotong panel, keluarkan mode perangkat saat jeda dan perkecil lebar jendela Edge sampai hamburger muncul. Setelah cuplikan, **JEDA** untuk kembalikan ukuran desktop dan tutup DevTools.
 
 **Narasi:**
 
 > Kalau layarnya selebar ponsel, menunya pindah ke tombol di kanan atas. Di tabel kita masih bisa lihat ikon, nama perangkat, dan statusnya. Untuk melihat handshake atau transfer, tinggal buka nama perangkatnya.
 
-**Tindakan 2:** Pada tabel desktop klik nama `Laptop Presentasi` di kolom **Device**. Di halaman detail klik **Revoke device**. Pada dialog `Revoke Laptop Presentasi? It will lose VPN access.` klik **OK**. Tunggu maksimal 15 detik di halaman yang sama.
+**Tindakan 2:** Pada tabel desktop klik nama `Laptop Presentasi` di kolom **Perangkat**. Di halaman detail klik **Cabut akses**. Pada dialog `Cabut akses Laptop Presentasi? Perangkat ini akan kehilangan akses VPN.` klik **OK**. Tunggu maksimal 15 detik di halaman yang sama.
 
 **Narasi:**
 
-> Sekarang saya cabut aksesnya. Klik Revoke device, lalu OK. Kalau terlihat revoking, berarti node masih mengerjakannya. Begitu peer sudah dihapus, statusnya jadi revoked. Kartu berubah sendiri, dan riwayatnya masih bisa dilihat di bawah.
+> Sekarang saya cabut aksesnya. Klik Cabut akses, lalu OK. Kalau terlihat Sedang dicabut, berarti node masih mengerjakannya. Begitu peer sudah dihapus, statusnya jadi Dicabut. Kartu berubah sendiri, dan riwayatnya masih bisa dilihat di bawah.
 
-**Hasil yang diharapkan:** HTMX mengganti kartu tanpa memuat ulang halaman. Badge akhir **revoked** dan **peer removed** tampil, tombol revoke hilang, dan **Recorded lifecycle** tetap ada. Jika masih `revoking`, katakan: “Pencabutan sudah diminta. Saya tunggu konfirmasi dari node sebelum menyatakan aksesnya selesai dicabut.”
+**Hasil yang diharapkan:** HTMX mengganti kartu tanpa memuat ulang halaman. Badge akhir **Dicabut** dan **Peer sudah dihapus** tampil, tombol revoke hilang, dan **Riwayat status** tetap ada. Jika masih **Sedang dicabut**, katakan: “Pencabutan sudah diminta. Saya tunggu konfirmasi dari node sebelum menyatakan aksesnya selesai dicabut.”
 
-**Tindakan berikutnya:** Pindah ke jendela admin. Tekan `Ctrl+Home` lalu klik **Audit log** di navbar.
+**Tindakan berikutnya:** Pindah ke jendela admin. Tekan `Ctrl+Home` lalu klik **Log audit** di navbar.
 
 ### 06:45-07:35 Audit dan penonaktifan akun demo
 
 **Halaman:** `http://127.0.0.1:8081/admin/audit`, kemudian `http://127.0.0.1:8081/admin/users`.
 
-**Lokasi:** Tabel **Audit log** di bawah judul. **Users** ada di navbar. Tombol **Deactivate** berada di ujung kanan baris akun yang aktif.
+**Lokasi:** Tabel **Log audit** di bawah judul. **Pengguna** ada di navbar. Tombol **Nonaktifkan** berada di ujung kanan baris akun yang aktif.
 
-**Tindakan 1:** Tunjuk kolom **Time**, **Actor**, **Event**, dan **Device**. Cari `Laptop Presentasi` dengan `Ctrl+F` jika barisnya turun, lalu tutup pencarian dengan `Esc`. Tunjuk `active`, `revoking`, dan `revoked` sesuai event yang muncul.
-
-**Narasi:**
-
-> Saya cari Laptop Presentasi di Audit log. Di tabel ini bisa kelihatan siapa yang bertindak, jamnya, dan perubahan yang terjadi. Untuk perangkat tadi ada catatan saat dibuat, saat dipasang, sampai saat dicabut. Isi trafik dan konfigurasi privat tidak dicatat di sini.
-
-**Tindakan 2:** Tekan `Ctrl+Home`, klik **Users**, lalu cari `video1.user@sismulnet.local` dengan `Ctrl+F`, `Enter`, `Esc`. Pada baris akun itu saja, klik **Deactivate**, lalu **OK** pada `Deactivate this account and revoke its devices?`. Tunjuk badge **deactivated**. Kembali ke jendela pengguna, tekan `Ctrl+L`, buka `http://127.0.0.1:8081/`, dan tunjuk **Sign in to SismulNet** untuk memperlihatkan sesi pengguna berakhir.
+**Tindakan 1:** Tunjuk kolom **Waktu**, **Pelaku**, **Kejadian**, dan **Perangkat**. Cari `Laptop Presentasi` dengan `Ctrl+F` jika barisnya turun, lalu tutup pencarian dengan `Esc`. Tunjuk **Aktif**, **Sedang dicabut**, dan **Dicabut** sesuai event yang muncul.
 
 **Narasi:**
 
-> Saya nonaktifkan akun demo ini dari menu Users. Kalau akun masih punya perangkat aktif, akses perangkatnya ikut dijadwalkan untuk dicabut. Saat saya buka lagi dashboard pengguna, browser minta login karena sesinya sudah berakhir. Riwayat akun tadi masih ada.
+> Saya cari Laptop Presentasi di Log audit. Di tabel ini bisa kelihatan siapa yang bertindak, jamnya, dan perubahan yang terjadi. Untuk perangkat tadi ada catatan saat dibuat, saat dipasang, sampai saat dicabut. Isi trafik dan konfigurasi privat tidak dicatat di sini.
 
-**Hasil yang diharapkan:** Akun demo berstatus **deactivated** dan tombol pada baris berubah jadi **Reactivate**. Admin tetap login.
+**Tindakan 2:** Tekan `Ctrl+Home`, klik **Pengguna**, lalu cari `video1.user@sismulnet.local` dengan `Ctrl+F`, `Enter`, `Esc`. Pada baris akun itu saja, klik **Nonaktifkan**, lalu **OK** pada `Nonaktifkan akun ini dan cabut akses perangkatnya?`. Tunjuk badge **Nonaktif**. Kembali ke jendela pengguna, tekan `Ctrl+L`, buka `http://127.0.0.1:8081/`, dan tunjuk **Masuk ke SismulNet** untuk memperlihatkan sesi pengguna berakhir.
+
+**Narasi:**
+
+> Saya nonaktifkan akun demo ini dari menu Pengguna. Kalau akun masih punya perangkat aktif, akses perangkatnya ikut dijadwalkan untuk dicabut. Saat saya buka lagi dashboard pengguna, browser minta login karena sesinya sudah berakhir. Riwayat akun tadi masih ada.
+
+**Hasil yang diharapkan:** Akun demo berstatus **Nonaktif** dan tombol pada baris berubah jadi **Aktifkan kembali**. Admin tetap login.
 
 **Tindakan berikutnya:** Pindah ke jendela PowerShell **Bukti** yang telah disiapkan dan jalankan blok bukti berikut.
 
@@ -242,31 +242,31 @@ Get-Content .\tmp\final\restart-rehearsal-final2.txt | Select-String 'pending de
 
 **Hasil yang diharapkan:** Keluaran berakhir dengan `19/19 checks passed`. Jika file log tidak tersedia, buka [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) yang sudah disiapkan di penampil Markdown. Cari `Live end-to-end`, tunjuk `40/40` dan blok PASS, lalu cari `Restart-recovery rehearsal` dan tunjuk `19/19`. Jangan jalankan ulang uji penuh atau restart WSL untuk cuplikan ini.
 
-**Tindakan berikutnya:** Kembali ke jendela admin, klik **Nodes & drift** di navbar dan berhenti di **Topology** / **Regions**.
+**Tindakan berikutnya:** Kembali ke jendela admin, klik **Node dan peer** di navbar dan berhenti di **Topologi** / **Wilayah**.
 
 ### 08:25-09:10 Progres dan rencana menuju hasil akhir
 
 **Halaman:** `http://127.0.0.1:8081/admin`, lalu [DEPLOYMENT.md](DEPLOYMENT.md) di penampil Markdown.
 
-**Lokasi:** **Topology** dan **Regions**. Di dokumen, bagian **1. Regional node** dan **2. Control-plane VPS (Linux)**.
+**Lokasi:** **Topologi** dan **Wilayah**. Di dokumen, bagian **1. Regional node** dan **2. Control-plane VPS (Linux)**.
 
 **Tindakan 1:** Tunjuk satu node `local-1`. Pindah ke tab dokumen yang sudah disiapkan, tekan `Ctrl+F`, ketik `Region subnets`, `Enter`, `Esc`. Tunjuk tiga subnet rencana dan gulir sampai judul **Control-plane VPS (Linux)** muncul. Biarkan file konfigurasi lokal, kunci, dan akun tetap di luar layar.
 
 **Narasi:**
 
-> Yang berjalan sekarang baru node lokal di WSL2. VPS di Singapura, Frankfurt, dan Virginia, serta VPS untuk control plane, masih perlu disiapkan. File konfigurasi region dan subnetnya sudah ada. Kami juga sudah menguji dua region secara lokal untuk memastikan masalah di satu region tidak ikut menghambat region yang lain. Kalau server sudah tersedia, kami akan daftarkan tiap node dan coba koneksi ke masing-masing. Untuk webnya, sekarang masih HTTP lokal. Setelah dapat domain, kami akan pasang HTTPS dengan Caddy dan coba akses dari ponsel. Nama dosen supervisor di halaman About juga masih perlu diisi.
+> Yang berjalan sekarang baru node lokal di WSL2. VPS di Singapura, Frankfurt, dan Virginia, serta VPS untuk control plane, masih perlu disiapkan. File konfigurasi region dan subnetnya sudah ada. Kami juga sudah menguji dua region secara lokal untuk memastikan masalah di satu region tidak ikut menghambat region yang lain. Kalau server sudah tersedia, kami akan daftarkan tiap node dan coba koneksi ke masing-masing. Untuk webnya, sekarang masih HTTP lokal. Setelah dapat domain, kami akan pasang HTTPS dengan Caddy dan coba akses dari ponsel. Nama dosen supervisor di halaman Tentang juga masih perlu diisi.
 
-**Hasil yang diharapkan:** Dokumen memperlihatkan konfigurasi rencana. Singapura, Frankfurt, dan Virginia tidak muncul sebagai node aktif di aplikasi. Jika ada region uji di lingkungan berbeda, badge **Simulated · FakeDriver** berarti region itu tidak dapat menerima tunnel sungguhan.
+**Hasil yang diharapkan:** Dokumen memperlihatkan konfigurasi rencana. Singapura, Frankfurt, dan Virginia tidak muncul sebagai node aktif di aplikasi. Jika ada region uji di lingkungan berbeda, badge **Simulasi · FakeDriver** berarti region itu tidak dapat menerima tunnel sungguhan.
 
-**Tindakan berikutnya:** Kembali ke Edge dan klik **About** di navbar atas.
+**Tindakan berikutnya:** Kembali ke Edge dan klik **Tentang** di navbar atas.
 
 ### 09:10-09:25 Penutup
 
 **Halaman:** `http://127.0.0.1:8081/about`.
 
-**Lokasi:** Judul di kiri dan kartu **Developers** di kanan.
+**Lokasi:** Judul di kiri dan kartu **Pengembang** di kanan.
 
-**Tindakan 1:** Tahan tampilan About, tanpa membuka menu lain.
+**Tindakan 1:** Tahan tampilan **Tentang**, tanpa membuka menu lain.
 
 **Narasi:**
 

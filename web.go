@@ -157,11 +157,15 @@ func newWebApplication(s *store.Store, drivers map[string]node.NodeDriver, worke
 	auth.GET("/api/nodes", a.requireAdmin, a.apiNodes)
 
 	r.NoRoute(a.optionalSession, func(c *gin.Context) {
-		a.renderError(c, http.StatusNotFound, "Page not found.")
+		a.renderError(c, http.StatusNotFound, "Halaman tidak ditemukan.")
 	})
 	// Rejects cross-site state changes using Sec-Fetch-Site/Origin, including the
 	// login form, which has no session-bound CSRF token yet.
-	return http.NewCrossOriginProtection().Handler(r), nil
+	protection := http.NewCrossOriginProtection()
+	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "Permintaan dari situs lain ditolak.", http.StatusForbidden)
+	}))
+	return protection.Handler(r), nil
 }
 
 // securityHeaders refuses unexpected Host headers (DNS rebinding) and disables
@@ -232,7 +236,7 @@ func (a *webApp) requireSession(c *gin.Context) {
 
 func (a *webApp) requireAdmin(c *gin.Context) {
 	if s := a.session(c); s == nil || !s.User.IsAdmin() {
-		a.renderError(c, http.StatusForbidden, "Administrator access is required.")
+		a.renderError(c, http.StatusForbidden, "Halaman ini memerlukan akses admin.")
 		c.Abort()
 		return
 	}
@@ -253,7 +257,7 @@ func (a *webApp) checkCSRF(c *gin.Context) {
 	}
 	s := a.session(c)
 	if s == nil || subtle.ConstantTimeCompare([]byte(token), []byte(s.CSRF)) != 1 {
-		a.renderError(c, http.StatusForbidden, "Invalid form token. Reload the page and try again.")
+		a.renderError(c, http.StatusForbidden, "Token formulir tidak valid. Muat ulang halaman lalu coba lagi.")
 		c.Abort()
 		return
 	}
@@ -293,21 +297,23 @@ func (a *webApp) fragment(c *gin.Context, name string, v view) {
 }
 
 func (a *webApp) renderError(c *gin.Context, code int, message string) {
-	a.render(c, code, "error", view{Title: http.StatusText(code), Error: message})
+	a.render(c, code, "error", view{Title: fmt.Sprintf("Kesalahan %d", code), Error: message})
 }
 
 // supervisorName is shown on the About page as required by the project brief.
 const supervisorName = ""
 
 var templateFuncs = template.FuncMap{
+	"label":           webLabel,
+	"regionLabel":     regionLabel,
 	"supervisorKnown": func() bool { return supervisorName != "" },
 	"supervisor": func() string {
 		if supervisorName == "" {
-			return "Placeholder: supervisor's name not yet provided by the team"
+			return "Nama dosen pembimbing belum dicantumkan."
 		}
 		return supervisorName
 	},
-	"handshakeTime": formatHandshake,
+	"handshakeTime": func(timestamp int64) string { return webLabel(formatHandshake(timestamp)) },
 	"shortKey": func(key string) string {
 		if len(key) > 12 {
 			return key[:12] + "…"
@@ -335,7 +341,7 @@ var templateFuncs = template.FuncMap{
 	},
 	"ago": func(unix int64) string {
 		if unix == 0 {
-			return "never"
+			return "belum pernah"
 		}
 		return formatAge(time.Since(time.Unix(unix, 0)))
 	},
@@ -390,13 +396,13 @@ func formatBytes(n int64) string {
 func formatAge(d time.Duration) string {
 	switch {
 	case d < 0:
-		return "just now"
+		return "baru saja"
 	case d < time.Minute:
-		return fmt.Sprintf("%ds ago", int(d.Seconds()))
+		return fmt.Sprintf("%d detik lalu", int(d.Seconds()))
 	case d < time.Hour:
-		return fmt.Sprintf("%dm ago", int(d.Minutes()))
+		return fmt.Sprintf("%d menit lalu", int(d.Minutes()))
 	case d < 48*time.Hour:
-		return fmt.Sprintf("%dh ago", int(d.Hours()))
+		return fmt.Sprintf("%d jam lalu", int(d.Hours()))
 	}
-	return fmt.Sprintf("%dd ago", int(d.Hours()/24))
+	return fmt.Sprintf("%d hari lalu", int(d.Hours()/24))
 }

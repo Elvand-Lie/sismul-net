@@ -1,28 +1,28 @@
 {{define "content"}}
 <div class="row justify-content-center">
  <div class="col-12 col-lg-9">
-  <h1 class="h3">Add device</h1>
-  <p class="text-body-secondary">Name the device and choose where its tunnel should end. The next page shows its WireGuard configuration and QR code <strong>once</strong>.</p>
+  <h1 class="h3">Tambah perangkat</h1>
+  <p class="text-body-secondary">Beri nama perangkat dan pilih wilayah tujuan VPN. Konfigurasi WireGuard dan kode QR hanya ditampilkan <strong>sekali</strong> setelah perangkat dibuat.</p>
   <form method="post" action="/devices" class="card sn-card">
    <div class="card-body">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <div class="mb-4">
-     <label class="form-label" for="name">Device name</label>
-     <input class="form-control" id="name" name="name" required maxlength="100" placeholder="e.g. Campus laptop" value="{{index .Form "name"}}" autocomplete="off">
+     <label class="form-label" for="name">Nama perangkat</label>
+     <input class="form-control" id="name" name="name" required maxlength="100" placeholder="Contoh: Laptop kampus" value="{{index .Form "name"}}" autocomplete="off">
     </div>
     <fieldset class="mb-4">
-     <legend class="form-label fs-6">Device type</legend>
+     <legend class="form-label fs-6">Jenis perangkat</legend>
      <div class="sn-choice-grid">
       {{range .Kinds}}
       <label class="sn-choice">
        <input type="radio" name="kind" value="{{.}}"{{if eq . (index $.Form "kind")}} checked{{end}}>
-       <span class="sn-choice-body text-center">{{template "device-icon" .}}<span class="d-block small text-capitalize">{{.}}</span></span>
+       <span class="sn-choice-body text-center">{{template "device-icon" .}}<span class="d-block small text-capitalize">{{label .}}</span></span>
       </label>
       {{end}}
      </div>
     </fieldset>
     <fieldset class="mb-4">
-     <legend class="form-label fs-6">Region</legend>
+     <legend class="form-label fs-6">Wilayah</legend>
      <div class="row g-2">
       {{range .Regions}}
       <div class="col-12 col-md-6">
@@ -30,28 +30,28 @@
         <input type="radio" name="region" value="{{.Node.ID}}"{{if eq .Node.ID (index $.Form "region")}} checked{{end}}>
         <span class="sn-choice-body d-flex align-items-center gap-3">
          <span class="sn-health sn-health-{{health .Status.State}}"></span>
-         <span><strong>{{.Node.Region}}</strong>{{if .Settings.Simulated}} <span class="badge text-bg-info">simulated</span>{{end}}{{if .Settings.Egress}} <span class="badge text-bg-primary">Internet egress</span>{{end}}<br><span class="small text-body-secondary">{{.Node.ID}} · {{.Status.State}} · {{.Node.Subnet}}</span></span>
+         <span><strong>{{regionLabel .Node.Region}}</strong>{{if .Settings.Simulated}} <span class="badge text-bg-info">Simulasi</span>{{end}}{{if .Settings.Egress}} <span class="badge text-bg-primary">Akses internet</span>{{end}}<br><span class="small text-body-secondary">{{.Node.ID}} · {{label .Status.State}} · {{.Node.Subnet}}</span></span>
         </span>
        </label>
       </div>
       {{end}}
      </div>
-     <div class="form-text">A region that is currently unreachable still accepts the request. The device stays pending and is retried automatically.</div>
+     <div class="form-text">Jika node tidak bisa dijangkau, permintaan tetap disimpan. Sistem akan mencoba memasang perangkat lagi.</div>
     </fieldset>
     <fieldset class="mb-4">
-     <legend class="form-label fs-6">Traffic</legend>
+     <legend class="form-label fs-6">Trafik</legend>
      <div class="form-check">
       <input class="form-check-input" type="radio" name="tunnel" id="tunnel-full" value="full"{{if eq (index .Form "tunnel") "full"}} checked{{end}}>
-      <label class="form-check-label" for="tunnel-full"><strong>All Internet traffic</strong> leaves through the region (full tunnel, region DNS, IPv6 blocked to prevent leaks)</label>
+      <label class="form-check-label" for="tunnel-full"><strong>Seluruh trafik internet</strong> lewat node (full tunnel, DNS dari node, IPv6 diblokir untuk mencegah kebocoran)</label>
      </div>
      <div class="form-check">
       <input class="form-check-input" type="radio" name="tunnel" id="tunnel-split" value="split"{{if ne (index .Form "tunnel") "full"}} checked{{end}}>
-      <label class="form-check-label" for="tunnel-split"><strong>Private network only</strong> (split tunnel; normal Internet use is unchanged)</label>
+      <label class="form-check-label" for="tunnel-split"><strong>Hanya jaringan privat</strong> (split tunnel, koneksi internet biasa tetap digunakan)</label>
      </div>
-     <div class="form-text">Regions without Internet egress always issue a private-network configuration.</div>
+     <div class="form-text">Wilayah tanpa akses internet hanya menyediakan konfigurasi jaringan privat.</div>
     </fieldset>
-    <button class="btn btn-primary">Create device</button>
-    <a class="btn btn-link" href="/">Cancel</a>
+    <button class="btn btn-primary">Buat perangkat</button>
+    <a class="btn btn-link" href="/">Batal</a>
    </div>
   </form>
  </div>

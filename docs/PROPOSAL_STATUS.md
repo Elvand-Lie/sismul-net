@@ -73,6 +73,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 | html/template + HTMX polling + HTMX revoke without reload | Live (checked in a real browser) |
 | Bootstrap 5 + HTMX vendored and embedded (`go:embed`), single binary | Live |
 | User dashboard, admin dashboard (node status, reconcile errors, drift, peers per node, audit) | Live |
+| Indonesian web interface, including statuses and form feedback | Live |
 
 ## C.i. Network security and privacy
 

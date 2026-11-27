@@ -1,15 +1,15 @@
 {{define "content"}}
 <div class="row justify-content-center"><div class="col-12 col-md-8 col-lg-6">
-<h1 class="h3">Account</h1>
-<p class="text-body-secondary">{{.Session.User.DisplayName}} · {{.Session.User.Email}} · <span class="badge text-bg-light">{{.Session.User.Role}}</span></p>
+<h1 class="h3">Akun</h1>
+<p class="text-body-secondary">{{.Session.User.DisplayName}} · {{.Session.User.Email}} · <span class="badge text-bg-light">{{label .Session.User.Role}}</span></p>
 <section class="card sn-card"><div class="card-body">
- <h2 class="h6">Change password</h2>
+ <h2 class="h6">Ubah kata sandi</h2>
  <form method="post" action="/account/password">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <div class="mb-3"><label class="form-label" for="current_password">Current password</label><input class="form-control" id="current_password" name="current_password" type="password" required autocomplete="current-password" maxlength="72"></div>
-  <div class="mb-3"><label class="form-label" for="new_password">New password</label><input class="form-control" id="new_password" name="new_password" type="password" required minlength="10" maxlength="72" autocomplete="new-password"></div>
-  <div class="mb-3"><label class="form-label" for="confirm_password">Repeat new password</label><input class="form-control" id="confirm_password" name="confirm_password" type="password" required minlength="10" maxlength="72" autocomplete="new-password"></div>
-  <button class="btn btn-primary">Change password</button>
+  <div class="mb-3"><label class="form-label" for="current_password">Kata sandi saat ini</label><input class="form-control" id="current_password" name="current_password" type="password" required autocomplete="current-password" maxlength="72"></div>
+  <div class="mb-3"><label class="form-label" for="new_password">Kata sandi baru</label><input class="form-control" id="new_password" name="new_password" type="password" required minlength="10" maxlength="72" autocomplete="new-password"></div>
+  <div class="mb-3"><label class="form-label" for="confirm_password">Ulangi kata sandi baru</label><input class="form-control" id="confirm_password" name="confirm_password" type="password" required minlength="10" maxlength="72" autocomplete="new-password"></div>
+  <button class="btn btn-primary">Ubah kata sandi</button>
  </form>
 </div></section>
 </div></div>

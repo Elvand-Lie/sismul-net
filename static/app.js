@@ -31,8 +31,8 @@ document.addEventListener('click', (event) => {
   const copyButton = event.target.closest('[data-copy-config]');
   if (copyButton && navigator.clipboard) {
     navigator.clipboard.writeText(config.value).then(() => {
-      copyButton.textContent = 'Copied';
-      setTimeout(() => { copyButton.textContent = 'Copy'; }, 2000);
+      copyButton.textContent = 'Tersalin';
+      setTimeout(() => { copyButton.textContent = 'Salin'; }, 2000);
     });
   }
 });
