@@ -1,0 +1,10 @@
+# /etc/caddy/Caddyfile on the control-plane VPS (NOT DEPLOYED). Caddy is the only
+# public listener: it obtains and renews the TLS certificate automatically and
+# forwards to the Go control plane on loopback. The app itself sets the CSP,
+# no-store and frame headers; Caddy adds HSTS. Replace the domain, and list the same
+# domain in application.json "allowed_hosts" with "secure_cookies": true.
+vpn.example.com {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy 127.0.0.1:8081
+}

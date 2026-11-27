@@ -1,0 +1,23 @@
+# /etc/systemd/system/sismulnet.service on the control-plane VPS (NOT DEPLOYED).
+# Runs the single control-plane binary (templates and assets are embedded) as an
+# unprivileged user. The external config holds the database password and is
+# readable only by that user (chmod 600 /etc/sismulnet/application.json).
+[Unit]
+Description=SismulNet control plane
+After=network-online.target postgresql.service wg-quick@sn-mgmt.service
+Wants=network-online.target wg-quick@sn-mgmt.service
+
+[Service]
+User=sismulnet
+Group=sismulnet
+ExecStart=/usr/local/bin/sismulnet -config /etc/sismulnet/application.json
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadOnlyPaths=/etc/sismulnet
+
+[Install]
+WantedBy=multi-user.target

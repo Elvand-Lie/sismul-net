@@ -1,0 +1,30 @@
+# /etc/wireguard/sn-mgmt.conf on the control-plane VPS (NOT DEPLOYED).
+# The control plane reaches each node's SSH listeners only through this management
+# tunnel: it is the protected .2 peer of every region, and each node peer allows
+# exactly the node's gateway (.1), so the control plane cannot reach VPN clients.
+# Generate the key on the control plane (umask 077; wg genkey > sn-mgmt.key) and put
+# its public key in each region's node.env as MANAGEMENT_PEER_KEY.
+[Interface]
+Address = 10.8.1.2/32, 10.8.2.2/32, 10.8.3.2/32
+PostUp = wg set %i private-key /etc/wireguard/sn-mgmt.key
+
+# Singapore
+[Peer]
+PublicKey = SINGAPORE_NODE_PUBLIC_KEY
+Endpoint = SINGAPORE_PUBLIC_IP:51820
+AllowedIPs = 10.8.1.1/32
+PersistentKeepalive = 25
+
+# Frankfurt
+[Peer]
+PublicKey = FRANKFURT_NODE_PUBLIC_KEY
+Endpoint = FRANKFURT_PUBLIC_IP:51820
+AllowedIPs = 10.8.2.1/32
+PersistentKeepalive = 25
+
+# Virginia
+[Peer]
+PublicKey = VIRGINIA_NODE_PUBLIC_KEY
+Endpoint = VIRGINIA_PUBLIC_IP:51820
+AllowedIPs = 10.8.3.1/32
+PersistentKeepalive = 25

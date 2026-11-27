@@ -1,0 +1,48 @@
+{
+  "database_url": "postgres://sismulnet_app:REPLACE_PASSWORD@127.0.0.1:5432/sismulnet?sslmode=disable",
+  "listen": "127.0.0.1:8081",
+  "secure_cookies": true,
+  "allowed_hosts": ["vpn.example.com"],
+  "trusted_proxies": ["127.0.0.1"],
+  "activity_window_seconds": 180,
+  "nodes": [
+    {
+      "id": "sg-1",
+      "region": "Singapore",
+      "endpoint": "SINGAPORE_PUBLIC_IP:51820",
+      "public_key": "NODE_PUBLIC_KEY_PRINTED_BY_PROVISION_NODE",
+      "subnet": "10.8.1.0/24",
+      "egress": true,
+      "dns": ["1.1.1.1", "1.0.0.1"],
+      "mtu": 1380,
+      "status_target": "sg-1-status",
+      "status_config": "/etc/sismulnet/ssh/config",
+      "management_target": "sg-1-manage",
+      "management_config": "/etc/sismulnet/ssh/config"
+    },
+    {
+      "id": "fra-1",
+      "region": "Frankfurt",
+      "endpoint": "FRANKFURT_PUBLIC_IP:51820",
+      "public_key": "NODE_PUBLIC_KEY_PRINTED_BY_PROVISION_NODE",
+      "subnet": "10.8.2.0/24",
+      "egress": true,
+      "status_target": "fra-1-status",
+      "status_config": "/etc/sismulnet/ssh/config",
+      "management_target": "fra-1-manage",
+      "management_config": "/etc/sismulnet/ssh/config"
+    },
+    {
+      "id": "iad-1",
+      "region": "Virginia",
+      "endpoint": "VIRGINIA_PUBLIC_IP:51820",
+      "public_key": "NODE_PUBLIC_KEY_PRINTED_BY_PROVISION_NODE",
+      "subnet": "10.8.3.0/24",
+      "egress": true,
+      "status_target": "iad-1-status",
+      "status_config": "/etc/sismulnet/ssh/config",
+      "management_target": "iad-1-manage",
+      "management_config": "/etc/sismulnet/ssh/config"
+    }
+  ]
+}

@@ -379,3 +379,43 @@ func TestDisabledOrWrongIdentityNodeDoesNotProvision(t *testing.T) {
 		t.Fatal("wrong server identity was provisioned")
 	}
 }
+
+// Each region has its own subnet, worker and failure domain.
+func TestIndependentRegions(t *testing.T) {
+	f := testDatabase(t)
+	ctx := context.Background()
+	second := store.Node{ID: "region-2", Region: "Second region", Endpoint: "192.0.2.20:51820", PublicKey: base64.StdEncoding.EncodeToString([]byte(strings.Repeat("r", 32))), Subnet: "10.8.2.0/24"}
+	if err := f.Store.EnsureNode(ctx, second); err != nil {
+		t.Fatal(err)
+	}
+	firstDriver, secondDriver := newFake(f.Node.PublicKey), node.NewFakeDriver(second.ID, second.Region, second.PublicKey)
+	firstWorker, secondWorker := reconcile.New(f.Store, f.Node.ID, firstDriver), reconcile.New(f.Store, second.ID, secondDriver)
+	a, _, err := f.Store.Create(ctx, store.NewDevice{OwnerID: 1, Name: "First", Kind: "laptop", NodeID: f.Node.ID}, generateTestConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, config, err := f.Store.Create(ctx, store.NewDevice{OwnerID: 1, Name: "Second", Kind: "phone", NodeID: second.ID}, generateTestConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Address != "10.8.1.3" || b.Address != "10.8.2.3" || !strings.Contains(config, "AllowedIPs = 10.8.2.0/24") {
+		t.Fatalf("regions share an address space: %s %s", a.Address, b.Address)
+	}
+	secondDriver.FailStatus = true // the second region is down
+	firstWorker.Once(ctx)
+	secondWorker.Once(ctx)
+	if d, _ := f.Store.Device(ctx, a.ID); d.State != "active" {
+		t.Fatal("a failing region blocked another region")
+	}
+	if d, _ := f.Store.Device(ctx, b.ID); d.State != "pending" || d.LastError == "" {
+		t.Fatal("device on the failing region not kept pending with an error")
+	}
+	if _, ok := firstDriver.Peers[b.PublicKey]; ok {
+		t.Fatal("peer applied to the wrong region")
+	}
+	secondDriver.FailStatus = false
+	secondWorker.Once(ctx)
+	if d, _ := f.Store.Device(ctx, b.ID); d.State != "active" || len(secondDriver.Peers) != 1 {
+		t.Fatal("recovered region did not reconcile its own peer")
+	}
+}

@@ -1,0 +1,32 @@
+# /etc/sismulnet/ssh/config on the control-plane VPS (NOT DEPLOYED), readable only by
+# the sismulnet user. One status and one manage alias per region. known_hosts holds
+# each node's host key, pinned from the fingerprint provision-node.sh printed on the
+# node console -- never trust-on-first-use. Keys: /etc/sismulnet/ssh/status_ed25519
+# and manage_ed25519 (their .pub files are STATUS_KEY_FILE / MANAGE_KEY_FILE).
+Host *-status *-manage
+    UserKnownHostsFile /etc/sismulnet/ssh/known_hosts
+    IdentitiesOnly yes
+    StrictHostKeyChecking yes
+    BatchMode yes
+    ClearAllForwardings yes
+    PermitLocalCommand no
+
+Host *-status
+    Port 2222
+    User sismul-status
+    IdentityFile /etc/sismulnet/ssh/status_ed25519
+
+Host *-manage
+    Port 2223
+    User sismul-manage
+    IdentityFile /etc/sismulnet/ssh/manage_ed25519
+
+Host sg-1-status sg-1-manage
+    HostName 10.8.1.1
+Host fra-1-status fra-1-manage
+    HostName 10.8.2.1
+Host iad-1-status iad-1-manage
+    HostName 10.8.3.1
+
+# known_hosts lines look like:
+#   [10.8.1.1]:2222 ssh-ed25519 AAAA...   (same key for :2223)
