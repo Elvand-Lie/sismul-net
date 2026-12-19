@@ -168,6 +168,8 @@ func newWebApplication(s *store.Store, drivers map[string]node.NodeDriver, worke
 	admin.POST("/nodes/:id/resync", a.resyncNode)
 	admin.POST("/nodes/:id/accepting", a.setNodeAccepting)
 	auth.GET("/api/nodes", a.requireAdmin, a.apiNodes)
+	auth.GET("/api/app/session", a.appSession)
+	auth.POST("/api/app/devices", a.appCreateDevice)
 
 	r.NoRoute(a.optionalSession, func(c *gin.Context) {
 		a.renderError(c, http.StatusNotFound, "Halaman tidak ditemukan.")
@@ -234,6 +236,10 @@ func (a *webApp) requireSession(c *gin.Context) {
 		return
 	}
 	if s == nil {
+		if strings.HasPrefix(c.Request.URL.Path, "/api/") {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "signed_out"})
+			return
+		}
 		if c.GetHeader("HX-Request") == "true" {
 			c.Header("HX-Redirect", "/login")
 			c.AbortWithStatus(http.StatusUnauthorized)
