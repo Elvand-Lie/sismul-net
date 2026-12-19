@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"time"
+	_ "time/tzdata"
 )
 
 // formatHandshake keeps WireGuard's zero timestamp distinct from a real observation.
@@ -15,7 +16,20 @@ func formatHandshake(timestamp int64) string {
 	if timestamp == 0 {
 		return "never seen"
 	}
-	return time.Unix(timestamp, 0).UTC().Format(time.RFC3339)
+	return displayTime(time.Unix(timestamp, 0))
+}
+
+// displayZone is the users' time zone (Indonesia, WIB). time/tzdata is embedded so
+// the server's own zone (UTC on the Tokyo VM) does not matter.
+var displayZone = func() *time.Location {
+	if loc, err := time.LoadLocation("Asia/Jakarta"); err == nil {
+		return loc
+	}
+	return time.FixedZone("WIB", 7*3600)
+}()
+
+func displayTime(t time.Time) string {
+	return t.In(displayZone).Format("2006-01-02 15:04:05") + " WIB"
 }
 
 func main() {

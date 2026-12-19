@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestEndpointRecoveryGuards(t *testing.T) {
@@ -45,5 +46,14 @@ func TestEndpointMetadataRecovery(t *testing.T) {
 	nodes, err := f.Store.Nodes(ctx)
 	if err != nil || len(nodes) != 1 || nodes[0].Endpoint != next || nodes[0].PublicKey != n.PublicKey {
 		t.Fatal("endpoint recovery changed identity or failed to persist")
+	}
+}
+
+func TestDisplayTimeUsesWIB(t *testing.T) {
+	if got := displayTime(time.Date(2026, 12, 19, 17, 21, 23, 0, time.UTC)); got != "2026-12-20 00:21:23 WIB" {
+		t.Fatalf("displayTime = %q, want WIB (UTC+7)", got)
+	}
+	if got := formatHandshake(0); got != "never seen" {
+		t.Fatalf("zero handshake = %q", got)
 	}
 }

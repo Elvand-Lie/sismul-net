@@ -36,7 +36,7 @@
      <dt>Node</dt><dd>{{label .Status.State}}</dd>
      <dt>Subnet</dt><dd><code>{{.Node.Subnet}}</code></dd>
      <dt>Endpoint</dt><dd><code>{{.Node.Endpoint}}</code></dd>
-     <dt>Peer pada node</dt><dd>{{if .Status.Observed}}{{.Status.PeerCount}}{{else}}Belum terpantau{{end}}</dd>
+     <dt>Peer pada node</dt><dd>{{if .Status.Observed}}{{.Status.PeerCount}}{{if not .Settings.Simulated}} <span class="text-body-secondary">(termasuk 1 peer manajemen)</span>{{end}}{{else}}Belum terpantau{{end}}</dd>
      <dt>Peer terkelola</dt><dd>{{.Summary.Active}} terdaftar · {{.Summary.Pending}} menunggu</dd>
      <dt>Sinkron terakhir</dt><dd>{{if .Node.LastObserved.Valid}}{{when .Node.LastObserved.Time}}{{else}}Belum pernah{{end}}</dd>
     </dl>
@@ -64,18 +64,18 @@
 <div id="device-table" hx-get="/devices/table?{{.Filter.Encode}}" hx-trigger="every 5s" hx-swap="outerHTML">
  <div class="table-responsive">
   <table class="table align-middle sn-table mb-0">
-   <thead><tr><th>Perangkat</th>{{if .Session.User.IsAdmin}}<th class="d-none d-lg-table-cell">Pemilik</th>{{end}}<th class="d-none d-md-table-cell">Wilayah</th><th class="d-none d-md-table-cell">Alamat</th><th>Status perangkat</th><th class="d-none d-sm-table-cell">Aktivitas</th><th class="d-none d-lg-table-cell">Handshake terakhir</th><th class="text-end d-none d-md-table-cell">Transfer (terima / kirim)</th></tr></thead>
+   <thead><tr><th>Perangkat</th>{{if .Session.User.IsAdmin}}<th class="d-none d-lg-table-cell">Pemilik</th>{{end}}<th class="d-none d-md-table-cell">Wilayah</th><th class="d-none d-md-table-cell">Alamat</th><th>Status perangkat</th><th class="d-none d-sm-table-cell">Aktivitas</th><th class="d-none d-lg-table-cell">Handshake terakhir</th><th class="text-end d-none d-md-table-cell" title="Dilihat dari perangkat: unduh = data dari node ke perangkat">Transfer (unduh / unggah)</th></tr></thead>
    <tbody>
    {{range .Devices}}
     <tr class="{{if eq .State "revoked"}}sn-muted{{end}}">
-     <td><a class="d-flex align-items-center gap-2 text-decoration-none" href="/devices/{{.ID}}">{{template "device-icon" .Kind}}<span>{{.Name}}</span></a>{{with .LastError}}<div class="small text-danger">{{label .}}</div>{{end}}</td>
+     <td><a class="d-flex align-items-center gap-2 text-decoration-none" href="/devices/{{.ID}}">{{template "device-icon" .Kind}}<span>{{.Name}}</span></a><div class="d-sm-none small mt-1">{{template "activity-badge" .Activity}} <span class="text-body-secondary">· {{regionLabel .Region}}</span></div>{{with .LastError}}<div class="small text-danger">{{label .}}</div>{{end}}</td>
      {{if $.Session.User.IsAdmin}}<td class="small d-none d-lg-table-cell">{{.OwnerEmail}}</td>{{end}}
      <td class="small d-none d-md-table-cell">{{regionLabel .Region}}</td>
      <td class="d-none d-md-table-cell"><code>{{.Address}}</code></td>
      <td>{{template "state-badge" .State}}</td>
      <td class="d-none d-sm-table-cell">{{template "activity-badge" .Activity}}</td>
      <td class="small d-none d-lg-table-cell" title="{{handshakeTime .LastHandshake}}">{{ago .LastHandshake}}</td>
-     <td class="text-end small text-nowrap d-none d-md-table-cell">{{bytes .RxBytes}} / {{bytes .TxBytes}}</td>
+     <td class="text-end small text-nowrap d-none d-md-table-cell">↓ {{bytes .TxBytes}} / ↑ {{bytes .RxBytes}}</td>
     </tr>
    {{else}}
     {{if .Filter.Active}}<tr><td colspan="8" class="text-center py-4 text-body-secondary">Tidak ada perangkat yang cocok dengan pencarian ini.</td></tr>
@@ -135,6 +135,7 @@
  </g>
  {{end}}
 </svg>
+<ul class="list-unstyled small d-md-none mt-2 mb-0 sn-map-legend">{{range .Nodes}}<li><svg class="sn-map-node sn-topo-{{health .Kind}}" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle class="sn-map-dot" cx="6" cy="6" r="5"></circle></svg> {{regionLabel .Label}} · {{label .Kind}}{{if .Simulated}} · simulasi{{end}}</li>{{end}}</ul>
 {{if .Unplaced}}<p class="small text-body-secondary mt-2 mb-0">Lokasi belum diatur: {{range $i, $id := .Unplaced}}{{if $i}}, {{end}}{{$id}}{{end}}. Tambahkan latitude dan longitude pada konfigurasi node.</p>{{end}}
 {{end}}
 
@@ -161,9 +162,9 @@
   {{with .Device.NodeError}}<div class="alert alert-danger small" data-node-error>Node: {{label .}}</div>{{end}}
 
   <dl class="row small mb-0">
-   <dt class="col-sm-4">Handshake terakhir</dt><dd class="col-sm-8">{{handshakeTime .Device.LastHandshake}} ({{ago .Device.LastHandshake}})</dd>
+   <dt class="col-sm-4">Handshake terakhir</dt><dd class="col-sm-8">{{if .Device.LastHandshake}}{{handshakeTime .Device.LastHandshake}} ({{ago .Device.LastHandshake}}){{else}}Belum pernah{{end}}</dd>
    <dt class="col-sm-4">Trafik</dt><dd class="col-sm-8">{{if .Device.FullTunnel}}Seluruh trafik internet lewat {{.Device.NodeID}}{{else}}Hanya jaringan VPN privat{{end}}</dd>
-   <dt class="col-sm-4">Transfer</dt><dd class="col-sm-8">diterima <span data-rx-bytes="{{.Device.RxBytes}}">{{bytes .Device.RxBytes}}</span> · dikirim {{bytes .Device.TxBytes}} <span class="text-body-secondary">(data dari node)</span></dd>
+   <dt class="col-sm-4">Transfer</dt><dd class="col-sm-8">diunduh {{bytes .Device.TxBytes}} · diunggah <span data-rx-bytes="{{.Device.RxBytes}}">{{bytes .Device.RxBytes}}</span> <span class="text-body-secondary">(dihitung oleh node)</span></dd>
    <dt class="col-sm-4">Dibuat</dt><dd class="col-sm-8">{{when .Device.CreatedAt}}</dd>
    <dt class="col-sm-4">Kunci publik</dt><dd class="col-sm-8"><code class="text-break" data-peer-key>{{.Device.PublicKey}}</code></dd>
   </dl>
@@ -210,7 +211,7 @@
 
 {{define "transfer-chart"}}
 {{if .Rows}}
-<svg class="sn-chart" viewBox="0 0 640 {{chartHeight .Rows}}" role="img" aria-label="Byte diterima dan dikirim per perangkat">
+<svg class="sn-chart" viewBox="0 0 640 {{chartHeight .Rows}}" role="img" aria-label="Byte diunggah dan diunduh per perangkat">
  {{range .Rows}}
   <g transform="translate(0 {{.Y}})">
    <text class="sn-chart-label" x="0" y="17">{{.Label}}</text>
@@ -221,6 +222,6 @@
   </g>
  {{end}}
 </svg>
-<div class="small d-flex gap-3"><span><span class="sn-key sn-bar-rx"></span>diterima node</span><span><span class="sn-key sn-bar-tx"></span>dikirim node</span></div>
+<div class="small d-flex gap-3"><span><span class="sn-key sn-bar-rx"></span>diunggah perangkat</span><span><span class="sn-key sn-bar-tx"></span>diunduh perangkat</span></div>
 {{else}}<p class="text-body-secondary small mb-0">Belum ada transfer yang tercatat untuk perangkat terkelola.</p>{{end}}
 {{end}}

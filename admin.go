@@ -152,10 +152,14 @@ func (a *webApp) adminDashboard(c *gin.Context) {
 		stats.Failing += r.Summary.Failing
 		var peers []node.Peer
 		if json.Unmarshal([]byte(r.Node.Drift), &peers) == nil && len(peers) > 0 {
-			stats.Drift += len(peers)
 			view := driftView{NodeID: r.Node.ID, Stale: r.Node.LastError != ""}
 			for _, p := range peers {
-				view.Peers = append(view.Peers, driftPeer{Peer: p, Protected: reservedPeer(r.Node.Subnet, p.AllowedIPs), Pending: pending[r.Node.ID+"|"+p.PublicKey]})
+				protected := reservedPeer(r.Node.Subnet, p.AllowedIPs)
+				// The management peer (.2) is expected on every node; only real strays count.
+				if !protected {
+					stats.Drift++
+				}
+				view.Peers = append(view.Peers, driftPeer{Peer: p, Protected: protected, Pending: pending[r.Node.ID+"|"+p.PublicKey]})
 			}
 			drift = append(drift, view)
 		}

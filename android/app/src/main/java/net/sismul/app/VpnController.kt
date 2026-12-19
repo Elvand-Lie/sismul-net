@@ -16,6 +16,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
 
 enum class Phase { OFF, CONNECTING, ON, ERROR }
 
@@ -56,6 +59,8 @@ class VpnController(context: Context) {
     private var monitor: Job? = null
     private var upSince = 0L
     @Volatile private var switching = false
+    private var gateway: InetAddress? = null
+    private var probingSince = 0L
 
     // ---- account and region storage ----
 
@@ -155,6 +160,11 @@ class VpnController(context: Context) {
             switching = false
         }
         upSince = System.currentTimeMillis()
+        probingSince = 0L
+        // The node's gateway is .1 of the device's /32 address, e.g. 10.8.2.3 -> 10.8.2.1.
+        gateway = config.`interface`.addresses.firstOrNull()?.address?.address?.let {
+            InetAddress.getByAddress(byteArrayOf(it[0], it[1], it[2], 1))
+        }
         _ui.value = VpnUi(Phase.ON, region, regionName(region), note = note)
         startMonitor()
     }
@@ -170,11 +180,19 @@ class VpnController(context: Context) {
                 val now = System.currentTimeMillis()
                 val ago = if (last > 0) (now - last) / 1000 else null
                 _ui.value = st.copy(handshakeAgoSec = ago, rxBytes = stats.totalRx(), txBytes = stats.totalTx())
-                // Keepalive every 25 s renews the handshake about every 2 minutes, so no
-                // handshake 30 s after connecting, or none for 3 minutes, means the region
-                // is not answering.
-                val dead = (last == 0L && now - upSince > 30_000) || (last > 0 && now - last > 180_000)
-                if (!dead) continue
+                // WireGuard renews the handshake only while the phone sends something, so an
+                // old handshake can just mean an idle phone. When it gets old (none 15 s after
+                // connecting, or older than the 2-minute rekey plus slack), send probes to the
+                // node's gateway through the tunnel: they force a new handshake, retried every
+                // 5 s. Only 30 s of probing without one means the region is not answering.
+                val stale = if (last == 0L) now - upSince > 15_000 else now - last > 135_000
+                if (!stale) {
+                    probingSince = 0L
+                    continue
+                }
+                if (probingSince == 0L || last > probingSince) probingSince = now
+                probe()
+                if (now - probingSince < 30_000) continue
                 val region = st.regionId ?: continue
                 val fallback = fallbackFor(region)
                 if (fallback != null && prefs.contains("config_${fallback.id}") && region == selectedRegion) {
@@ -185,6 +203,14 @@ class VpnController(context: Context) {
                     _ui.value = _ui.value.copy(phase = Phase.ERROR, note = "Server ${st.regionName} tidak merespons")
                 }
             }
+        }
+    }
+
+    /** One small UDP packet into the tunnel (discard port); its only job is to make WireGuard handshake. */
+    private fun probe() {
+        val target = gateway ?: return
+        runCatching {
+            DatagramSocket().use { it.send(DatagramPacket(byteArrayOf(0), 1, target, 9)) }
         }
     }
 

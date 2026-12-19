@@ -7,6 +7,14 @@ document.addEventListener('htmx:configRequest', (event) => {
   if (meta) event.detail.headers['X-CSRF-Token'] = meta.content;
 });
 
+// The "device created" page is the answer to a form POST. Point the address bar at the
+// device's own page so a refresh opens it instead of resubmitting the form (which would
+// create a second device). The one-time configuration stays on screen.
+const devicePage = document.querySelector('[data-device-page]');
+if (devicePage && document.getElementById('client-config')) {
+  history.replaceState(null, '', devicePage.getAttribute('href'));
+}
+
 document.addEventListener('click', (event) => {
   // Confirm destructive plain-form actions (HTMX buttons use hx-confirm).
   const confirmButton = event.target.closest('[data-confirm]');
