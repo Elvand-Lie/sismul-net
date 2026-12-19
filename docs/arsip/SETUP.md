@@ -1,5 +1,5 @@
 > **Superseded.** This describes the first prototype and its retired `scripts/ubuntu`
-> helpers. Use [DEPLOYMENT.md](DEPLOYMENT.md) and `scripts/windows/Configure-NodeAccess.ps1`.
+> helpers. Use [DEPLOYMENT.md](../DEPLOYMENT.md) and `scripts/windows/Configure-NodeAccess.ps1`.
 
 # Windows -> self-hosted Ubuntu setup and verification
 

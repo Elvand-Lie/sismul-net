@@ -28,11 +28,11 @@ The Linux installer will:
 
 Review the actual files:
 
-- [Linux installer](../scripts/ubuntu/install-monitoring-ssh.sh)
-- [Account and sudo installation](../scripts/ubuntu/install-status.sh)
-- [Complete sshd configuration](../scripts/ubuntu/sshd_config_sismulnet)
-- [Complete systemd service](../scripts/ubuntu/sismulnet-sshd.service)
-- [Windows key, pinning and test setup](../scripts/windows/Configure-Monitoring.ps1)
+- [Linux installer](../../scripts/ubuntu/install-monitoring-ssh.sh)
+- [Account and sudo installation](../../scripts/ubuntu/install-status.sh)
+- [Complete sshd configuration](../../scripts/ubuntu/sshd_config_sismulnet)
+- [Complete systemd service](../../scripts/ubuntu/sismulnet-sshd.service)
+- [Windows key, pinning and test setup](../../scripts/windows/Configure-Monitoring.ps1)
 
 ## Account, command and service permissions
 

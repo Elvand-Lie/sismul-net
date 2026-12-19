@@ -132,6 +132,7 @@ Tokyo and Auckland.
 | Device search, status and region filters, 20 per page, kept across HTMX polling | Local |
 | Region map with live node health (coordinates from the configuration) | Local |
 | `go mod tidy`: direct dependencies no longer marked `// indirect` | Done |
+| Android one-tap app with automatic failover (`android/`, JSON API `/api/app/*`) | API Remote: live on sismul-net.vercel.app, tests pass. APK built by GitHub Actions (workflow *Android app*). Not yet tested on a phone. |
 
 ## Remaining external requirements
 
@@ -140,6 +141,6 @@ is https://sismul-net.vercel.app/; the certificate uses the free `sslip.io` name
 Tokyo's IP, so no domain was bought. Seoul is paid from student credit and is planned
 to be deleted after the demonstration month.
 
-Historical stage reports (`STAGE*`, `DEVICE_*`, `CLIENT_TEST_*`, `SETUP.md`) describe the
+Historical stage reports in `docs/arsip/` (`STAGE*`, `DEVICE_*`, `CLIENT_TEST_*`, `SETUP.md`) describe the
 earlier prototype and its `scripts/ubuntu` helpers, which were replaced by
 `scripts/node` (see Git history before commit `20647f8`).

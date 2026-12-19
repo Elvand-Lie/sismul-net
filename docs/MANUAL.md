@@ -40,6 +40,17 @@ ditampilkan lagi.
 Status perangkat berubah dari **Menunggu** menjadi **Aktif** setelah node memasang peer,
 biasanya dalam beberapa detik. Baru setelah itu tunnel bisa tersambung.
 
+### Aplikasi Android (sekali ketuk)
+
+Pasang `SismulNet.apk`, lalu masuk dengan akun yang sama. Pilih wilayah dan ketuk
+tombol besar. Saat pertama kali, Android meminta izin VPN; aplikasi lalu membuat dua
+perangkat di dasbor ("Android Tokyo" dan cadangannya, "Android Auckland") dan
+menyimpan konfigurasinya di ponsel. Berikutnya cukup satu ketukan, bahkan tanpa
+masuk lagi. Jika server wilayah tidak merespons selama 3 menit, aplikasi otomatis
+pindah ke wilayah cadangan. Jika perangkat dicabut di web, ketuk **Buat ulang
+konfigurasi perangkat** di aplikasi. **Keluar** menghapus konfigurasi dari ponsel;
+perangkatnya tetap ada di dasbor sampai dicabut.
+
 ### Kehilangan konfigurasi
 
 Buka perangkat dari daftar, lalu pilih **Buat konfigurasi baru**. Konfigurasi lama
