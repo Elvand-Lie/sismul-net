@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#1A56DB</color>
+    <color name="brand_dark">#8AB4FF</color>
+    <color name="connected">#15803D</color>
+    <color name="warning">#B45309</color>
+    <color name="ic_bg">#1A56DB</color>
+</resources>
