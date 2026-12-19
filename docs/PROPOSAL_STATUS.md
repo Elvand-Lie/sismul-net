@@ -1,7 +1,7 @@
 # Proposal status
 
 Checklist against the original proposal *Platform Manajemen Jaringan Privat
-Multi-Region Berbasis VPS dan VPN (SismulNet)*. Last updated 27 November 2026.
+Multi-Region Berbasis VPS dan VPN (SismulNet)*. Last updated 19 December 2026.
 Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 
 **Status values**
@@ -11,6 +11,11 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 - **Local.** Verified by automated tests against a real PostgreSQL
   server and real kernel WireGuard in isolated namespaces, or by validators, but not
   on a public VPS.
+- **Remote.** Verified on 19 December 2026 with the demonstration control plane in a
+  GitHub Codespace and two Azure Ubuntu 24.04 nodes, Tokyo (10.8.2.0/24) and Auckland
+  (10.8.3.0/24); see [CODESPACE.md](CODESPACE.md). The regions differ from the
+  proposal (Singapore, Frankfurt, Virginia) because the free student cloud offer
+  allows only Asia-Pacific regions; the code is region-agnostic.
 - **Blocked.** Waiting on the external infrastructure listed below.
 
 ## A-B. Overview and goals
@@ -61,7 +66,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 | Restricted SSH: dedicated accounts, forced commands, pinned host keys, no general shell | Live |
 | SSH reachable only from the control plane | Live (listeners on the tunnel gateway, `AllowUsers …@.2`) |
 | `wg-peerctl` in Go with wgctrl, input validation, JSON dump, CAP_NET_ADMIN, **no sudo** | Live (sudo rules removed from the node) |
-| Idempotent `provision-node.sh` (packages, key, forwarding, wg0, NAT/firewall, accounts, helper, persistence) | Live on WSL (second run changed nothing); fresh-VPS run **Blocked** on a VPS |
+| Idempotent `provision-node.sh` (packages, key, forwarding, wg0, NAT/firewall, accounts, helper, persistence) | Live on WSL (second run changed nothing); Remote: fresh runs on Tokyo (ARM) and Auckland (x86), `verify-node.sh` all PASS |
 | Per-region subnets 10.8.1/2/3.0/24, partial unique indexes, transactional allocation | Live (10.8.1.0/24) / Local (multi-region tests) |
 | Nodes store no user data; metadata-only monitoring | Live |
 
@@ -102,15 +107,15 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 | Requirement | Status |
 |---|---|
 | Stages 1-4 (design, control plane with FakeDriver, real node, reconciler) | Live |
-| Stage 5: Frankfurt and Virginia nodes | **Blocked**: no VPS. Code, schema, env templates (`deploy/nodes/`), management-tunnel and SSH templates are ready; adding a region needs only configuration. |
+| Stage 5: more regions on public VPS | Remote: Tokyo and Auckland managed from one control plane through the management tunnel; a device added in the dashboard appeared as a peer on Tokyo and was removed on revoke. Reconciler interval 30 s there (`reconcile_interval_seconds`). |
 | Stage 6: hardening, QR, visualisation, attribution, desktop/mobile UI, functional tests | Live |
 | Caddy + TLS + systemd deployment | Local: Caddyfile validated by Caddy, units validated by systemd. **Blocked**: control-plane VPS and a domain name. |
 | Documentation: run, migrate, add node, provision, backup/restore, state vs activity | Done: [DEPLOYMENT.md](DEPLOYMENT.md), [DEMO.md](DEMO.md), README |
 
 ## Remaining external requirements
 
-1. **Three Ubuntu VPS** (Singapore, Frankfurt, Virginia) with UDP 51820 open, plus a
-   **control-plane VPS**. Once the team rents the servers, follow sections 1 and 2 of DEPLOYMENT.md.
+1. **A permanent control-plane VPS.** The codespace is for demonstrations only: it is
+   stopped between demos and its database lasts only as long as the codespace.
 2. **A domain name** pointing at the control-plane VPS (for Caddy's certificate and
    phone access).
 
