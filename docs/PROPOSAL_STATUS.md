@@ -24,7 +24,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 Novembe
 | Requirement | Status | Notes |
 |---|---|---|
 | Web management layer on WireGuard (no new VPN protocol) | Live | |
-| Usable from desktop and phone browsers | Live (desktop) / Local (phone layout) | Responsive layout verified in a browser at 1280 px and 390 px (iPhone 12 Pro). Reaching it *from a physical phone* needs the public TLS deployment: **Blocked** on a VPS + domain. |
+| Usable from desktop and phone browsers | Live (desktop) / Local (phone layout) | Responsive layout verified in a browser at 1280 px and 390 px (iPhone 12 Pro). Remote: on 19 December a physical Android phone used the app over HTTPS through the codespace URL, created a device and connected through Tokyo. A permanent public address still needs a VPS and domain. |
 | Control plane / data plane separation; client traffic never via control plane | Live | Client traffic exits through the node's NAT; the control plane only manages. |
 | Real tunnels on a real server, not CRUD only | Live | Full-tunnel web-issued client: HTTPS + DNS through WireGuard/NAT, 2.3 MB transferred. |
 | Multimedia: interactive dashboard, region visualisation, charts, device icons, QR code, activity/error indicators | Live | Topology SVG, region cards, transfer bar chart, icons, QR, pulse indicators, HTMX status. |
@@ -108,7 +108,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 Novembe
 | Requirement | Status |
 |---|---|
 | Stages 1-4 (design, control plane with FakeDriver, real node, reconciler) | Live |
-| Stage 5: more regions on public VPS | Remote: Tokyo and Auckland managed from one control plane through the management tunnel; a device added through the app appeared as a peer on Tokyo, and one added through the `app.github.dev` URL appeared on Auckland; both were removed on revoke, and a cross-site revoke was refused (403). No real client has connected through either node yet. Reconciler interval 30 s there (`reconcile_interval_seconds`). |
+| Stage 5: more regions on public VPS | Remote: Tokyo and Auckland managed from one control plane through the management tunnel; a device added through the app appeared as a peer on Tokyo, and one added through the `app.github.dev` URL appeared on Auckland; both were removed on revoke, and a cross-site revoke was refused (403). On 19 December an Android phone connected through Tokyo: the device was created in the phone's browser through the `app.github.dev` URL, the QR code imported into the WireGuard app, and with the full tunnel on, ifconfig.me showed Tokyo's address 130.33.99.47 and YouTube served the Japan charts; the node counted 5.1 MB to the phone and 1.7 MB from it. Reconciler interval 30 s there (`reconcile_interval_seconds`). |
 | Stage 6: hardening, QR, visualisation, attribution, desktop/mobile UI, functional tests | Live |
 | Caddy + TLS + systemd deployment | Local: Caddyfile validated by Caddy, units validated by systemd. **Blocked**: control-plane VPS and a domain name. |
 | Documentation: run, migrate, add node, provision, backup/restore, state vs activity | Done: [DEPLOYMENT.md](DEPLOYMENT.md), [DEMO.md](DEMO.md), README, user and admin guide [MANUAL.md](MANUAL.md) |

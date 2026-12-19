@@ -41,7 +41,6 @@ report describes what was actually built and demonstrated.
 
 These are listed in [PROPOSAL_STATUS.md](PROPOSAL_STATUS.md) with their status:
 
-- A physical phone or laptop connecting through a remote node, with its public IP checked.
 - A reboot of a remote VM, followed by the reconciler restoring its peers.
 - A live backup and restore on a Linux control plane (verified on Windows only).
 - A third public region and a custom domain.

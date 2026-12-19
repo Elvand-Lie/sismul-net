@@ -20,7 +20,8 @@ document.addEventListener('click', (event) => {
 
   // The configuration is downloaded from page memory; no URL ever serves it.
   if (event.target.closest('[data-download-config]')) {
-    const url = URL.createObjectURL(new Blob([config.value], { type: 'text/plain' }));
+    // Not text/plain: Android Chrome would save it as .conf.txt, which WireGuard won't import.
+    const url = URL.createObjectURL(new Blob([config.value], { type: 'application/octet-stream' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = config.dataset.filename;
