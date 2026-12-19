@@ -1,0 +1,15 @@
+# SismulNet control plane. Only port 443 is open in Azure, so the certificate
+# comes through the TLS-ALPN challenge; Vercel (sismul-net.vercel.app) forwards here.
+{
+	auto_https disable_redirects
+}
+130-33-99-47.sslip.io {
+	tls {
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy 127.0.0.1:8081
+}

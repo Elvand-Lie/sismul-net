@@ -76,7 +76,8 @@ server pengelola di Linux dengan Caddy, penambahan wilayah, dan pemulihan basis 
 
 Dokumen lain: [panduan pengguna dan admin](docs/MANUAL.md),
 [kebijakan akun dan data](docs/POLICIES.md),
-[perbedaan dari proposal](docs/DEVIATIONS.md), dan
+[perbedaan dari proposal](docs/DEVIATIONS.md),
+[control plane di VM Tokyo](docs/CONTROL_PLANE.md) (aktif 24 jam di https://sismul-net.vercel.app/), dan
 [status terhadap proposal](docs/PROPOSAL_STATUS.md).
 
 ## Pengujian

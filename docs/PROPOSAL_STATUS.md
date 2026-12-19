@@ -25,7 +25,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 Novembe
 | Requirement | Status | Notes |
 |---|---|---|
 | Web management layer on WireGuard (no new VPN protocol) | Live | |
-| Usable from desktop and phone browsers | Live (desktop) / Local (phone layout) | Responsive layout verified in a browser at 1280 px and 390 px (iPhone 12 Pro). Remote: on 19 December a physical Android phone used the app over HTTPS through the codespace URL, created a device and connected through Tokyo. A permanent public address still needs a VPS and domain. |
+| Usable from desktop and phone browsers | Live (desktop) / Local (phone layout) | Responsive layout verified in a browser at 1280 px and 390 px (iPhone 12 Pro). Remote: on 19 December a physical Android phone used the app over HTTPS through the codespace URL, created a device and connected through Tokyo. Permanent public address since 19 December: https://sismul-net.vercel.app/ (`docs/CONTROL_PLANE.md`). |
 | Control plane / data plane separation; client traffic never via control plane | Live | Client traffic exits through the node's NAT; the control plane only manages. |
 | Real tunnels on a real server, not CRUD only | Live | Full-tunnel web-issued client: HTTPS + DNS through WireGuard/NAT, 2.3 MB transferred. |
 | Multimedia: interactive dashboard, region visualisation, charts, device icons, QR code, activity/error indicators | Live | Topology SVG, region cards, transfer bar chart, icons, QR, pulse indicators, HTMX status. |
@@ -111,7 +111,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 Novembe
 | Stages 1-4 (design, control plane with FakeDriver, real node, reconciler) | Live |
 | Stage 5: more regions on public VPS | Remote: three public regions, Tokyo, Auckland and Seoul, managed from one control plane. On Seoul a device created through the app became active on the node and was removed on revoke. Earlier: Tokyo and Auckland managed from one control plane through the management tunnel; a device added through the app appeared as a peer on Tokyo, and one added through the `app.github.dev` URL appeared on Auckland; both were removed on revoke, and a cross-site revoke was refused (403). On 19 December an Android phone connected through Tokyo: the device was created in the phone's browser through the `app.github.dev` URL, the QR code imported into the WireGuard app, and with the full tunnel on, ifconfig.me showed Tokyo's address 130.33.99.47 and YouTube served the Japan charts; the node counted 5.1 MB to the phone and 1.7 MB from it. Reconciler interval 30 s there (`reconcile_interval_seconds`). |
 | Stage 6: hardening, QR, visualisation, attribution, desktop/mobile UI, functional tests | Live |
-| Caddy + TLS + systemd deployment | Local: Caddyfile validated by Caddy, units validated by systemd. **Blocked**: control-plane VPS and a domain name. |
+| Caddy + TLS + systemd deployment | Remote: since 19 December the control plane runs 24/7 on the Tokyo VM under systemd, PostgreSQL local, Caddy with a Let's Encrypt certificate for `130-33-99-47.sslip.io`, daily backup timer; Vercel forwards https://sismul-net.vercel.app/ to it. Through that address a device on each of Tokyo, Auckland and Seoul went active and was revoked, and a cross-site revoke was refused (403). See `docs/CONTROL_PLANE.md`. |
 | Documentation: run, migrate, add node, provision, backup/restore, state vs activity | Done: [DEPLOYMENT.md](DEPLOYMENT.md), [DEMO.md](DEMO.md), README, user and admin guide [MANUAL.md](MANUAL.md) |
 | Account and data policies (registration, forgotten password, retention) | Done: [POLICIES.md](POLICIES.md) |
 | Differences from the proposal, for the final report | Done: [DEVIATIONS.md](DEVIATIONS.md) |
@@ -135,10 +135,10 @@ Tokyo and Auckland.
 
 ## Remaining external requirements
 
-1. **A permanent control-plane VPS.** The codespace is for demonstrations only: it is
-   stopped between demos and its database lasts only as long as the codespace.
-2. **A domain name** pointing at the control-plane VPS (for Caddy's certificate and
-   phone access).
+None. The control plane runs on the Tokyo VM (Azure free size) and the public address
+is https://sismul-net.vercel.app/; the certificate uses the free `sslip.io` name for
+Tokyo's IP, so no domain was bought. Seoul is paid from student credit and is planned
+to be deleted after the demonstration month.
 
 Historical stage reports (`STAGE*`, `DEVICE_*`, `CLIENT_TEST_*`, `SETUP.md`) describe the
 earlier prototype and its `scripts/ubuntu` helpers, which were replaced by

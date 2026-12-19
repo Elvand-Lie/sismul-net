@@ -75,17 +75,7 @@ private when nobody outside needs it.
 
 ## Public address on Vercel
 
-https://sismul-net.vercel.app/ is a pure proxy to the codespace's port 8081
-(`vercel.json`, no build). Two details make it work:
-
-- The port must be **public** (`gh codespace ports visibility 8081:public -c NAME`):
-  Vercel cannot sign in to GitHub.
-- GitHub shows browsers a "development port" warning page before a public port, and
-  its Continue button leaves Vercel. The Vercel route sets
-  `X-Tunnel-Skip-AntiPhishing-Page: true` on every forwarded request, which skips it.
-
-The dashboard is only up while the codespace runs, and the codespace's name is part of
-the destination: after creating a new codespace, update `vercel.json` and run
-`vercel deploy --prod`. The app sees the original browser `Origin` and
-`Sec-Fetch-Site: same-origin`, so its cross-origin protection keeps working; a
-cross-site request through Vercel was refused with 403 on 19 December 2026.
+Until 19 December 2026 https://sismul-net.vercel.app/ forwarded to this codespace.
+The control plane now runs 24/7 on the Tokyo VM instead (`docs/CONTROL_PLANE.md`), and
+the codespace is a development environment only. Do not run `start.sh` while Tokyo is
+the control plane: both would use the same management WireGuard key.
