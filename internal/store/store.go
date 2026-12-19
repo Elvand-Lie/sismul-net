@@ -27,6 +27,10 @@ var ErrFull = errors.New("no free addresses on this node")
 // It is an activity hint, not a WireGuard session state.
 var ActivityWindow = 180 * time.Second
 
+// ObservationWindow is how old the reconciler's last look at a peer may be before
+// the peer shows as "not observed recently". It must exceed the reconcile interval.
+var ObservationWindow = 20 * time.Second
+
 type Store struct{ DB *sql.DB }
 type Node struct {
 	ID, Region, Endpoint, PublicKey, Subnet, LastError string
@@ -297,7 +301,7 @@ func (d Device) Activity() string {
 	if d.State == "revoked" {
 		return "peer removed"
 	}
-	if d.NodeError != "" || d.LastObserved.Valid && time.Since(d.LastObserved.Time) > 20*time.Second {
+	if d.NodeError != "" || d.LastObserved.Valid && time.Since(d.LastObserved.Time) > ObservationWindow {
 		return "not observed recently"
 	}
 	if d.LastHandshake == 0 || !d.LastObserved.Valid {

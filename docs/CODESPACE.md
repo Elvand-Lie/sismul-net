@@ -19,8 +19,10 @@ port forwarding (`https://<codespace>-8081.app.github.dev`), which terminates TL
 the app listens on 127.0.0.1:8081 with secure cookies. Observed on 19 December 2026:
 the forwarder rewrites `Host` and a same-origin `Origin` to `localhost:8081`, keeps a
 foreign `Origin` and `Sec-Fetch-Site` (so cross-site form posts are still refused),
-and passes `X-Forwarded-For` as the client sent it (so the login limit per account,
-not per address, is what stops password guessing).
+and passes `X-Forwarded-For` as the client sent it. The app therefore does not trust
+that header: all visitors share the 127.0.0.1 login-rate buckets, which keeps password
+guessing capped but lets a stranger lock logins for 15 minutes while the port is
+public (rerun `start.sh` to clear it).
 
 Limitation: a codespace cannot receive UDP, so a node behind NAT (the WSL laptop
 node, 10.8.1.0/24) cannot join this control plane. It stays on the local Windows

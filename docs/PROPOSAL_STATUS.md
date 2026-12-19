@@ -108,7 +108,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 Novembe
 | Requirement | Status |
 |---|---|
 | Stages 1-4 (design, control plane with FakeDriver, real node, reconciler) | Live |
-| Stage 5: more regions on public VPS | Remote: Tokyo and Auckland managed from one control plane through the management tunnel; a device added through the app appeared as a peer on Tokyo and was removed on revoke (Auckland: status and management access checked, no device yet; no real client has connected through either node yet). Reconciler interval 30 s there (`reconcile_interval_seconds`). |
+| Stage 5: more regions on public VPS | Remote: Tokyo and Auckland managed from one control plane through the management tunnel; a device added through the app appeared as a peer on Tokyo, and one added through the `app.github.dev` URL appeared on Auckland; both were removed on revoke, and a cross-site revoke was refused (403). No real client has connected through either node yet. Reconciler interval 30 s there (`reconcile_interval_seconds`). |
 | Stage 6: hardening, QR, visualisation, attribution, desktop/mobile UI, functional tests | Live |
 | Caddy + TLS + systemd deployment | Local: Caddyfile validated by Caddy, units validated by systemd. **Blocked**: control-plane VPS and a domain name. |
 | Documentation: run, migrate, add node, provision, backup/restore, state vs activity | Done: [DEPLOYMENT.md](DEPLOYMENT.md), [DEMO.md](DEMO.md), README |

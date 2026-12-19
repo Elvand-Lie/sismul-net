@@ -204,6 +204,10 @@ func runApplication(config ApplicationConfig, hosted bool) error {
 	if config.ActivityWindowSeconds > 0 {
 		store.ActivityWindow = time.Duration(config.ActivityWindowSeconds) * time.Second
 	}
+	if config.ReconcileIntervalSeconds > 0 {
+		// Two intervals, so a peer seen on the last cycle never flickers to stale.
+		store.ObservationWindow = max(store.ObservationWindow, 2*time.Duration(config.ReconcileIntervalSeconds)*time.Second)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	startup, cancel := context.WithTimeout(ctx, 15*time.Second)

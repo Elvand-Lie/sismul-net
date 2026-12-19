@@ -38,13 +38,14 @@ if ((${#missing[@]})); then
 fi
 
 # Fail before touching anything if a node entry would produce a broken or injected
-# wg-quick/ssh line (PostUp runs as root through a shell).
+# wg-quick/ssh line (PostUp runs as root through a shell). \A and \z, because
+# jq's $ also matches before a trailing newline.
 jq -e 'type == "array" and length > 0 and all(.[];
-	(.id | test("^[a-z0-9][a-z0-9-]*$")) and
-	(.subnet | test("^10\\.8\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.0/24$")) and
-	(.public_key | test("^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$")) and
-	(.endpoint | test("^[A-Za-z0-9.-]+:[0-9]{1,5}$")) and
-	(.region | test("^[^\\n\\r]{1,40}$")))' <<< "$SISMULNET_NODES" > /dev/null ||
+	(.id | test("\\A[a-z0-9][a-z0-9-]*\\z")) and
+	(.subnet | test("\\A10\\.8\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.0/24\\z")) and
+	(.public_key | test("\\A[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=\\z")) and
+	(.endpoint | test("\\A[A-Za-z0-9.-]+:[0-9]{1,5}\\z")) and
+	(.region | test("\\A[^\\n\\r]{1,40}\\z")))' <<< "$SISMULNET_NODES" > /dev/null ||
 	{ echo 'SISMULNET_NODES is not a valid node list (see docs/CODESPACE.md)' >&2; exit 1; }
 
 STATE=$HOME/.sismulnet
@@ -102,16 +103,17 @@ echo '== configuration'
 host="${CODESPACE_NAME:?not in a codespace}-8081.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
 # GitHub's forwarder rewrites Host (and a same-origin Origin) to localhost:8081,
 # which the app always accepts; the public name is listed for completeness.
-# It passes X-Forwarded-For exactly as the client sent it, so trusting it gives
-# honest users their own login-rate bucket (instead of one shared 127.0.0.1
-# bucket anyone could exhaust) while the per-account limit still stops guessing.
+# X-Forwarded-For is deliberately NOT trusted: the forwarder passes it exactly as
+# the client sent it, and the login limiter is keyed by client IP, so trusting it
+# would let anyone guess passwords without limit. Every visitor therefore shares
+# the 127.0.0.1 buckets: guessing stays capped, at the cost that a stranger can
+# lock logins for 15 minutes while the port is public (restart the app to clear).
 jq -n --rawfile pw "$STATE/db-password" \
 	--arg host "$host" --arg ssh "$STATE/ssh/config" --argjson nodes "$SISMULNET_NODES" '{
 	database_url: ("postgres://sismulnet_app:" + ($pw | rtrimstr("\n") | @uri) + "@127.0.0.1:5432/sismulnet?sslmode=disable"),
 	listen: "127.0.0.1:8081",
 	secure_cookies: true,
 	allowed_hosts: [$host],
-	trusted_proxies: ["127.0.0.1"],
 	activity_window_seconds: 180,
 	reconcile_interval_seconds: 30,
 	nodes: [$nodes[] | {
@@ -126,16 +128,25 @@ echo '== build and start'
 go build -o "$STATE/sismulnet" .
 # Stop a previous instance and wait for its graceful shutdown (up to 5 s) to free
 # the port, then start detached so it outlives postStartCommand and SSH shells.
-if [[ -s $STATE/sismulnet.pid ]] && kill -0 "$(< "$STATE/sismulnet.pid")" 2> /dev/null; then
-	old=$(< "$STATE/sismulnet.pid")
-	kill "$old"
+# The PID file survives a codespace stop/start while PIDs restart, so check the
+# process name (not /proc/PID/exe: go build has just replaced the binary).
+old=$(cat "$STATE/sismulnet.pid" 2> /dev/null || true)
+if [[ $old =~ ^[0-9]+$ && -r /proc/$old/comm && $(< "/proc/$old/comm") == sismulnet ]]; then
+	kill "$old" 2> /dev/null || true
 	for _ in $(seq 1 40); do kill -0 "$old" 2> /dev/null || break; sleep 0.2; done
+	kill -9 "$old" 2> /dev/null || true
 fi
 setsid "$STATE/sismulnet" -config "$STATE/application.json" < /dev/null >> "$STATE/sismulnet.log" 2>&1 &
 pid=$!
 echo "$pid" > "$STATE/sismulnet.pid"
-sleep 3
-if ! kill -0 "$pid" 2> /dev/null || ! curl -fsS --max-time 20 -o /dev/null http://127.0.0.1:8081/healthz; then
+# Ready once /healthz answers; fail fast if the process dies (about 30 s at most).
+ready=no
+for _ in $(seq 1 30); do
+	kill -0 "$pid" 2> /dev/null || break
+	if curl -fsS --max-time 20 -o /dev/null http://127.0.0.1:8081/healthz 2> /dev/null; then ready=yes; break; fi
+	sleep 1
+done
+if [[ $ready != yes ]]; then
 	tail -n 20 "$STATE/sismulnet.log" >&2
 	exit 1
 fi
