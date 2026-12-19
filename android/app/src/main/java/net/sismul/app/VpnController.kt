@@ -119,8 +119,8 @@ class VpnController(context: Context) {
     suspend fun connect(primary: String) = withContext(Dispatchers.IO) {
         _ui.value = VpnUi(Phase.CONNECTING, primary, regionName(primary))
         try {
-            ensureConfig(primary)
-            fallbackFor(primary)?.let { runCatching { ensureConfig(it.id) } }
+            ensureConfig(primary, spare = false)
+            fallbackFor(primary)?.let { runCatching { ensureConfig(it.id, spare = true) } }
             up(primary, null)
         } catch (e: Exception) {
             _ui.value = VpnUi(Phase.ERROR, primary, regionName(primary), note = message(e))
@@ -134,11 +134,13 @@ class VpnController(context: Context) {
         _ui.value = VpnUi(regionId = _ui.value.regionId, regionName = _ui.value.regionName)
     }
 
-    private fun ensureConfig(region: String) {
+    /** A spare is fetched together with the main region so failover works without the server. */
+    private fun ensureConfig(region: String, spare: Boolean) {
         if (prefs.contains("config_$region")) return
         val c = cookie ?: throw SignedOut()
         val csrf = api.session(c).csrf
-        val config = api.createDevice(c, csrf, region, "Android " + regionName(region))
+        val name = "Android " + regionName(region) + if (spare) " (cadangan)" else ""
+        val config = api.createDevice(c, csrf, region, name)
         prefs.edit().putString("config_$region", config).apply()
     }
 

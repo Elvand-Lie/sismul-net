@@ -5,7 +5,7 @@ import "strings"
 // Labels are translated at render time so stored values and API responses stay stable.
 var webLabels = map[string]string{
 	"pending":               "Menunggu",
-	"active":                "Aktif",
+	"active":                "Terdaftar", // key installed on the node; live use is "active recently"
 	"revoking":              "Sedang dicabut",
 	"revoked":               "Dicabut",
 	"removed":               "Dihapus",

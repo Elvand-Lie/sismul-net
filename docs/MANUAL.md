@@ -37,14 +37,14 @@ Halaman berikutnya menampilkan konfigurasi **satu kali saja**:
 SismulNet tidak menyimpan kunci privat. Setelah halaman ditutup, konfigurasi tidak bisa
 ditampilkan lagi.
 
-Status perangkat berubah dari **Menunggu** menjadi **Aktif** setelah node memasang peer,
+Status perangkat berubah dari **Menunggu** menjadi **Terdaftar** setelah node memasang peer,
 biasanya dalam beberapa detik. Baru setelah itu tunnel bisa tersambung.
 
 ### Aplikasi Android (sekali ketuk)
 
 Pasang `SismulNet.apk`, lalu masuk dengan akun yang sama. Pilih wilayah dan ketuk
 tombol besar. Saat pertama kali, Android meminta izin VPN; aplikasi lalu membuat dua
-perangkat di dasbor ("Android Tokyo" dan cadangannya, "Android Auckland") dan
+perangkat di dasbor ("Android Tokyo" dan "Android Auckland (cadangan)") dan
 menyimpan konfigurasinya di ponsel. Berikutnya cukup satu ketukan, bahkan tanpa
 masuk lagi. Jika server wilayah tidak merespons selama 3 menit, aplikasi otomatis
 pindah ke wilayah cadangan. Jika perangkat dicabut di web, ketuk **Buat ulang
@@ -73,7 +73,7 @@ yang sedang dibuka bisa disimpan sebagai bookmark.
 
 | Indikator | Arti |
 |---|---|
-| Menunggu / Aktif / Sedang dicabut / Dicabut | Status peer di node. |
+| Menunggu / Terdaftar / Sedang dicabut / Dicabut | Status peer di node. **Terdaftar** berarti kunci perangkat ada di daftar izin node, bukan berarti sedang terhubung. |
 | Baru aktif (titik hijau berdenyut) | Ada handshake WireGuard dalam beberapa menit terakhir. |
 | Tidak aktif / Belum pernah terdeteksi | Peer terpasang, tetapi tidak ada handshake baru-baru ini, atau belum pernah sama sekali. |
 | Belum terpantau | Node belum bisa dihubungi baru-baru ini, jadi aktivitas tidak diketahui. |

@@ -7,7 +7,7 @@
   <h2 class="h5 mt-4">Cara kerja</h2>
   <ol class="small">
    <li>Aplikasi mencatat permintaan pemasangan atau pencabutan perangkat di PostgreSQL dan memberi tahu proses sinkronisasi node.</li>
-   <li>Setiap node punya satu proses sinkronisasi yang memeriksa peer WireGuard lewat SSH terbatas. Status berubah menjadi <strong>Aktif</strong> atau <strong>Dicabut</strong> setelah node mengonfirmasi perubahan.</li>
+   <li>Setiap node punya satu proses sinkronisasi yang memeriksa peer WireGuard lewat SSH terbatas. Status berubah menjadi <strong>Terdaftar</strong> (kunci perangkat terpasang di node) atau <strong>Dicabut</strong> setelah node mengonfirmasi perubahan. Kolom aktivitas menunjukkan apakah perangkat sedang terhubung.</li>
    <li>Jika SSH terputus atau node dimulai ulang, permintaan tetap tersimpan. Aplikasi mencatat kesalahan dan mencoba lagi.</li>
    <li>Peer yang ada di node tanpa catatan di SismulNet dilaporkan sebagai peer di luar pengelolaan. Penghapusan memerlukan tindakan admin.</li>
    <li>Trafik VPN mengalir langsung dari perangkat ke node. Aplikasi web menangani pengelolaannya.</li>

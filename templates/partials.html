@@ -37,7 +37,7 @@
      <dt>Subnet</dt><dd><code>{{.Node.Subnet}}</code></dd>
      <dt>Endpoint</dt><dd><code>{{.Node.Endpoint}}</code></dd>
      <dt>Peer pada node</dt><dd>{{if .Status.Observed}}{{.Status.PeerCount}}{{else}}Belum terpantau{{end}}</dd>
-     <dt>Peer terkelola</dt><dd>{{.Summary.Active}} aktif · {{.Summary.Pending}} menunggu</dd>
+     <dt>Peer terkelola</dt><dd>{{.Summary.Active}} terdaftar · {{.Summary.Pending}} menunggu</dd>
      <dt>Sinkron terakhir</dt><dd>{{if .Node.LastObserved.Valid}}{{when .Node.LastObserved.Time}}{{else}}Belum pernah{{end}}</dd>
     </dl>
     <p class="small text-body-secondary mb-0">{{label .Status.Detail}}</p>

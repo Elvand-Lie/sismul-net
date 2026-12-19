@@ -24,7 +24,7 @@ Panduan demo lama dengan node WSL2 di laptop ada di riwayat Git (sebelum 19 Dese
 2. **Masuk** sebagai pengguna. Dasbor: peta wilayah (Tokyo, Auckland, Seoul) dengan
    status langsung, tabel perangkat dengan pencarian dan filter.
 3. **Tambah perangkat** dari ponsel: pilih Tokyo, **Seluruh trafik internet**. Pindai
-   kode QR di aplikasi WireGuard. Status berubah **Menunggu → Aktif** tanpa memuat ulang
+   kode QR di aplikasi WireGuard. Status berubah **Menunggu → Terdaftar** tanpa memuat ulang
    halaman (HTMX).
 4. Buka ifconfig.me atau YouTube di ponsel: alamat IP Tokyo (130.33.99.47), tren
    YouTube Jepang. Di detail perangkat tampil jabat tangan dan transfer.

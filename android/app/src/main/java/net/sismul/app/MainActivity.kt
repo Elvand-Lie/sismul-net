@@ -103,7 +103,7 @@ class MainActivity : AppCompatActivity() {
             b.regions.addView(chip)
         }
         val fb = vpn.selectedRegion?.let { vpn.fallbackFor(it) }
-        b.fallback.text = if (fb != null) "Jika server tidak merespons, otomatis pindah ke ${fb.name}." else ""
+        b.fallback.text = if (fb != null) "Jika server tidak merespons, otomatis pindah ke ${fb.name}. Perangkat cadangan \"Android ${fb.name} (cadangan)\" dibuat otomatis saat pertama terhubung." else ""
     }
 
     private fun pick(region: String) {

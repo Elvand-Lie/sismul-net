@@ -10,8 +10,8 @@ android {
         applicationId = "net.sismul.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         buildConfigField("String", "SERVER", "\"https://sismul-net.vercel.app\"")
     }
     buildFeatures { buildConfig = true; viewBinding = true }

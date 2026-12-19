@@ -213,7 +213,7 @@ func TestDeviceOwnershipOneTimeConfigAndRevoke(t *testing.T) {
 	}
 	w.worker.Once(ctx)
 	poll = user.do("GET", "/devices/"+id+"/status", nil, map[string]string{"HX-Request": "true"})
-	if strings.Contains(poll.Body.String(), "hx-trigger") || !strings.Contains(poll.Body.String(), `data-state="active">Aktif<`) {
+	if strings.Contains(poll.Body.String(), "hx-trigger") || !strings.Contains(poll.Body.String(), `data-state="active">Terdaftar<`) {
 		t.Fatal("active status fragment should stop polling")
 	}
 	detail := user.do("GET", "/devices/"+id, nil, nil).Body.String()
