@@ -7,6 +7,8 @@
   // The management tunnel is a kernel WireGuard interface inside the container.
   "runArgs": ["--cap-add=NET_ADMIN", "--device=/dev/net/tun"],
   "hostRequirements": { "cpus": 2 },
+  // Lets the operator check the tunnel and logs with `gh codespace ssh`.
+  "features": { "ghcr.io/devcontainers/features/sshd:1": {} },
   "postCreateCommand": "sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends postgresql wireguard-tools iproute2 openssh-client jq",
   "postStartCommand": "bash scripts/codespace/start.sh",
   "forwardPorts": [8081],
