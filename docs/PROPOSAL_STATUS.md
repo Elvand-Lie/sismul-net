@@ -100,7 +100,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 Novembe
 |---|---|
 | Create → config → connect → traffic through node → correct status → revoke | Live |
 | Node unreachable: revoking/pending retried | Live |
-| Node reboot loses runtime peers → restored | Live (boot-time `restore` + reconciler) |
+| Node reboot loses runtime peers → restored | Live (boot-time `restore` + reconciler). Remote on 19 December: the Seoul VM was restarted through Azure with an active app-created device; the peer was back on `wg0` within the first minute of uptime, all 19 `verify-node.sh` checks passed, the control plane saw it again, and a revoke afterwards removed it. |
 | Peer without record → drift list, not deleted | Live |
 | Control plane restart keeps state | Live |
 
