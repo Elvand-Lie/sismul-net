@@ -79,3 +79,7 @@ Until 19 December 2026 https://sismul-net.vercel.app/ forwarded to this codespac
 The control plane now runs 24/7 on the Tokyo VM instead (`docs/CONTROL_PLANE.md`), and
 the codespace is a development environment only. Do not run `start.sh` while Tokyo is
 the control plane: both would use the same management WireGuard key.
+
+On 19 December 2026 the `SISMULNET_MGMT_WG_KEY` Codespaces secret was removed, so
+`start.sh` (which runs on every codespace start) now stops harmlessly with "missing
+Codespaces secrets". The key is kept outside Git with the other node secrets.
