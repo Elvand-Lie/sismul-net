@@ -72,3 +72,20 @@ starts the app. Check the tunnel with `sudo wg show sn-mgmt` (a recent handshake
 node). Public port visibility exposes the login page, `/about` and `/healthz` (each
 region's state, WireGuard public key and peer count) to anyone with the URL; leave it
 private when nobody outside needs it.
+
+## Public address on Vercel
+
+https://sismul-net.vercel.app/ is a pure proxy to the codespace's port 8081
+(`vercel.json`, no build). Two details make it work:
+
+- The port must be **public** (`gh codespace ports visibility 8081:public -c NAME`):
+  Vercel cannot sign in to GitHub.
+- GitHub shows browsers a "development port" warning page before a public port, and
+  its Continue button leaves Vercel. The Vercel route sets
+  `X-Tunnel-Skip-AntiPhishing-Page: true` on every forwarded request, which skips it.
+
+The dashboard is only up while the codespace runs, and the codespace's name is part of
+the destination: after creating a new codespace, update `vercel.json` and run
+`vercel deploy --prod`. The app sees the original browser `Origin` and
+`Sec-Fetch-Site: same-origin`, so its cross-origin protection keeps working; a
+cross-site request through Vercel was refused with 403 on 19 December 2026.

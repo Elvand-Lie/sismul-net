@@ -1,3 +1,15 @@
 {
-  "framework": "go"
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "mkdir -p vercel-proxy && echo SismulNet > vercel-proxy/.keep",
+  "outputDirectory": "vercel-proxy",
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "https://obscure-space-pancake-q7p97jxw7x95cx7w6-8081.app.github.dev/$1",
+      "transforms": [
+        { "type": "request.headers", "op": "set", "target": { "key": "X-Tunnel-Skip-AntiPhishing-Page" }, "args": "true" }
+      ]
+    }
+  ]
 }
