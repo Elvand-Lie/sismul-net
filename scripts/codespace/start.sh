@@ -58,11 +58,11 @@ echo '== PostgreSQL'
 sudo service postgresql start
 [[ -s $STATE/db-password ]] || head -c 24 /dev/urandom | base64 | tr -d '/+=' > "$STATE/db-password"
 password=$(< "$STATE/db-password")
-if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='sismulnet_app'" | grep -q 1; then
-	sudo -u postgres psql -q -c "CREATE ROLE sismulnet_app LOGIN PASSWORD '$password'"
+if ! sudo runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='sismulnet_app'" | grep -q 1; then
+	sudo runuser -u postgres -- psql -q -c "CREATE ROLE sismulnet_app LOGIN PASSWORD '$password'"
 fi
-if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='sismulnet'" | grep -q 1; then
-	sudo -u postgres createdb --owner sismulnet_app sismulnet
+if ! sudo runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_database WHERE datname='sismulnet'" | grep -q 1; then
+	sudo runuser -u postgres -- createdb --owner sismulnet_app sismulnet
 fi
 
 echo '== configuration'
