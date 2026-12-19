@@ -16,7 +16,11 @@ Why a codespace works: the management tunnel is dialled *from* the control plane
 management peer without an endpoint, so the codespace needs no inbound port and its
 changing egress IP does not matter. The dashboard is reached through GitHub's HTTPS
 port forwarding (`https://<codespace>-8081.app.github.dev`), which terminates TLS;
-the app listens on 127.0.0.1:8081 with secure cookies and checks the Host header.
+the app listens on 127.0.0.1:8081 with secure cookies. Observed on 19 December 2026:
+the forwarder rewrites `Host` and a same-origin `Origin` to `localhost:8081`, keeps a
+foreign `Origin` and `Sec-Fetch-Site` (so cross-site form posts are still refused),
+and passes `X-Forwarded-For` as the client sent it (so the login limit per account,
+not per address, is what stops password guessing).
 
 Limitation: a codespace cannot receive UDP, so a node behind NAT (the WSL laptop
 node, 10.8.1.0/24) cannot join this control plane. It stays on the local Windows
@@ -53,7 +57,7 @@ Tokyo is an ARM VM: build the helper with `GOARCH=arm64`.
 ## Demo day
 
 ```powershell
-gh codespace create -R Elvand-Lie/sismul-net -b codespace-control-plane -m basicLinux32gb --idle-timeout 30m
+gh codespace create -R Elvand-Lie/sismul-net -m basicLinux32gb --idle-timeout 30m
 gh codespace ssh -c <name> -- tail -n 20 ~/.sismulnet/sismulnet.log
 gh codespace ports visibility 8081:public -c <name>   # only while phones must reach it
 gh codespace stop -c <name>                            # after the demo
@@ -62,5 +66,6 @@ gh codespace stop -c <name>                            # after the demo
 `start.sh` runs at every start: it rebuilds the tunnel, starts PostgreSQL, writes
 `~/.sismulnet/application.json` (`reconcile_interval_seconds: 30`, as proposed) and
 starts the app. Check the tunnel with `sudo wg show sn-mgmt` (a recent handshake per
-node). Public port visibility exposes only the login page; leave it private when
-nobody outside needs it.
+node). Public port visibility exposes the login page, `/about` and `/healthz` (each
+region's state, WireGuard public key and peer count) to anyone with the URL; leave it
+private when nobody outside needs it.

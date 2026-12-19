@@ -2,7 +2,8 @@
 
 Checklist against the original proposal *Platform Manajemen Jaringan Privat
 Multi-Region Berbasis VPS dan VPN (SismulNet)*. Last updated 19 December 2026.
-Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
+Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 November) and
+[CODESPACE.md](CODESPACE.md) (remote, 19 December).
 
 **Status values**
 
@@ -107,7 +108,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 | Requirement | Status |
 |---|---|
 | Stages 1-4 (design, control plane with FakeDriver, real node, reconciler) | Live |
-| Stage 5: more regions on public VPS | Remote: Tokyo and Auckland managed from one control plane through the management tunnel; a device added in the dashboard appeared as a peer on Tokyo and was removed on revoke. Reconciler interval 30 s there (`reconcile_interval_seconds`). |
+| Stage 5: more regions on public VPS | Remote: Tokyo and Auckland managed from one control plane through the management tunnel; a device added through the app appeared as a peer on Tokyo and was removed on revoke (Auckland: status and management access checked, no device yet; no real client has connected through either node yet). Reconciler interval 30 s there (`reconcile_interval_seconds`). |
 | Stage 6: hardening, QR, visualisation, attribution, desktop/mobile UI, functional tests | Live |
 | Caddy + TLS + systemd deployment | Local: Caddyfile validated by Caddy, units validated by systemd. **Blocked**: control-plane VPS and a domain name. |
 | Documentation: run, migrate, add node, provision, backup/restore, state vs activity | Done: [DEPLOYMENT.md](DEPLOYMENT.md), [DEMO.md](DEMO.md), README |
@@ -116,7 +117,9 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md).
 
 1. **A permanent control-plane VPS.** The codespace is for demonstrations only: it is
    stopped between demos and its database lasts only as long as the codespace.
-2. **A domain name** pointing at the control-plane VPS (for Caddy's certificate and
+2. **A third public region.** The WSL node cannot join the codespace control plane
+   (it is behind NAT), so only Tokyo and Auckland are managed remotely.
+3. **A domain name** pointing at the control-plane VPS (for Caddy's certificate and
    phone access).
 
 Historical stage reports (`STAGE*`, `DEVICE_*`, `CLIENT_TEST_*`, `SETUP.md`) describe the

@@ -5,7 +5,7 @@
   "name": "SismulNet control plane (demo)",
   "image": "mcr.microsoft.com/devcontainers/go:1.25",
   // The management tunnel is a kernel WireGuard interface inside the container.
-  "runArgs": ["--cap-add=NET_ADMIN", "--device=/dev/net/tun"],
+  "runArgs": ["--cap-add=NET_ADMIN"],
   "hostRequirements": { "cpus": 2 },
   // Lets the operator check the tunnel and logs with `gh codespace ssh`.
   "features": { "ghcr.io/devcontainers/features/sshd:1": {} },

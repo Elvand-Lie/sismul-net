@@ -139,7 +139,10 @@ func (w *Worker) Once(ctx context.Context) error {
 		}
 		return tx.Commit()
 	}
-	mutated := false
+	// mutated: this cycle made its one remote change. backlog: another peer still
+	// needs one. progressed: the change was confirmed, so waking again is not a hot
+	// loop on a failing peer.
+	mutated, backlog, progressed := false, false, false
 	for _, device := range devices {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -155,6 +158,7 @@ func (w *Worker) Once(ctx context.Context) error {
 		// One remote change per transaction keeps a slow batch from rolling back forever.
 		// Least-attempted peers go first, so one failing device does not block the rest.
 		if needsChange && mutated {
+			backlog = true
 			continue
 		}
 		if needsChange {
@@ -183,6 +187,7 @@ func (w *Worker) Once(ctx context.Context) error {
 			continue
 		}
 		if action != "" {
+			progressed = true
 			expected := "revoking"
 			if action == "active" {
 				expected = device.State
@@ -250,7 +255,14 @@ func (w *Worker) Once(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	if backlog && progressed {
+		// Drain queued changes now instead of one per interval (30 s on remote nodes).
+		w.Wake()
+	}
+	return nil
 }
 
 // removeRequestedDrift executes at most one pending administrator request per cycle.
