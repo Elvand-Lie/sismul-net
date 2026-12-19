@@ -1,0 +1,16 @@
+{
+  // Demonstration control plane in a GitHub Codespace: PostgreSQL, the Go app and
+  // the WireGuard management tunnel to the real nodes. Secrets come from Codespaces
+  // secrets (see docs/CODESPACE.md); nothing secret is stored in the repository.
+  "name": "SismulNet control plane (demo)",
+  "image": "mcr.microsoft.com/devcontainers/go:1.25",
+  // The management tunnel is a kernel WireGuard interface inside the container.
+  "runArgs": ["--cap-add=NET_ADMIN", "--device=/dev/net/tun"],
+  "hostRequirements": { "cpus": 2 },
+  "postCreateCommand": "sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends postgresql wireguard-tools iproute2 openssh-client jq",
+  "postStartCommand": "bash scripts/codespace/start.sh",
+  "forwardPorts": [8081],
+  "portsAttributes": {
+    "8081": { "label": "SismulNet", "onAutoForward": "silent" }
+  }
+}

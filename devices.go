@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/netip"
 	"strconv"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	qrcode "github.com/skip2/go-qrcode"
@@ -38,7 +37,7 @@ type lifecycleStep struct{ Name, Class string }
 // do not open extra SSH sessions to the node.
 func (a *webApp) nodeStatus(c *gin.Context, id string) node.Status {
 	if w := a.workers[id]; w != nil {
-		if s, ok := w.Observed(15 * time.Second); ok {
+		if s, ok := w.Observed(w.FreshFor()); ok {
 			return s
 		}
 	}

@@ -121,6 +121,8 @@ install_account sismul-status "${STATUS_KEY_FILE:-}" /usr/local/libexec/sismulne
 install_account sismul-manage "${MANAGE_KEY_FILE:-}" /usr/local/libexec/sismulnet-manage-ssh
 
 echo '== peer helper (wgctrl, CAP_NET_ADMIN, no sudo)'
+# Fresh cloud images do not ship /usr/local/libexec (the WSL prototype had it).
+install -d -o root -g root -m 755 /usr/local/libexec
 install -o root -g sismulnet-wg -m 750 "$SOURCE/sismulnet-peerctl" /usr/local/libexec/sismulnet-peerctl
 setcap cap_net_admin+ep /usr/local/libexec/sismulnet-peerctl
 install -d -o sismul-manage -g sismul-manage -m 700 /var/lib/sismulnet-peers

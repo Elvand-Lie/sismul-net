@@ -20,14 +20,36 @@ type Worker struct {
 	Store  *store.Store
 	NodeID string
 	Driver node.NodeDriver
-	wake   chan struct{}
+	// Interval is the periodic check between wake signals. Each check is one SSH
+	// status call to the node, so remote VPS nodes use a longer interval than the
+	// local prototype. Zero means DefaultInterval.
+	Interval time.Duration
+	wake     chan struct{}
 
 	mu   sync.Mutex
 	last node.Status // latest observation, reused by dashboards instead of extra SSH calls
 }
 
+// DefaultInterval keeps the local demo responsive; wake signals make changes
+// apply immediately either way.
+const DefaultInterval = 3 * time.Second
+
 func New(s *store.Store, id string, d node.NodeDriver) *Worker {
 	return &Worker{Store: s, NodeID: id, Driver: d, wake: make(chan struct{}, 1)}
+}
+
+func (w *Worker) interval() time.Duration {
+	if w.Interval <= 0 {
+		return DefaultInterval
+	}
+	return w.Interval
+}
+
+// FreshFor is how long an observation counts as current: two check intervals, and
+// at least 15 seconds, so dashboard polling never opens its own SSH session while
+// the worker is on schedule.
+func (w *Worker) FreshFor() time.Duration {
+	return max(15*time.Second, 2*w.interval())
 }
 
 // Observed returns the latest node status seen by this worker, if it is recent.
@@ -59,7 +81,7 @@ func (w *Worker) Wake() {
 
 // Run has one worker per configured node. Failed operations stay in SQL for retry.
 func (w *Worker) Run(ctx context.Context) {
-	ticker := time.NewTicker(3 * time.Second)
+	ticker := time.NewTicker(w.interval())
 	defer ticker.Stop()
 	for {
 		cycle, cancel := context.WithTimeout(ctx, 30*time.Second)

@@ -40,6 +40,9 @@ type ApplicationConfig struct {
 	// TrustedProxies may set X-Forwarded-For; empty means use the TCP peer address.
 	TrustedProxies        []string `json:"trusted_proxies,omitempty"`
 	ActivityWindowSeconds int      `json:"activity_window_seconds,omitempty"`
+	// ReconcileIntervalSeconds is each worker's periodic check (one SSH status call
+	// per node). Default 3 for the local demo; remote VPS nodes use 30-60 as proposed.
+	ReconcileIntervalSeconds int `json:"reconcile_interval_seconds,omitempty"`
 	// TrustedPlatform names a header set by the hosting platform with the client IP.
 	TrustedPlatform string `json:"-"`
 }
@@ -243,7 +246,9 @@ func runApplication(config ApplicationConfig, hosted bool) error {
 		}
 		settings[n.ID] = regionSettings{Simulated: n.Driver == "fake", Egress: n.Egress, DNS: n.DNS, MTU: n.MTU}
 		drivers[n.ID] = d
-		workers[n.ID] = reconcile.New(database, n.ID, d)
+		worker := reconcile.New(database, n.ID, d)
+		worker.Interval = time.Duration(config.ReconcileIntervalSeconds) * time.Second
+		workers[n.ID] = worker
 	}
 	records, err := database.Nodes(startup)
 	if err != nil {
