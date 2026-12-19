@@ -7,6 +7,11 @@
 [Interface]
 Address = 10.8.1.2/32, 10.8.2.2/32, 10.8.3.2/32
 PostUp = wg set %i private-key /etc/wireguard/sn-mgmt.key
+# Each node accepts only its own .2; without these the kernel sends everything
+# from the first address and only the first region answers.
+PostUp = ip route replace 10.8.1.1/32 dev %i src 10.8.1.2
+PostUp = ip route replace 10.8.2.1/32 dev %i src 10.8.2.2
+PostUp = ip route replace 10.8.3.1/32 dev %i src 10.8.3.2
 
 # Singapore
 [Peer]

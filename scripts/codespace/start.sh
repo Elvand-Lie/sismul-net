@@ -58,6 +58,9 @@ sudo chmod 600 /etc/wireguard/sn-mgmt.key
 {
 	printf '[Interface]\nAddress = %s\nPostUp = wg set %%i private-key /etc/wireguard/sn-mgmt.key\n' \
 		"$(jq -r '[.[] | .subnet | sub("\\.0/24$"; ".2/32")] | join(", ")' <<< "$SISMULNET_NODES")"
+	# Each node accepts only its own .2, but the kernel would pick the first address
+	# for every route; pin the source per node.
+	jq -r '.[] | .subnet | sub("\\.0/24$"; "") | "PostUp = ip route replace \(.).1/32 dev %i src \(.).2"' <<< "$SISMULNET_NODES"
 	# Each node peer allows only its gateway (.1), so the control plane cannot reach clients.
 	jq -r '.[] | "\n# \(.region)\n[Peer]\nPublicKey = \(.public_key)\nEndpoint = \(.endpoint)\nAllowedIPs = \(.subnet | sub("\\.0/24$"; ".1/32"))\nPersistentKeepalive = 25"' <<< "$SISMULNET_NODES"
 } | sudo tee /etc/wireguard/sn-mgmt.conf > /dev/null
