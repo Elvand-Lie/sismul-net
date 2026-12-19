@@ -74,6 +74,11 @@ serta `secure_cookies`, `allowed_hosts`, dan `trusted_proxies` untuk TLS.
 [Panduan penerapan](docs/DEPLOYMENT.md) mencakup penyiapan node wilayah,
 server pengelola di Linux dengan Caddy, penambahan wilayah, dan pemulihan basis data.
 
+Dokumen lain: [panduan pengguna dan admin](docs/MANUAL.md),
+[kebijakan akun dan data](docs/POLICIES.md),
+[perbedaan dari proposal](docs/DEVIATIONS.md), dan
+[status terhadap proposal](docs/PROPOSAL_STATUS.md).
+
 ## Pengujian
 
 ```powershell
@@ -84,7 +89,8 @@ python scripts\restart-rehearsal.py   # Menghentikan WSL, perlu persetujuan pemi
 ```
 
 Tes basis data memakai skema sementara di `sismulnet_test`. Tanpa
-`SISMULNET_TEST_CONFIG`, tes tersebut dilewati. Pemeriksaan node tersedia di
+`SISMULNET_TEST_CONFIG`, tes tersebut dilewati. Node pertama pada konfigurasi tes harus
+memakai subnet `10.8.1.0/24`, seperti `local-1`. Pemeriksaan node tersedia di
 `scripts/node/verify-node.sh`.
 
 ## Struktur repositori

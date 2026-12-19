@@ -1,0 +1,47 @@
+# Deviations from the proposal
+
+Where the built system differs from the proposal *Platform Manajemen Jaringan Privat
+Multi-Region Berbasis VPS dan VPN (SismulNet)*, and why. Use this list so the final
+report describes what was actually built and demonstrated.
+
+## Infrastructure
+
+| Proposal | Built | Reason |
+|---|---|---|
+| Three rented VPSs: Singapore, Frankfurt, Virginia | Two Azure for Students VMs, **Tokyo** (`tyo-1`, 10.8.2.0/24) and **Auckland** (`akl-1`, 10.8.3.0/24), plus the local WSL2 node **Indonesia (lokal)** (`local-1`, 10.8.1.0/24) | The free student offer allows only some Asia-Pacific regions and no budget was available for rented VPSs. The code is region-agnostic: a region is one entry in the configuration. |
+| Control plane on a VPS behind Caddy with a domain and TLS | Demonstration control plane in a **GitHub Codespace**, reached over GitHub's HTTPS forwarder (`*.app.github.dev`). The Caddy, systemd and backup files for a VPS remain in `deploy/control-plane/`. | Free and independent of the developer's laptop. The codespace runs only during the demonstration ([CODESPACE.md](CODESPACE.md)). |
+| Control plane reaches nodes over the public internet | Management traffic goes through a dedicated WireGuard tunnel (`sn-mgmt`) that the control plane dials out; the nodes' SSH services listen only on their tunnel address. | A codespace has no public inbound address, and SSH is then never exposed to the internet. |
+| Public demonstration website | Also a hosted **Vercel demonstration mode** (https://sismul-net.vercel.app/): the full web app on PostgreSQL, but with simulated nodes (`FakeDriver`), so no real tunnel is created. | Shows the interface at any time without exposing real nodes. Simulated regions are labelled "Simulasi". |
+
+## Implementation
+
+| Proposal | Built | Reason |
+|---|---|---|
+| Go 1.27.x | Go **1.25.1** (`go.mod`) | The current stable toolchain when development started; no 1.27 feature is used. |
+| nftables rules for NAT and peer isolation | **iptables / ip6tables** in `scripts/node/sismulnet-firewall` | Same rules; on Ubuntu 24.04 `iptables` is the nft backend (`iptables-nft`), so the kernel runs nftables either way. |
+| QR code drawn in the browser with JavaScript | QR generated **on the server** as a PNG (`github.com/skip2/go-qrcode`) and embedded once in the response | No QR JavaScript library, a strict `script-src 'self'` CSP, and the private key never reaches client-side code. |
+| `ssh_host_key` column in the `nodes` table | Host keys pinned in an OpenSSH `known_hosts` file with `StrictHostKeyChecking yes` | OpenSSH verifies the key itself; the schema diagram in the report should drop the column. |
+| One `wgmgr` account; `AddPeer`, `RemovePeer`, `Dump` | Two restricted accounts per node: **`sismul-status`** (read-only status) and **`sismul-manage`** (peer changes), each forced to one command (`wg-peerctl`). Driver methods `Status`, `ApplyPeer`, `RemovePeer`, `RemoveDrift`. | Least privilege: monitoring credentials cannot change peers. |
+| Reconciler ticker every 30-60 s | Configurable `reconcile_interval_seconds`: 3 s by default for the local node, 30 s on the codespace. A change wakes the reconciler at once. | Fast feedback locally without polling remote VMs every 3 s. |
+| Self-service registration and password recovery (not specified) | Admin-created accounts and admin password reset | See [POLICIES.md](POLICIES.md). |
+
+## Added beyond the proposal
+
+- Regenerate configuration: a device owner can replace a lost configuration. The old
+  peer is revoked and a new key is issued in one transaction.
+- Admin node actions: SSH connection test (verifies the pinned host key and the node's
+  WireGuard key), immediate resync, and opening or closing a region for new devices.
+- Device search, status and region filters, and pagination.
+- A region map with live node health.
+- Detection and admin-approved removal of peers that exist on a node but not in the
+  database (drift).
+- Full or split tunnel per device.
+
+## Not demonstrated
+
+These are listed in [PROPOSAL_STATUS.md](PROPOSAL_STATUS.md) with their status:
+
+- A physical phone or laptop connecting through a remote node, with its public IP checked.
+- A reboot of a remote VM, followed by the reconciler restoring its peers.
+- A live backup and restore on a Linux control plane (verified on Windows only).
+- A third public region and a custom domain.

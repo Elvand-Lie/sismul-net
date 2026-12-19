@@ -50,7 +50,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 Novembe
 | Add device (name, type, region); handler writes `pending` only | Live |
 | Non-blocking wake signal + ticker fallback | Live |
 | Device private key never stored; config + QR only in a `no-store` response | Live |
-| Lost config → revoke and recreate (no re-download) | Live |
+| Lost config → revoke and recreate (no re-download) | Live. Since 19 December also one step: **Buat konfigurasi baru** revokes the old peer and issues a new key in one transaction (Local: PostgreSQL test). |
 | Reconciler applies, verifies, sets `active`/`applied_at`; failures keep `pending`, `attempts`, `last_error` | Live (incl. node down during restart rehearsal) |
 | Revoke → `revoking` → `revoked` after node confirms; tombstones kept | Live |
 | Provisioning state vs activity (never seen / active recently / inactive), configurable window | Live |
@@ -75,7 +75,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 Novembe
 
 | Requirement | Status |
 |---|---|
-| Tables users, sessions, devices, nodes, peers, audit_log (+ drift_removals) and constraints | Live (schema v3, migrated from v1 with data preserved) |
+| Tables users, sessions, devices, nodes, peers, audit_log (+ drift_removals) and constraints | Live (schema v3, migrated from v1 with data preserved). Migration 004 adds `nodes.accepting` (Local). |
 | html/template + HTMX polling + HTMX revoke without reload | Live (checked in a real browser) |
 | Bootstrap 5 + HTMX vendored and embedded (`go:embed`), single binary | Live |
 | User dashboard, admin dashboard (node status, reconcile errors, drift, peers per node, audit) | Live |
@@ -111,7 +111,26 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 Novembe
 | Stage 5: more regions on public VPS | Remote: Tokyo and Auckland managed from one control plane through the management tunnel; a device added through the app appeared as a peer on Tokyo, and one added through the `app.github.dev` URL appeared on Auckland; both were removed on revoke, and a cross-site revoke was refused (403). No real client has connected through either node yet. Reconciler interval 30 s there (`reconcile_interval_seconds`). |
 | Stage 6: hardening, QR, visualisation, attribution, desktop/mobile UI, functional tests | Live |
 | Caddy + TLS + systemd deployment | Local: Caddyfile validated by Caddy, units validated by systemd. **Blocked**: control-plane VPS and a domain name. |
-| Documentation: run, migrate, add node, provision, backup/restore, state vs activity | Done: [DEPLOYMENT.md](DEPLOYMENT.md), [DEMO.md](DEMO.md), README |
+| Documentation: run, migrate, add node, provision, backup/restore, state vs activity | Done: [DEPLOYMENT.md](DEPLOYMENT.md), [DEMO.md](DEMO.md), README, user and admin guide [MANUAL.md](MANUAL.md) |
+| Account and data policies (registration, forgotten password, retention) | Done: [POLICIES.md](POLICIES.md) |
+| Differences from the proposal, for the final report | Done: [DEVIATIONS.md](DEVIATIONS.md) |
+
+## Checklist items added on 19 December
+
+Gaps from the master checklist, closed after the repository audit. **Local** here means
+covered by automated tests against a real PostgreSQL server (in the codespace) with the
+FakeDriver; the admin node test uses the same `Status` call that is Remote-verified on
+Tokyo and Auckland.
+
+| Item | Status |
+|---|---|
+| Regenerate a device's configuration (owner only; an admin gets 403) | Local |
+| Admin: open or close a region for new devices; closed regions keep reconciling | Local |
+| Admin: SSH connection test (pinned host key, WireGuard up, node key matches the database) | Local |
+| Admin: resync now; last sync time on each region card | Local |
+| Device search, status and region filters, 20 per page, kept across HTMX polling | Local |
+| Region map with live node health (coordinates from the configuration) | Local |
+| `go mod tidy`: direct dependencies no longer marked `// indirect` | Done |
 
 ## Remaining external requirements
 

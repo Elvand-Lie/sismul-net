@@ -36,7 +36,7 @@ repository; nothing secret is in Git. Set them with `gh secret set NAME --user
 
 | Secret | Content |
 |---|---|
-| `SISMULNET_NODES` | JSON array: `id`, `region`, `endpoint`, `public_key`, `subnet` per node |
+| `SISMULNET_NODES` | JSON array: `id`, `region`, `endpoint`, `public_key`, `subnet` per node; optional numeric `latitude` and `longitude` place the node on the region map |
 | `SISMULNET_MGMT_WG_KEY` | management WireGuard private key (its public key is each node's `MANAGEMENT_PEER_KEY`) |
 | `SISMULNET_STATUS_SSH_KEY` / `SISMULNET_MANAGE_SSH_KEY` | base64 Ed25519 private keys for `sismul-status` / `sismul-manage` |
 | `SISMULNET_KNOWN_HOSTS` | base64 known_hosts: `[10.8.x.1]:2222` and `:2223` with each node's host key, pinned from the fingerprint `provision-node.sh` printed |
