@@ -17,6 +17,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+# `gh codespace ssh` shells lack the secrets and CODESPACE_NAME; load them from the
+# files Codespaces keeps, so the script can also be rerun by hand.
+shared=/workspaces/.codespaces/shared
+for file in "$shared/user-secrets-envs.json" "$shared/environment-variables.json"; do
+	[[ -r $file ]] || continue
+	while IFS= read -r line; do
+		name=${line%%=*}
+		[[ -z ${!name:-} ]] && export "$line"
+	done < <(jq -r 'to_entries[] | select(.key | test("^(SISMULNET_[A-Z_]+|CODESPACE_NAME)$")) | "\(.key)=\(.value)"' "$file")
+done
+
 missing=()
 for name in SISMULNET_NODES SISMULNET_MGMT_WG_KEY SISMULNET_STATUS_SSH_KEY SISMULNET_MANAGE_SSH_KEY SISMULNET_KNOWN_HOSTS; do
 	[[ -n ${!name:-} ]] || missing+=("$name")
