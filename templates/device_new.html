@@ -27,10 +27,10 @@
       {{range .Regions}}
       <div class="col-12 col-md-6">
        <label class="sn-choice w-100">
-        <input type="radio" name="region" value="{{.Node.ID}}"{{if eq .Node.ID (index $.Form "region")}} checked{{end}}>
+        <input type="radio" name="region" value="{{.Node.ID}}"{{if not .Node.Accepting}} disabled{{else if eq .Node.ID (index $.Form "region")}} checked{{end}}>
         <span class="sn-choice-body d-flex align-items-center gap-3">
          <span class="sn-health sn-health-{{health .Status.State}}"></span>
-         <span><strong>{{regionLabel .Node.Region}}</strong>{{if .Settings.Simulated}} <span class="badge text-bg-info">Simulasi</span>{{end}}{{if .Settings.Egress}} <span class="badge text-bg-primary">Akses internet</span>{{end}}<br><span class="small text-body-secondary">{{.Node.ID}} · {{label .Status.State}} · {{.Node.Subnet}}</span></span>
+         <span><strong>{{regionLabel .Node.Region}}</strong>{{if .Settings.Simulated}} <span class="badge text-bg-info">Simulasi</span>{{end}}{{if .Settings.Egress}} <span class="badge text-bg-primary">Akses internet</span>{{end}}{{if not .Node.Accepting}} <span class="badge text-bg-secondary">Tidak menerima perangkat baru</span>{{end}}<br><span class="small text-body-secondary">{{.Node.ID}} · {{label .Status.State}} · {{.Node.Subnet}}</span></span>
         </span>
        </label>
       </div>

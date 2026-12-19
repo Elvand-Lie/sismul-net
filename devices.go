@@ -105,7 +105,11 @@ func (a *webApp) dashboard(c *gin.Context) {
 		a.renderError(c, http.StatusServiceUnavailable, "Daftar wilayah tidak bisa dimuat.")
 		return
 	}
-	a.render(c, http.StatusOK, "dashboard", view{Title: "Dasbor", Active: "dashboard", Devices: devices, Regions: regions, Stats: deviceStats(devices)})
+	// Statistics cover every device; only the table is filtered and paged.
+	filter := readFilter(c)
+	shown, page := filterDevices(devices, filter)
+	filter.Page = page.Number
+	a.render(c, http.StatusOK, "dashboard", view{Title: "Dasbor", Active: "dashboard", Devices: shown, Filter: filter, Page: page, Regions: regions, Map: buildRegionMap(regions), Stats: deviceStats(devices)})
 }
 
 func (a *webApp) deviceTable(c *gin.Context) {
@@ -114,7 +118,15 @@ func (a *webApp) deviceTable(c *gin.Context) {
 		c.Status(http.StatusServiceUnavailable)
 		return
 	}
-	a.fragment(c, "device-table", view{Devices: devices})
+	filter := readFilter(c)
+	shown, page := filterDevices(devices, filter)
+	filter.Page = page.Number
+	// A search or page change (not the table's own polling) updates the address bar,
+	// so the filtered page can be bookmarked or reloaded.
+	if c.GetHeader("HX-Request") == "true" && c.GetHeader("HX-Trigger") != "device-table" {
+		c.Header("HX-Replace-Url", "/?"+string(filter.Encode()))
+	}
+	a.fragment(c, "device-table", view{Devices: shown, Filter: filter, Page: page})
 }
 
 func (a *webApp) newDevice(c *gin.Context) {
@@ -127,8 +139,13 @@ func (a *webApp) renderNewDevice(c *gin.Context, code int, message string, form 
 		a.renderError(c, http.StatusServiceUnavailable, "Daftar wilayah tidak bisa dimuat.")
 		return
 	}
-	if form["region"] == "" && len(regions) > 0 {
-		form["region"] = regions[0].Node.ID
+	if form["region"] == "" {
+		for _, r := range regions {
+			if r.Node.Accepting {
+				form["region"] = r.Node.ID
+				break
+			}
+		}
 	}
 	a.render(c, code, "device_new", view{Title: "Tambah perangkat", Active: "new", Regions: regions, Kinds: store.DeviceKinds, Form: form, Error: message})
 }
@@ -143,19 +160,15 @@ func (a *webApp) createDevice(c *gin.Context) {
 		a.renderNewDevice(c, http.StatusBadRequest, "Pilih wilayah yang tersedia.", form)
 		return
 	}
-	// A full tunnel is only offered where the node actually forwards to the Internet.
-	settings := a.settings[region]
-	tunnel := wireguard.Tunnel{Full: settings.Egress && form["tunnel"] == "full", DNS: settings.DNS, MTU: settings.MTU}
+	tunnel := a.tunnel(region, form["tunnel"] == "full")
 	request := store.NewDevice{OwnerID: s.User.ID, Name: name, Kind: kind, NodeID: region, FullTunnel: tunnel.Full}
-	d, config, err := a.store.Create(c.Request.Context(), request, func(n store.Node, address string) (string, string, error) {
-		subnet, err := netip.ParsePrefix(n.Subnet)
-		if err != nil {
-			return "", "", err
-		}
-		return wireguard.Generate(n.Endpoint, n.PublicKey, subnet, address, tunnel)
-	})
+	d, config, err := a.store.Create(c.Request.Context(), request, generator(tunnel))
 	if errors.Is(err, store.ErrInvalid) {
 		a.renderNewDevice(c, http.StatusBadRequest, "Nama, jenis perangkat, atau wilayah tidak valid.", form)
+		return
+	}
+	if errors.Is(err, store.ErrClosed) {
+		a.renderNewDevice(c, http.StatusBadRequest, "Wilayah ini sedang tidak menerima perangkat baru. Pilih wilayah lain.", form)
 		return
 	}
 	if errors.Is(err, store.ErrFull) {
@@ -168,7 +181,29 @@ func (a *webApp) createDevice(c *gin.Context) {
 		return
 	}
 	d.OwnerEmail = s.User.Email
-	v := view{Title: "Perangkat dibuat", Active: "new", Device: d, Steps: lifecycle(d.State), Config: config, Simulated: settings.Simulated}
+	a.renderCreated(c, d, config, "")
+}
+
+// tunnel builds the client tunnel options for a region. A full tunnel is only
+// offered where the node actually forwards to the Internet.
+func (a *webApp) tunnel(region string, full bool) wireguard.Tunnel {
+	settings := a.settings[region]
+	return wireguard.Tunnel{Full: settings.Egress && full, DNS: settings.DNS, MTU: settings.MTU}
+}
+
+func generator(tunnel wireguard.Tunnel) func(store.Node, string) (string, string, error) {
+	return func(n store.Node, address string) (string, string, error) {
+		subnet, err := netip.ParsePrefix(n.Subnet)
+		if err != nil {
+			return "", "", err
+		}
+		return wireguard.Generate(n.Endpoint, n.PublicKey, subnet, address, tunnel)
+	}
+}
+
+// renderCreated shows a new configuration exactly once.
+func (a *webApp) renderCreated(c *gin.Context, d store.Device, config, notice string) {
+	v := view{Title: "Perangkat dibuat", Active: "new", Device: d, Steps: lifecycle(d.State), Config: config, Simulated: a.settings[d.NodeID].Simulated, Notice: notice}
 	// The QR code is built in memory and embedded as a data URL: it is never
 	// written to disk, cached, logged or exposed through a separate URL.
 	if png, err := qrcode.Encode(config, qrcode.Medium, 320); err == nil {
@@ -177,6 +212,40 @@ func (a *webApp) createDevice(c *gin.Context) {
 	c.Header("X-Sismulnet-Device-ID", strconv.FormatInt(d.ID, 10))
 	a.render(c, http.StatusOK, "device_created", v)
 	a.wake(d.NodeID)
+}
+
+// regenerateDevice issues a new key and configuration for a lost one and revokes
+// the old peer. The private key is never stored, so the old file cannot be re-sent.
+func (a *webApp) regenerateDevice(c *gin.Context) {
+	d, ok := a.visibleDevice(c)
+	if !ok {
+		return
+	}
+	s := a.session(c)
+	if d.OwnerID != s.User.ID {
+		// An admin may revoke, but must not receive another user's private key.
+		a.renderError(c, http.StatusForbidden, "Hanya pemilik perangkat yang dapat membuat konfigurasi baru.")
+		return
+	}
+	tunnel := a.tunnel(d.NodeID, d.FullTunnel)
+	next, config, err := a.store.Regenerate(c.Request.Context(), d.ID, s.User.ID, tunnel.Full, generator(tunnel))
+	switch {
+	case errors.Is(err, store.ErrInvalid):
+		a.renderError(c, http.StatusConflict, "Konfigurasi baru hanya bisa dibuat untuk perangkat yang masih aktif atau menunggu.")
+		return
+	case errors.Is(err, store.ErrFull):
+		a.renderError(c, http.StatusConflict, "Tidak ada alamat VPN yang tersisa di wilayah ini.")
+		return
+	case errors.Is(err, sql.ErrNoRows):
+		a.renderError(c, http.StatusNotFound, "Perangkat tidak ditemukan.")
+		return
+	case err != nil:
+		log.Printf("regenerate device: %v", err)
+		a.renderError(c, http.StatusServiceUnavailable, "Konfigurasi baru gagal dibuat. Konfigurasi lama tidak diubah.")
+		return
+	}
+	next.OwnerEmail = s.User.Email
+	a.renderCreated(c, next, config, "Konfigurasi lama sedang dicabut dari node. Gunakan konfigurasi baru di bawah ini.")
 }
 
 // visibleDevice enforces ownership; other users' devices look like missing pages.

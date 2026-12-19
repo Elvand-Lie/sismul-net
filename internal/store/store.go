@@ -18,10 +18,11 @@ import (
 var migrations embed.FS
 
 // Applied in order; each file runs once inside the migration transaction.
-var migrationFiles = []string{"001_devices.sql", "002_accounts_regions.sql", "003_drift_tunnels.sql"}
+var migrationFiles = []string{"001_devices.sql", "002_accounts_regions.sql", "003_drift_tunnels.sql", "004_region_availability.sql"}
 
 var ErrInvalid = errors.New("invalid device name, type or region")
 var ErrFull = errors.New("no free addresses on this node")
+var ErrClosed = errors.New("region does not accept new devices")
 
 // ActivityWindow is how recent a handshake must be to count as "active recently".
 // It is an activity hint, not a WireGuard session state.
@@ -36,6 +37,7 @@ type Node struct {
 	ID, Region, Endpoint, PublicKey, Subnet, LastError string
 	LastObserved                                       sql.NullTime
 	Drift                                              string
+	Accepting                                          bool // offered for new devices
 }
 type Device struct {
 	ID, PeerID, OwnerID                                                   int64
@@ -139,7 +141,7 @@ func (s *Store) UpdateEndpoint(ctx context.Context, id, key, previous, next stri
 }
 
 func (s *Store) Nodes(ctx context.Context) ([]Node, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT id,region,endpoint,public_key,subnet::text,last_error,last_observed_at,drift::text FROM nodes WHERE enabled ORDER BY id`)
+	rows, err := s.DB.QueryContext(ctx, `SELECT id,region,endpoint,public_key,subnet::text,last_error,last_observed_at,drift::text,accepting FROM nodes WHERE enabled ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
@@ -147,7 +149,7 @@ func (s *Store) Nodes(ctx context.Context) ([]Node, error) {
 	result := []Node{}
 	for rows.Next() {
 		var n Node
-		if err = rows.Scan(&n.ID, &n.Region, &n.Endpoint, &n.PublicKey, &n.Subnet, &n.LastError, &n.LastObserved, &n.Drift); err != nil {
+		if err = rows.Scan(&n.ID, &n.Region, &n.Endpoint, &n.PublicKey, &n.Subnet, &n.LastError, &n.LastObserved, &n.Drift, &n.Accepting); err != nil {
 			return nil, err
 		}
 		result = append(result, n)
@@ -166,22 +168,38 @@ func ValidDeviceName(name string) bool {
 // Create serializes address allocation per node. Configuration generation happens
 // before commit; only its public key is written to SQL, never the private config.
 func (s *Store) Create(ctx context.Context, req NewDevice, generate func(Node, string) (string, string, error)) (Device, string, error) {
-	name, kind, nodeID, ownerID := strings.TrimSpace(req.Name), req.Kind, req.NodeID, req.OwnerID
-	if !ValidDeviceName(name) || !slices.Contains(DeviceKinds, kind) {
-		return Device{}, "", ErrInvalid
-	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return Device{}, "", err
 	}
 	defer tx.Rollback()
+	d, config, err := create(ctx, tx, req, generate, true, "")
+	if err != nil {
+		return Device{}, "", err
+	}
+	if err = tx.Commit(); err != nil {
+		return Device{}, "", err
+	}
+	return d, config, nil
+}
+
+// create allocates an address and inserts the device and its pending peer in the
+// caller's transaction. A closed region refuses new devices unless replacing one.
+func create(ctx context.Context, tx *sql.Tx, req NewDevice, generate func(Node, string) (string, string, error), newDevice bool, detail string) (Device, string, error) {
+	name, kind, nodeID, ownerID := strings.TrimSpace(req.Name), req.Kind, req.NodeID, req.OwnerID
+	if !ValidDeviceName(name) || !slices.Contains(DeviceKinds, kind) {
+		return Device{}, "", ErrInvalid
+	}
 	var n Node
-	err = tx.QueryRowContext(ctx, `SELECT id,region,endpoint,public_key,subnet::text FROM nodes WHERE id=$1 AND enabled FOR UPDATE`, nodeID).Scan(&n.ID, &n.Region, &n.Endpoint, &n.PublicKey, &n.Subnet)
+	err := tx.QueryRowContext(ctx, `SELECT id,region,endpoint,public_key,subnet::text,accepting FROM nodes WHERE id=$1 AND enabled FOR UPDATE`, nodeID).Scan(&n.ID, &n.Region, &n.Endpoint, &n.PublicKey, &n.Subnet, &n.Accepting)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Device{}, "", ErrInvalid
 	}
 	if err != nil {
 		return Device{}, "", err
+	}
+	if newDevice && !n.Accepting {
+		return Device{}, "", ErrClosed
 	}
 	// The node row lock serializes allocators; the partial unique index is the backstop.
 	var address string
@@ -210,13 +228,77 @@ func (s *Store) Create(ctx context.Context, req NewDevice, generate func(Node, s
 	if err != nil {
 		return Device{}, "", err
 	}
-	if err = audit(ctx, tx, ownerID, d.ID, "pending", n.ID, ""); err != nil {
+	if err = audit(ctx, tx, ownerID, d.ID, "pending", n.ID, detail); err != nil {
+		return Device{}, "", err
+	}
+	return d, config, nil
+}
+
+// Regenerate replaces a lost configuration: the old peer moves to revoking and a new
+// device with a new key and address is created in the same transaction, so the
+// owner is never left with both or neither. Only the owner may regenerate, because
+// the response contains the new private key.
+// fullTunnel is what the new configuration actually grants: the region may have lost
+// internet egress since the device was created.
+func (s *Store) Regenerate(ctx context.Context, id, ownerID int64, fullTunnel bool, generate func(Node, string) (string, string, error)) (Device, string, error) {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return Device{}, "", err
+	}
+	defer tx.Rollback()
+	var req NewDevice
+	var state string
+	err = tx.QueryRowContext(ctx, `SELECT d.owner_id,d.name,d.kind,p.node_id,d.full_tunnel,p.state FROM devices d JOIN peers p ON p.device_id=d.id WHERE d.id=$1 FOR UPDATE OF p`, id).
+		Scan(&req.OwnerID, &req.Name, &req.Kind, &req.NodeID, &req.FullTunnel, &state)
+	if errors.Is(err, sql.ErrNoRows) || err == nil && req.OwnerID != ownerID {
+		return Device{}, "", sql.ErrNoRows
+	}
+	if err != nil {
+		return Device{}, "", err
+	}
+	if state != "pending" && state != "active" {
+		return Device{}, "", ErrInvalid
+	}
+	req.FullTunnel = fullTunnel
+	if _, err = tx.ExecContext(ctx, `UPDATE peers SET state='revoking',last_error='' WHERE device_id=$1`, id); err != nil {
+		return Device{}, "", err
+	}
+	if err = audit(ctx, tx, ownerID, id, "revoking", req.NodeID, "regenerated"); err != nil {
+		return Device{}, "", err
+	}
+	d, config, err := create(ctx, tx, req, generate, false, fmt.Sprintf("replaces device %d", id))
+	if err != nil {
 		return Device{}, "", err
 	}
 	if err = tx.Commit(); err != nil {
 		return Device{}, "", err
 	}
 	return d, config, nil
+}
+
+// SetNodeAccepting opens or closes a region for new devices. Existing peers and
+// reconciliation are unaffected.
+func (s *Store) SetNodeAccepting(ctx context.Context, actorID int64, id string, accepting bool) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	result, err := tx.ExecContext(ctx, `UPDATE nodes SET accepting=$2 WHERE id=$1 AND enabled`, id, accepting)
+	if err != nil {
+		return err
+	}
+	if count, err := result.RowsAffected(); err != nil || count != 1 {
+		return sql.ErrNoRows
+	}
+	event := "region_closed"
+	if accepting {
+		event = "region_opened"
+	}
+	if err = audit(ctx, tx, actorID, 0, event, id, ""); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 const deviceSelect = `SELECT d.id,p.id,d.owner_id,coalesce(u.email,u.display_name),d.name,d.kind,p.node_id,n.region,d.public_key,host(p.address),p.state,p.last_error,n.last_error,d.created_at,p.last_observed_at,p.last_handshake,p.rx_bytes,p.tx_bytes,p.attempts,d.full_tunnel

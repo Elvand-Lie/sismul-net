@@ -103,6 +103,18 @@ body { background: #f3f6fa; }
 .sn-bar-tx { fill: var(--sn-tx); background: var(--sn-tx); }
 .sn-key { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }
 
+.sn-map { width: 100%; height: auto; display: block; max-height: 360px; }
+.sn-map-sea { fill: #e9f1f8; }
+.sn-map-land { fill: #c9d6e3; stroke: #fff; stroke-width: 1; stroke-linejoin: round; }
+.sn-map-node { color: var(--sn-gray); }
+.sn-map-node.sn-topo-ok { color: #22b455; }
+.sn-map-node.sn-topo-warn { color: var(--sn-amber); }
+.sn-map-node.sn-topo-down { color: var(--sn-red); }
+.sn-map-dot { fill: currentColor; stroke: #fff; stroke-width: 2; }
+.sn-map-pulse { fill: currentColor; opacity: .25; transform-box: fill-box; transform-origin: center; animation: sn-map-pulse 2s infinite; }
+.sn-map-label { font-size: 12px; font-weight: 600; fill: var(--sn-navy); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+@keyframes sn-map-pulse { from { transform: scale(.6); opacity: .45; } to { transform: scale(1.8); opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .sn-health-ok, .sn-activity-live .sn-dot { animation: none; }
+  .sn-health-ok, .sn-activity-live .sn-dot, .sn-map-pulse { animation: none; }
 }

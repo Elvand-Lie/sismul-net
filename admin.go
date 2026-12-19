@@ -1,14 +1,18 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -167,14 +171,103 @@ func (a *webApp) adminDashboard(c *gin.Context) {
 			failing = append(failing, d)
 		}
 	}
+	notice, problem := a.adminNotice(c)
 	a.render(c, http.StatusOK, "admin", view{
-		Title: "Node dan peer", Active: "admin", Regions: regions, Topology: buildTopology(regions),
+		Title: "Node dan peer", Active: "admin", Regions: regions, Topology: buildTopology(regions), Map: buildRegionMap(regions),
 		Devices: failing, Drift: drift, Removals: removals, Transfer: buildTransfer(devices), Audit: audit, Stats: stats,
-		Notice: notices[c.Query("done")],
+		Notice: notice, Error: problem,
 	})
 }
 
-var notices = map[string]string{"drift": "Permintaan penghapusan sudah dicatat. Hasilnya akan tampil pada daftar di bawah."}
+var notices = map[string]string{
+	"drift":  "Permintaan penghapusan sudah dicatat. Hasilnya akan tampil pada daftar di bawah.",
+	"region": "Ketersediaan wilayah diperbarui.",
+}
+
+// adminNotice turns the redirect after a node action into a message. Only known
+// node IDs and status values are echoed back.
+func (a *webApp) adminNotice(c *gin.Context) (notice, problem string) {
+	done, id := c.Query("done"), c.Query("node")
+	if done != "tested" && done != "resync" {
+		return notices[done], ""
+	}
+	if a.drivers[id] == nil {
+		return "", ""
+	}
+	if done == "resync" {
+		return "Sinkronisasi " + id + " diminta. Hasilnya tampil pada kartu wilayah dalam beberapa detik.", ""
+	}
+	state := c.Query("state")
+	if !slices.Contains([]string{"operational", "degraded", "unreachable", "unconfigured", "error"}, state) {
+		state = "unreachable"
+	}
+	switch {
+	case state != "operational":
+		return "", "Uji SSH ke " + id + ": " + webLabel(state) + ". Periksa tunnel manajemen, kunci host SSH yang disematkan, dan layanan di node."
+	case c.Query("key") == "differs":
+		return "", "Uji SSH ke " + id + " berhasil, tetapi kunci publik WireGuard node berbeda dari catatan di basis data."
+	case c.Query("key") != "ok":
+		return "", "Uji SSH ke " + id + " berhasil, tetapi kunci publik node tidak bisa dibandingkan dengan basis data. Coba lagi."
+	}
+	return "Uji SSH ke " + id + " berhasil: kunci host SSH cocok, WireGuard berjalan, dan kunci publik node sesuai catatan.", ""
+}
+
+// testNode runs one live, read-only status call over the restricted SSH account.
+// SSH refuses a node whose host key differs from the pinned one, so success also
+// proves the host key. It changes nothing on the node.
+func (a *webApp) testNode(c *gin.Context) {
+	id := c.Param("id")
+	driver := a.drivers[id]
+	if driver == nil {
+		a.renderError(c, http.StatusBadRequest, "Node tidak dikenal.")
+		return
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 12*time.Second) // under the server's 20 s write timeout
+	defer cancel()
+	status := driver.Status(ctx)
+	key := "unknown"
+	if nodes, err := a.store.Nodes(ctx); err == nil {
+		for _, n := range nodes {
+			if n.ID == id && status.Observed {
+				key = map[bool]string{true: "ok", false: "differs"}[n.PublicKey == status.PublicKey]
+			}
+		}
+	}
+	if err := a.store.RecordEvent(ctx, a.session(c).User.ID, "node_tested", id, status.State); err != nil {
+		log.Print("audit: cannot record node test")
+	}
+	c.Redirect(http.StatusSeeOther, "/admin?"+url.Values{"done": {"tested"}, "node": {id}, "state": {status.State}, "key": {key}}.Encode())
+}
+
+// resyncNode wakes the node's reconciler now instead of waiting for its interval.
+// The reconciler stays the only writer; this is only a hint.
+func (a *webApp) resyncNode(c *gin.Context) {
+	id := c.Param("id")
+	if a.drivers[id] == nil {
+		a.renderError(c, http.StatusBadRequest, "Node tidak dikenal.")
+		return
+	}
+	if err := a.store.RecordEvent(c.Request.Context(), a.session(c).User.ID, "node_resync", id, ""); err != nil {
+		log.Print("audit: cannot record resync request")
+	}
+	a.wake(id)
+	c.Redirect(http.StatusSeeOther, "/admin?"+url.Values{"done": {"resync"}, "node": {id}}.Encode())
+}
+
+// setNodeAccepting opens or closes a region for new devices.
+func (a *webApp) setNodeAccepting(c *gin.Context) {
+	id := c.Param("id")
+	if a.drivers[id] == nil {
+		a.renderError(c, http.StatusBadRequest, "Node tidak dikenal.")
+		return
+	}
+	err := a.store.SetNodeAccepting(c.Request.Context(), a.session(c).User.ID, id, c.PostForm("accepting") == "true")
+	if err != nil {
+		a.renderError(c, http.StatusServiceUnavailable, "Ketersediaan wilayah gagal diubah.")
+		return
+	}
+	c.Redirect(http.StatusSeeOther, "/admin?done=region")
+}
 
 // reservedPeer reports peers on the gateway (.1) or the reserved management
 // address (.2). The UI hides their remove button; the node refuses them anyway.

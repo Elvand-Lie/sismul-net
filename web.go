@@ -59,6 +59,9 @@ type regionSettings struct {
 	Egress    bool     // node forwards client traffic to the Internet
 	DNS       []string // full-tunnel resolvers
 	MTU       int
+	// Located is set when the configuration gives the node's coordinates for the map.
+	Located             bool
+	Latitude, Longitude float64
 }
 
 // view carries everything a page or fragment may render.
@@ -73,6 +76,9 @@ type view struct {
 	Kinds     []string
 	Regions   []regionView
 	Topology  topologyView
+	Map       regionMap
+	Filter    deviceFilter
+	Page      devicePage
 	Devices   []store.Device
 	Device    store.Device
 	History   []store.Event
@@ -146,6 +152,7 @@ func newWebApplication(s *store.Store, drivers map[string]node.NodeDriver, worke
 	auth.GET("/devices/:id", a.deviceDetail)
 	auth.GET("/devices/:id/status", a.deviceStatus)
 	auth.POST("/devices/:id/revoke", a.revokeDevice)
+	auth.POST("/devices/:id/regenerate", a.regenerateDevice)
 	auth.GET("/account", a.account)
 	auth.POST("/account/password", a.changePassword)
 	auth.POST("/logout", a.logout)
@@ -157,6 +164,9 @@ func newWebApplication(s *store.Store, drivers map[string]node.NodeDriver, worke
 	admin.POST("/users/:id/active", a.setUserActive)
 	admin.GET("/audit", a.auditLog)
 	admin.POST("/nodes/:id/drift", a.requestDriftRemoval)
+	admin.POST("/nodes/:id/test", a.testNode)
+	admin.POST("/nodes/:id/resync", a.resyncNode)
+	admin.POST("/nodes/:id/accepting", a.setNodeAccepting)
 	auth.GET("/api/nodes", a.requireAdmin, a.apiNodes)
 
 	r.NoRoute(a.optionalSession, func(c *gin.Context) {
@@ -322,10 +332,13 @@ var templateFuncs = template.FuncMap{
 		}
 		return "text-bg-warning"
 	},
-	"half":        func(n int) int { return n / 2 },
-	"chartHeight": func(rows []transferRow) int { return len(rows)*44 + 4 },
-	"barEnd":      func(width int) int { return 170 + width + 6 },
-	"bytes":       formatBytes,
+	"half":         func(n int) int { return n / 2 },
+	"inc":          func(n int) int { return n + 1 },
+	"dec":          func(n int) int { return n - 1 },
+	"filterStates": func() []string { return filterStates },
+	"chartHeight":  func(rows []transferRow) int { return len(rows)*44 + 4 },
+	"barEnd":       func(width int) int { return 170 + width + 6 },
+	"bytes":        formatBytes,
 	"when": func(t time.Time) string {
 		if t.IsZero() {
 			return "-"

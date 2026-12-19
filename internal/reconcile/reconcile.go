@@ -131,10 +131,12 @@ func (w *Worker) Once(ctx context.Context) error {
 		if status.Observed && status.PublicKey != expectedKey {
 			message = "node server key differs from database"
 		}
-		if _, err = tx.ExecContext(ctx, `UPDATE nodes SET last_error=$2 WHERE id=$1`, w.NodeID, message); err != nil {
+		// Peers before the node row: every transaction takes these locks in the order
+		// peers, then nodes (Regenerate locks a peer and then its node).
+		if _, err = tx.ExecContext(ctx, `UPDATE peers SET last_error='node observation unavailable',attempts=attempts+1 WHERE node_id=$1 AND state<>'revoked'`, w.NodeID); err != nil {
 			return err
 		}
-		if _, err = tx.ExecContext(ctx, `UPDATE peers SET last_error='node observation unavailable',attempts=attempts+1 WHERE node_id=$1 AND state<>'revoked'`, w.NodeID); err != nil {
+		if _, err = tx.ExecContext(ctx, `UPDATE nodes SET last_error=$2 WHERE id=$1`, w.NodeID, message); err != nil {
 			return err
 		}
 		return tx.Commit()

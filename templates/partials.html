@@ -30,6 +30,7 @@
     <div class="d-flex flex-wrap gap-1 mt-2">
      {{if .Settings.Simulated}}<span class="badge text-bg-info">Simulasi · FakeDriver</span>{{end}}
      {{if .Settings.Egress}}<span class="badge text-bg-primary">Akses internet</span>{{else}}<span class="badge text-bg-light">Hanya jaringan privat</span>{{end}}
+     {{if not .Node.Accepting}}<span class="badge text-bg-secondary">Tidak menerima perangkat baru</span>{{end}}
     </div>
     <dl class="sn-facts mt-3 mb-2">
      <dt>Node</dt><dd>{{label .Status.State}}</dd>
@@ -37,9 +38,20 @@
      <dt>Endpoint</dt><dd><code>{{.Node.Endpoint}}</code></dd>
      <dt>Peer pada node</dt><dd>{{if .Status.Observed}}{{.Status.PeerCount}}{{else}}Belum terpantau{{end}}</dd>
      <dt>Peer terkelola</dt><dd>{{.Summary.Active}} aktif · {{.Summary.Pending}} menunggu</dd>
+     <dt>Sinkron terakhir</dt><dd>{{if .Node.LastObserved.Valid}}{{when .Node.LastObserved.Time}}{{else}}Belum pernah{{end}}</dd>
     </dl>
     <p class="small text-body-secondary mb-0">{{label .Status.Detail}}</p>
     {{with .Node.LastError}}<p class="small text-danger mb-0 mt-1">Sinkronisasi: {{label .}}</p>{{end}}
+    {{if eq $.Active "admin"}}
+    <div class="d-flex flex-wrap gap-2 mt-3">
+     <form class="m-0" method="post" action="/admin/nodes/{{.Node.ID}}/test"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-sm btn-outline-primary">Uji koneksi SSH</button></form>
+     <form class="m-0" method="post" action="/admin/nodes/{{.Node.ID}}/resync"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-sm btn-outline-secondary">Sinkronkan sekarang</button></form>
+     <form class="m-0" method="post" action="/admin/nodes/{{.Node.ID}}/accepting"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+      {{if .Node.Accepting}}<input type="hidden" name="accepting" value="false"><button class="btn btn-sm btn-outline-warning" data-confirm="Tutup {{.Node.ID}} untuk perangkat baru? Perangkat yang sudah ada tetap berjalan.">Tutup untuk perangkat baru</button>
+      {{else}}<input type="hidden" name="accepting" value="true"><button class="btn btn-sm btn-outline-success">Buka untuk perangkat baru</button>{{end}}
+     </form>
+    </div>
+    {{end}}
    </div>
   </article>
  </div>
@@ -49,7 +61,7 @@
 {{end}}
 
 {{define "device-table"}}
-<div id="device-table" hx-get="/devices/table" hx-trigger="every 5s" hx-swap="outerHTML">
+<div id="device-table" hx-get="/devices/table?{{.Filter.Encode}}" hx-trigger="every 5s" hx-swap="outerHTML">
  <div class="table-responsive">
   <table class="table align-middle sn-table mb-0">
    <thead><tr><th>Perangkat</th>{{if .Session.User.IsAdmin}}<th class="d-none d-lg-table-cell">Pemilik</th>{{end}}<th class="d-none d-md-table-cell">Wilayah</th><th class="d-none d-md-table-cell">Alamat</th><th>Status perangkat</th><th class="d-none d-sm-table-cell">Aktivitas</th><th class="d-none d-lg-table-cell">Handshake terakhir</th><th class="text-end d-none d-md-table-cell">Transfer (terima / kirim)</th></tr></thead>
@@ -66,12 +78,64 @@
      <td class="text-end small text-nowrap d-none d-md-table-cell">{{bytes .RxBytes}} / {{bytes .TxBytes}}</td>
     </tr>
    {{else}}
-    <tr><td colspan="8" class="text-center py-4 text-body-secondary">Belum ada perangkat. <a href="/devices/new">Tambahkan perangkat pertama</a>.</td></tr>
+    {{if .Filter.Active}}<tr><td colspan="8" class="text-center py-4 text-body-secondary">Tidak ada perangkat yang cocok dengan pencarian ini.</td></tr>
+    {{else}}<tr><td colspan="8" class="text-center py-4 text-body-secondary">Belum ada perangkat. <a href="/devices/new">Tambahkan perangkat pertama</a>.</td></tr>{{end}}
    {{end}}
    </tbody>
   </table>
  </div>
+ {{if .Page.Total}}
+ <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 small" aria-label="Halaman daftar perangkat">
+  <span class="text-body-secondary">Menampilkan {{.Page.From}}–{{.Page.To}} dari {{.Page.Total}} perangkat</span>
+  {{if gt .Page.Pages 1}}
+  <span class="d-flex gap-2 align-items-center">
+   {{if .Page.HasPrev}}<a class="btn btn-sm btn-outline-secondary" href="/?{{.Filter.WithPage (dec .Page.Number)}}" hx-get="/devices/table?{{.Filter.WithPage (dec .Page.Number)}}" hx-target="#device-table" hx-swap="outerHTML">Sebelumnya</a>{{end}}
+   <span>Halaman {{.Page.Number}} dari {{.Page.Pages}}</span>
+   {{if .Page.HasNext}}<a class="btn btn-sm btn-outline-secondary" href="/?{{.Filter.WithPage (inc .Page.Number)}}" hx-get="/devices/table?{{.Filter.WithPage (inc .Page.Number)}}" hx-target="#device-table" hx-swap="outerHTML">Berikutnya</a>{{end}}
+  </span>
+  {{end}}
+ </nav>
+ {{end}}
 </div>
+{{end}}
+
+{{define "device-filter"}}
+<form id="device-filter" class="row g-2 align-items-end mb-3" method="get" action="/" role="search" hx-get="/devices/table" hx-target="#device-table" hx-swap="outerHTML" hx-trigger="input delay:300ms, change, submit">
+ <div class="col-12 col-md-5">
+  <label class="form-label small mb-1" for="filter-q">Cari</label>
+  <input class="form-control form-control-sm" type="search" id="filter-q" name="q" value="{{.Filter.Query}}" maxlength="100" placeholder="Nama perangkat, alamat{{if .Session.User.IsAdmin}}, pemilik{{end}}">
+ </div>
+ <div class="col-6 col-md-3">
+  <label class="form-label small mb-1" for="filter-state">Status</label>
+  <select class="form-select form-select-sm" id="filter-state" name="state">
+   <option value="">Semua</option>
+   {{range filterStates}}<option value="{{.}}"{{if eq . $.Filter.State}} selected{{end}}>{{label .}}</option>{{end}}
+  </select>
+ </div>
+ <div class="col-6 col-md-3">
+  <label class="form-label small mb-1" for="filter-region">Wilayah</label>
+  <select class="form-select form-select-sm" id="filter-region" name="region">
+   <option value="">Semua</option>
+   {{range .Regions}}<option value="{{.Node.ID}}"{{if eq .Node.ID $.Filter.Region}} selected{{end}}>{{regionLabel .Node.Region}}</option>{{end}}
+  </select>
+ </div>
+ <div class="col-12 col-md-1"><button class="btn btn-sm btn-outline-secondary w-100">Cari</button></div>
+</form>
+{{end}}
+
+{{define "region-map"}}
+<svg class="sn-map" viewBox="0 0 {{.Width}} {{.Height}}" role="img" aria-label="Peta lokasi node yang dikonfigurasi">
+ <rect class="sn-map-sea" width="{{.Width}}" height="{{.Height}}" rx="8"></rect>
+ {{range .Land}}<polygon class="sn-map-land" points="{{.}}"></polygon>{{end}}
+ {{range .Nodes}}
+ <g class="sn-map-node sn-topo-{{health .Kind}}">
+  <circle class="sn-map-pulse" cx="{{.X}}" cy="{{.Y}}" r="9"></circle>
+  <circle class="sn-map-dot" cx="{{.X}}" cy="{{.Y}}" r="5"></circle>
+  <text class="sn-map-label" x="{{.LabelX}}" y="{{.LabelY}}"{{if .LabelLeft}} text-anchor="end"{{end}}>{{regionLabel .Label}} · {{label .Kind}}{{if .Simulated}} · simulasi{{end}}</text>
+ </g>
+ {{end}}
+</svg>
+{{if .Unplaced}}<p class="small text-body-secondary mt-2 mb-0">Lokasi belum diatur: {{range $i, $id := .Unplaced}}{{if $i}}, {{end}}{{$id}}{{end}}. Tambahkan latitude dan longitude pada konfigurasi node.</p>{{end}}
 {{end}}
 
 {{define "device-status"}}
@@ -105,10 +169,18 @@
   </dl>
 
   {{if .Device.CanRevoke}}
-  <form class="mt-3" method="post" action="/devices/{{.Device.ID}}/revoke" hx-post="/devices/{{.Device.ID}}/revoke" hx-target="#device-status" hx-swap="outerHTML" hx-confirm="Cabut akses {{.Device.Name}}? Perangkat ini akan kehilangan akses VPN.">
-   <input type="hidden" name="csrf" value="{{.CSRF}}">
-   <button class="btn btn-outline-danger btn-sm">Cabut akses</button>
-  </form>
+  <div class="d-flex flex-wrap gap-2 mt-3">
+   <form class="m-0" method="post" action="/devices/{{.Device.ID}}/revoke" hx-post="/devices/{{.Device.ID}}/revoke" hx-target="#device-status" hx-swap="outerHTML" hx-confirm="Cabut akses {{.Device.Name}}? Perangkat ini akan kehilangan akses VPN.">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button class="btn btn-outline-danger btn-sm">Cabut akses</button>
+   </form>
+   {{if eq .Device.OwnerID .Session.User.ID}}
+   <form class="m-0" method="post" action="/devices/{{.Device.ID}}/regenerate">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button class="btn btn-outline-secondary btn-sm" data-confirm="Buat konfigurasi baru untuk {{.Device.Name}}? Konfigurasi lama akan dicabut dan tidak bisa dipakai lagi.">Buat konfigurasi baru</button>
+   </form>
+   {{end}}
+  </div>
   {{end}}
 
   {{if .History}}

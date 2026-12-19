@@ -55,9 +55,12 @@ type NodeConfig struct {
 	Driver    string `json:"driver,omitempty"` // "ssh" (default) or "fake" for simulation
 	// Egress means the node forwards and NATs client traffic to the Internet, so
 	// full-tunnel configurations are offered. Only set it after enabling it on the node.
-	Egress           bool     `json:"egress,omitempty"`
-	DNS              []string `json:"dns,omitempty"` // full-tunnel resolvers; default 1.1.1.1, 1.0.0.1
-	MTU              int      `json:"mtu,omitempty"` // client MTU; default 1380
+	Egress bool     `json:"egress,omitempty"`
+	DNS    []string `json:"dns,omitempty"` // full-tunnel resolvers; default 1.1.1.1, 1.0.0.1
+	MTU    int      `json:"mtu,omitempty"` // client MTU; default 1380
+	// Latitude and Longitude place the node on the dashboard map (display only).
+	Latitude         *float64 `json:"latitude,omitempty"`
+	Longitude        *float64 `json:"longitude,omitempty"`
 	StatusTarget     string   `json:"status_target"`
 	StatusConfig     string   `json:"status_config"`
 	ManagementTarget string   `json:"management_target"`
@@ -127,16 +130,20 @@ func environmentConfig() (ApplicationConfig, error) {
 		}
 		config.ActivityWindowSeconds = seconds
 	}
-	regions := []struct{ id, region, subnet string }{
-		{"sg-1", "Singapore", "10.8.1.0/24"},
-		{"fra-1", "Frankfurt", "10.8.2.0/24"},
-		{"iad-1", "Virginia", "10.8.3.0/24"},
+	regions := []struct {
+		id, region, subnet string
+		lat, lon           float64
+	}{
+		{"sg-1", "Singapore", "10.8.1.0/24", 1.35, 103.82},
+		{"fra-1", "Frankfurt", "10.8.2.0/24", 50.11, 8.68},
+		{"iad-1", "Virginia", "10.8.3.0/24", 38.95, -77.45},
 	}
 	for _, r := range regions {
 		config.Nodes = append(config.Nodes, NodeConfig{
 			ID: r.id, Region: r.region, Subnet: r.subnet, Driver: "fake", Egress: true,
 			Endpoint:  r.id + ".sismulnet.invalid:51820",
 			PublicKey: simulatedPublicKey(r.id),
+			Latitude:  &r.lat, Longitude: &r.lon,
 		})
 	}
 	return config, nil
@@ -248,7 +255,17 @@ func runApplication(config ApplicationConfig, hosted bool) error {
 		if err = (wireguard.Tunnel{DNS: n.DNS, MTU: n.MTU}).Validate(); err != nil {
 			return fmt.Errorf("node %s: %v", n.ID, err)
 		}
-		settings[n.ID] = regionSettings{Simulated: n.Driver == "fake", Egress: n.Egress, DNS: n.DNS, MTU: n.MTU}
+		region := regionSettings{Simulated: n.Driver == "fake", Egress: n.Egress, DNS: n.DNS, MTU: n.MTU}
+		if (n.Latitude == nil) != (n.Longitude == nil) {
+			return fmt.Errorf("node %s: set both latitude and longitude, or neither", n.ID)
+		}
+		if n.Latitude != nil {
+			if !(*n.Latitude >= -90 && *n.Latitude <= 90 && *n.Longitude >= -180 && *n.Longitude <= 180) { // also rejects NaN
+				return fmt.Errorf("node %s: latitude or longitude out of range", n.ID)
+			}
+			region.Located, region.Latitude, region.Longitude = true, *n.Latitude, *n.Longitude
+		}
+		settings[n.ID] = region
 		drivers[n.ID] = d
 		worker := reconcile.New(database, n.ID, d)
 		worker.Interval = time.Duration(config.ReconcileIntervalSeconds) * time.Second

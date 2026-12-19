@@ -15,9 +15,10 @@
 </div>
 
 <section class="card sn-card mb-4">
- <div class="card-body">{{template "device-table" .}}</div>
+ <div class="card-body">{{template "device-filter" .}}{{template "device-table" .}}</div>
 </section>
 
 <h2 class="h5 mb-3">Wilayah</h2>
+<section class="card sn-card mb-3"><div class="card-body">{{template "region-map" .Map}}</div></section>
 {{template "region-cards" .}}
 {{end}}

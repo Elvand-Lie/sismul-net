@@ -45,7 +45,10 @@ jq -e 'type == "array" and length > 0 and all(.[];
 	(.subnet | test("\\A10\\.8\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.0/24\\z")) and
 	(.public_key | test("\\A[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=\\z")) and
 	(.endpoint | test("\\A[A-Za-z0-9.-]+:[0-9]{1,5}\\z")) and
-	(.region | test("\\A[^\\n\\r]{1,40}\\z")))' <<< "$SISMULNET_NODES" > /dev/null ||
+	(.region | test("\\A[^\\n\\r]{1,40}\\z")) and
+	((.latitude == null and .longitude == null) or
+	 ((.latitude | type == "number" and . >= -90 and . <= 90) and
+	  (.longitude | type == "number" and . >= -180 and . <= 180))))' <<< "$SISMULNET_NODES" > /dev/null ||
 	{ echo 'SISMULNET_NODES is not a valid node list (see docs/CODESPACE.md)' >&2; exit 1; }
 
 STATE=$HOME/.sismulnet
@@ -119,6 +122,7 @@ jq -n --rawfile pw "$STATE/db-password" \
 	nodes: [$nodes[] | {
 		id, region, endpoint, public_key, subnet,
 		egress: true,
+		latitude, longitude,
 		status_target: "\(.id)-status", status_config: $ssh,
 		management_target: "\(.id)-manage", management_config: $ssh
 	}]
