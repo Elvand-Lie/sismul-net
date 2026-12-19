@@ -1,8 +1,7 @@
 # SismulNet
 
 SismulNet adalah aplikasi web untuk mengelola VPN WireGuard di beberapa wilayah.
-Aplikasi ini dibuat oleh Kelompok 14, Universitas Telkom, untuk tugas besar Sistem
-Multimedia. Pengguna bisa menambah perangkat, memilih wilayah, menyimpan konfigurasi
+Pengguna bisa menambah perangkat, memilih wilayah, menyimpan konfigurasi
 dan kode QR, serta mencabut akses. Admin bisa memantau node, mengelola akun, dan
 melihat log audit.
 
@@ -23,8 +22,7 @@ yang dilindungi.
 **Penerapan saat ini** memakai satu node Ubuntu 24.04 di WSL2 pada laptop
 (`local-1`, `10.8.1.0/24`, dengan akses internet). Penerapan VPS di Singapura,
 Frankfurt, dan Virginia masih memerlukan server sewaan dan domain. Template tersedia
-di `deploy/`. Lihat [status proposal](docs/PROPOSAL_STATUS.md) dan
-[hasil verifikasi](docs/FINAL_VERIFICATION.md).
+di `deploy/`. Lihat [hasil verifikasi](docs/FINAL_VERIFICATION.md).
 
 ## Fitur
 
@@ -43,7 +41,7 @@ di `deploy/`. Lihat [status proposal](docs/PROPOSAL_STATUS.md) dan
 - Subnet `10.8.x.0/24` per wilayah dan driver `fake` yang ditandai sebagai simulasi.
   Template dan aset disertakan dalam satu berkas biner.
 
-## Menjalankan prototipe di Windows
+## Menjalankan secara lokal di Windows
 
 Siapkan Go 1.25.1 atau lebih baru, layanan PostgreSQL 17 (`postgresql-x64-17`),
 klien OpenSSH, WireGuard untuk Windows, dan node WSL2.
@@ -55,10 +53,7 @@ cd C:\sismul-net
 ```
 
 Buka [SismulNet](http://127.0.0.1:8081) dan klik **Masuk**. Gunakan akun admin dari
-`%LOCALAPPDATA%\SismulNet\control-plane\admin-credentials.txt`. Untuk rekaman,
-gunakan [checklist](docs/RECORDING_CHECKLIST.md), [naskah presentasi](docs/VIDEO_1_PRESENTASI.md),
-dan [naskah tutorial](docs/VIDEO_2_TUTORIAL.md). Panduan pemulihan ada di
-[panduan demo](docs/DEMO.md).
+`%LOCALAPPDATA%\SismulNet\control-plane\admin-credentials.txt`.
 
 Perintah server pengelola menggunakan konfigurasi di luar repositori karena berisi kredensial.
 

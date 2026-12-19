@@ -3,6 +3,9 @@ package main
 import (
 	"bufio"
 	"context"
+	"crypto/ecdh"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +15,7 @@ import (
 	"net/netip"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -36,6 +40,8 @@ type ApplicationConfig struct {
 	// TrustedProxies may set X-Forwarded-For; empty means use the TCP peer address.
 	TrustedProxies        []string `json:"trusted_proxies,omitempty"`
 	ActivityWindowSeconds int      `json:"activity_window_seconds,omitempty"`
+	// TrustedPlatform names a header set by the hosting platform with the client IP.
+	TrustedPlatform string `json:"-"`
 }
 type NodeConfig struct {
 	ID        string `json:"id"`
@@ -76,6 +82,99 @@ func loadConfig(path string) (ApplicationConfig, error) {
 	return config, nil
 }
 
+// environmentDatabaseURL returns the PostgreSQL URL supplied by a hosting platform
+// (Vercel with the Neon integration sets DATABASE_URL and POSTGRES_URL).
+func environmentDatabaseURL() string {
+	if url := os.Getenv("DATABASE_URL"); url != "" {
+		return url
+	}
+	return os.Getenv("POSTGRES_URL")
+}
+
+// environmentConfig builds the hosted demonstration: three simulated regions on the
+// FakeDriver, so no real node or SSH credential is reachable from the cloud.
+func environmentConfig() (ApplicationConfig, error) {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "3000"
+	}
+	config := ApplicationConfig{
+		DatabaseURL:   environmentDatabaseURL(),
+		Listen:        ":" + port,
+		SecureCookies: true,
+		// Vercel's edge overwrites X-Real-IP with the connecting client's address, so
+		// it cannot be spoofed; X-Forwarded-For is not trusted from anyone.
+		TrustedPlatform: "X-Real-IP",
+	}
+	for _, name := range []string{"VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"} {
+		if host := os.Getenv(name); host != "" {
+			config.AllowedHosts = append(config.AllowedHosts, host)
+		}
+	}
+	config.AllowedHosts = append(config.AllowedHosts, "sismul-net.vercel.app")
+	for _, host := range strings.Split(os.Getenv("SISMULNET_ALLOWED_HOSTS"), ",") {
+		if host = strings.TrimSpace(host); host != "" {
+			config.AllowedHosts = append(config.AllowedHosts, host)
+		}
+	}
+	if value := os.Getenv("SISMULNET_ACTIVITY_WINDOW_SECONDS"); value != "" {
+		seconds, err := strconv.Atoi(value)
+		if err != nil || seconds <= 0 {
+			return config, errors.New("SISMULNET_ACTIVITY_WINDOW_SECONDS must be a positive integer")
+		}
+		config.ActivityWindowSeconds = seconds
+	}
+	regions := []struct{ id, region, subnet string }{
+		{"sg-1", "Singapore", "10.8.1.0/24"},
+		{"fra-1", "Frankfurt", "10.8.2.0/24"},
+		{"iad-1", "Virginia", "10.8.3.0/24"},
+	}
+	for _, r := range regions {
+		config.Nodes = append(config.Nodes, NodeConfig{
+			ID: r.id, Region: r.region, Subnet: r.subnet, Driver: "fake", Egress: true,
+			Endpoint:  r.id + ".sismulnet.invalid:51820",
+			PublicKey: simulatedPublicKey(r.id),
+		})
+	}
+	return config, nil
+}
+
+// simulatedPublicKey derives a stable, valid WireGuard public key for a simulated
+// node. It must not change between cold starts, because EnsureNode compares it with
+// the stored node. No one holds the private key, so generated tunnels never connect.
+func simulatedPublicKey(id string) string {
+	seed := sha256.Sum256([]byte("sismulnet simulated node " + id))
+	key, err := ecdh.X25519().NewPrivateKey(seed[:])
+	if err != nil {
+		panic(err) // any 32-byte input is a valid X25519 private key
+	}
+	return base64.StdEncoding.EncodeToString(key.PublicKey().Bytes())
+}
+
+// bootstrapAdminFromEnvironment creates the first admin on a hosted deployment, where
+// no terminal is available. An existing account is left unchanged.
+func bootstrapAdminFromEnvironment(ctx context.Context, database *store.Store) error {
+	email, password := os.Getenv("SISMULNET_ADMIN_EMAIL"), os.Getenv("SISMULNET_ADMIN_PASSWORD")
+	if email == "" || password == "" {
+		return nil
+	}
+	name := os.Getenv("SISMULNET_ADMIN_NAME")
+	if name == "" {
+		name = "Administrator"
+	}
+	user, err := database.BootstrapAdmin(ctx, email, name, password)
+	switch {
+	case errors.Is(err, store.ErrDuplicateEmail):
+		return nil
+	case errors.Is(err, store.ErrAccount):
+		return errors.New("SISMULNET_ADMIN_EMAIL or SISMULNET_ADMIN_PASSWORD (10-72 bytes) is invalid")
+	case err != nil:
+		return err
+	}
+	log.Printf("admin account created from environment: %s (user %d)", user.Email, user.ID)
+	return nil
+}
+
 // openDatabase connects and applies pending migrations before anything else runs.
 func openDatabase(ctx context.Context, config ApplicationConfig) (*store.Store, error) {
 	database, err := store.Open(ctx, config.DatabaseURL)
@@ -91,13 +190,11 @@ func openDatabase(ctx context.Context, config ApplicationConfig) (*store.Store, 
 }
 
 // runApplication starts the authenticated control plane and one reconciler per node.
-func runApplication(path string) error {
-	config, err := loadConfig(path)
-	if err != nil {
-		return err
-	}
+// hosted is true only for the environment configuration, where the platform's TLS
+// proxy is the sole route to the listener, so binding all interfaces is expected.
+func runApplication(config ApplicationConfig, hosted bool) error {
 	host, _, err := net.SplitHostPort(config.Listen)
-	if err != nil || host != "127.0.0.1" || len(config.Nodes) == 0 {
+	if err != nil || (host != "127.0.0.1" && !hosted) || len(config.Nodes) == 0 {
 		// Remote users reach the app through a TLS reverse proxy, never directly.
 		return errors.New("device application must bind to 127.0.0.1 and configure a node")
 	}
@@ -113,6 +210,9 @@ func runApplication(path string) error {
 		return err
 	}
 	defer database.DB.Close()
+	if err = bootstrapAdminFromEnvironment(startup, database); err != nil {
+		return err
+	}
 	drivers := map[string]node.NodeDriver{}
 	workers := map[string]*reconcile.Worker{}
 	settings := map[string]regionSettings{}
@@ -155,10 +255,11 @@ func runApplication(path string) error {
 		}
 	}
 	app, err := newWebApplication(database, drivers, workers, webOptions{
-		SecureCookies:  config.SecureCookies,
-		AllowedHosts:   config.AllowedHosts,
-		TrustedProxies: config.TrustedProxies,
-		Regions:        settings,
+		SecureCookies:   config.SecureCookies,
+		AllowedHosts:    config.AllowedHosts,
+		TrustedProxies:  config.TrustedProxies,
+		TrustedPlatform: config.TrustedPlatform,
+		Regions:         settings,
 	})
 	if err != nil {
 		return err

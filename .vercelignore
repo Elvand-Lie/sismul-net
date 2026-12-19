@@ -1,0 +1,16 @@
+# Only the Go module, templates and static files are needed to build the server.
+.git
+.vercel
+secrets/
+tmp/
+graphify-out/
+scripts/
+docs/
+deploy/
+__pycache__/
+*.pyc
+*.conf
+*.key
+*.exe
+.env*
+*_test.go

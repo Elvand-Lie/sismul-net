@@ -86,7 +86,7 @@ func webLabel(value string) string {
 
 func regionLabel(name string) string {
 	if name == "Local WSL2 prototype" {
-		return "Prototipe WSL2 lokal"
+		return "Node lokal WSL2"
 	}
 	return name
 }

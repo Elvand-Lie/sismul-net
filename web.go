@@ -48,7 +48,9 @@ type webOptions struct {
 	SecureCookies  bool
 	AllowedHosts   []string
 	TrustedProxies []string
-	Regions        map[string]regionSettings
+	// TrustedPlatform is a client-IP header set by the hosting platform, e.g. X-Real-IP.
+	TrustedPlatform string
+	Regions         map[string]regionSettings
 }
 
 // regionSettings are per-node options from the external configuration.
@@ -119,6 +121,7 @@ func newWebApplication(s *store.Store, drivers map[string]node.NodeDriver, worke
 	if err := r.SetTrustedProxies(opts.TrustedProxies); err != nil {
 		return nil, errors.New("invalid trusted_proxies")
 	}
+	r.TrustedPlatform = opts.TrustedPlatform
 	r.Use(a.securityHeaders)
 	static, _ := fs.Sub(staticFiles, "static")
 	r.GET("/static/*file", func(c *gin.Context) {

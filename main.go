@@ -27,6 +27,17 @@ func main() {
 	adminName := flag.String("admin-name", "Administrator", "display name for -create-admin")
 	resetEmail := flag.String("reset-password", "", "set a new password for an existing account (read from stdin)")
 	flag.Parse()
+	if *configPath == "" && environmentDatabaseURL() != "" {
+		// Hosted mode (Vercel): configuration comes from the environment, never stdin.
+		config, err := environmentConfig()
+		if err == nil {
+			err = runApplication(config, true)
+		}
+		if err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *configPath == "" {
 		fmt.Fprintln(os.Stderr, "usage: sismulnet -config <external application.json> [-create-admin EMAIL | -reset-password EMAIL | -refresh-endpoint HOST:51820]")
 		os.Exit(2)
@@ -40,7 +51,10 @@ func main() {
 	case *endpoint != "" || *applyEndpoint:
 		err = refreshEndpoint(*configPath, *nodeID, *endpoint, *applyEndpoint)
 	default:
-		err = runApplication(*configPath)
+		var config ApplicationConfig
+		if config, err = loadConfig(*configPath); err == nil {
+			err = runApplication(config, false)
+		}
 	}
 	if err != nil {
 		log.Fatal(err)

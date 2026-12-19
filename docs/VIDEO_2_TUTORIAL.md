@@ -1,66 +1,163 @@
-# Video 2: Tutorial SismulNet
+# Video 2: Tutorial Penggunaan SismulNet
 
-**Target 5 menit 30 detik.** Pakai satu jendela Edge biasa dan satu akun admin. Ikuti langkah dari atas. Bacakan bagian **Ucapkan**.
+**Target durasi:** 5,5 - 6,5 menit.
+**Gaya:** Tutorial praktis langkah demi langkah, lengkap dengan koneksi VPN nyata di klien terisolasi sampai verifikasi akses terputus sesudah dicabut. Tanpa mengulang latar belakang dari Video 1 dan tanpa jeda rekaman di tengah jalan.
 
-## 00:00-00:55 Buka situs dan masuk
+---
 
-**Lakukan.** Buka [halaman masuk](http://127.0.0.1:8081/login). Kalau situs sudah terbuka, langsung mulai rekaman. Jika browser tidak bisa menjangkaunya, jalankan ini dari PowerShell, tunggu `Demo ready.`, lalu buka URL login lagi.
+## Persiapan 30 Detik Sebelum Tekan Record
+
+Lakukan ini **sebelum** mulai merekam:
+
+1. Di PowerShell biasa (tidak perlu Administrator), bersihkan namespace uji lama jika ada, salin kata sandi admin ke clipboard secara diam-diam, lalu bersihkan layar terminal:
 
 ```powershell
 cd C:\sismul-net
+wsl -d Ubuntu -u root -- bash /mnt/c/sismul-net/scripts/node/client-test.sh teardown 2>$null
+$p = Join-Path $env:LOCALAPPDATA 'SismulNet\control-plane\admin-credentials.txt'
+((Get-Content -LiteralPath $p | Where-Object { $_ -like 'password: *' } | Select-Object -First 1) -replace '^password: ', '') | Set-Clipboard
+clear
+```
+
+2. Di browser, buka `http://127.0.0.1:8081/login` (jika masih login, klik **Keluar** dulu agar tampil halaman **Masuk ke SismulNet**).
+3. Taruh jendela PowerShell di depan, lalu **mulai rekam**.
+
+> **Catatan keamanan:** Perangkat `Laptop Tutorial` langsung dicabut di dalam video, namespace uji dibersihkan dengan `teardown`, dan file `sn-….conf` di `Downloads` dihapus sesudah rekaman berhenti.
+
+---
+
+## 00:00 - 00:50 | Menjalankan SismulNet lewat PowerShell
+
+**Halaman:** Jendela PowerShell biasa (tidak perlu Administrator) di `C:\sismul-net`.
+
+**Lakukan:**
+1. Jalankan perintah berikut:
+
+```powershell
 .\scripts\windows\Start-Demo.ps1
 ```
 
-Isi **Email** dengan `admin@sismulnet.local`. **Jeda rekaman.** Tekan `Win+R`, masukkan perintah berikut, lalu `Enter`.
+2. Tunggu ~5-10 detik sampai muncul baris `Reply from 10.8.1.1`, dua baris `PASS`, dan `Demo ready.`.
 
-```text
-notepad "%LOCALAPPDATA%\SismulNet\control-plane\admin-credentials.txt"
+**Ucapkan:**
+> Halo, di video tutorial ini kita akan langsung mempraktikkan cara menjalankan dan menggunakan SismulNet dari awal sampai selesai.
+>
+> Langkah pertama, buka PowerShell biasa, masuk ke folder `C:\sismul-net`, lalu jalankan `.\scripts\windows\Start-Demo.ps1`. Skrip ini otomatis mengecek Ubuntu WSL2, WireGuard, firewall, ping gateway `10.8.1.1`, PostgreSQL, dan aplikasi web di port 8081. Begitu muncul tulisan **Demo ready**, aplikasi sudah siap dipakai.
+
+---
+
+## 00:50 - 01:35 | Masuk & Mengenal Navigasi Dasbor
+
+**Halaman:** Pindah ke browser di `http://127.0.0.1:8081/login` -> otomatis ke `/` (**Semua perangkat**).
+
+**Lakukan:**
+1. Pindah ke browser (`Alt+Tab`).
+2. Isi **Email** dengan: `admin@sismulnet.local`
+3. Klik **Kata sandi**, tekan `Ctrl+V` (tampil titik-titik), lalu klik tombol biru **Masuk**. (Tutup pop-up simpan kata sandi jika muncul.)
+4. Tunjuk menu atas (`Dasbor`, `Tambah perangkat`, `Node dan peer`, `Pengguna`, `Log audit`, `Tentang`), 4 kartu statistik, tabel perangkat, dan kartu **Wilayah**.
+
+**Ucapkan:**
+> Sekarang buka browser ke `http://127.0.0.1:8081/login`, masukkan email dan kata sandi akun, lalu klik **Masuk**.
+>
+> Di dasbor utama ini kita bisa melihat ringkasan status perangkat, daftar seluruh perangkat yang terdaftar, dan status wilayah di bagian bawah. Menu navigasi di atas dipakai untuk berpindah ke halaman tambah perangkat serta halaman pengelolaan admin.
+
+---
+
+## 01:35 - 02:55 | Daftarkan Perangkat Baru, Unduh `.conf`, & Kode QR
+
+**Halaman:** Klik **+ Tambah perangkat** (`/devices/new`) -> Halaman Konfigurasi.
+
+**Lakukan:**
+1. Klik tombol biru **+ Tambah perangkat** di kanan atas daftar.
+2. Isi formulir:
+   - **Nama perangkat:** ketik `Laptop Tutorial` (kalau mengulang take, pakai `Laptop Tutorial 2`).
+   - **Jenis perangkat:** klik ikon **Laptop**.
+   - **Wilayah:** klik **Prototipe WSL2 lokal**.
+   - **Trafik:** pilih **Seluruh trafik internet**.
+3. Klik tombol biru **Buat perangkat**.
+4. Di halaman Konfigurasi, tunjuk **Kode QR** di kiri, lalu klik tombol biru **Unduh .conf** di kanan (file `sn-….conf` otomatis masuk ke `Downloads`; jangan buka isinya) dan tunjuk tombol **Salin**.
+
+**Ucapkan (saat mengisi form):**
+> Untuk mendaftarkan perangkat baru, klik **Tambah perangkat**. Masukkan nama perangkat, misalnya **Laptop Tutorial**, pilih jenis **Laptop**, pilih wilayah **Prototipe WSL2 lokal**, lalu pilih mode trafik **Seluruh trafik internet** supaya seluruh trafik IPv4 klien lewat tunnel VPN. Setelah itu klik **Buat perangkat**.
+
+**Ucapkan (di halaman konfigurasi):**
+> SismulNet langsung membuat konfigurasi WireGuard sekali tampil. Kalau memakai HP, buka aplikasi WireGuard, tekan tombol tambah, lalu pindai **kode QR** di sebelah kiri. Untuk laptop, klik **Unduh .conf** seperti yang baru saya klik untuk menyimpan file konfigurasi dan mengimpornya lewat *Import tunnel from file*, atau klik **Salin**. Karena halaman ini tidak bisa dibuka ulang, pastikan file langsung disimpan.
+
+---
+
+## 02:55 - 04:10 | Hubungkan Klien Uji & Cek Status, Handshake, serta Transfer
+
+**Langkah 1 - Hubungkan file `.conf` di PowerShell (simulasi perangkat kedua):**
+1. Pindah ke PowerShell (`Alt+Tab`) dan jalankan perintah ini:
+
+```powershell
+$f = (Get-ChildItem "$env:USERPROFILE\Downloads\sn-*.conf" | Sort-Object LastWriteTime -Desc | Select-Object -First 1).Name
+wsl -d Ubuntu -u root -- bash /mnt/c/sismul-net/scripts/node/client-test.sh teardown >$null 2>&1
+wsl -d Ubuntu -u root -- bash /mnt/c/sismul-net/scripts/node/client-test.sh setup "/mnt/c/Users/$env:USERNAME/Downloads/$f"
+wsl -d Ubuntu -u root -- bash /mnt/c/sismul-net/scripts/node/client-test.sh check
 ```
 
-Salin teks setelah `password: `. Tutup Notepad. Tempel di **Kata sandi**, klik tombol biru **Masuk**, dan tutup tawaran simpan kata sandi jika muncul. Lanjutkan rekaman di **Semua perangkat**. Jika halaman login langsung mengarah ke **Semua perangkat** karena admin sudah masuk, lanjutkan dari dasbor.
+2. Tunggu ~10 detik sampai muncul seluruh baris **PASS** dan angka transfer.
 
-**Ucapkan.**
+**Ucapkan:**
+> Di pemakaian sehari-hari pada perangkat terpisah, sampai langkah unduh `.conf` atau pindai QR tadi pengguna **sudah selesai** dan tidak perlu membuka terminal sama sekali, cukup impor file `.conf` di aplikasi WireGuard lalu klik aktifkan.
+>
+> Khusus di rekaman ini, karena laptop kita sekaligus menjalankan node WSL2 dan tunnel manajemen, saya jalankan skrip klien terisolasi `client-test.sh` di WSL2 sebagai pengganti perangkat kedua. Bisa dilihat di terminal, klien berhasil ping ke gateway VPN, mencatat handshake di node, mengirim permintaan DNS dan unduhan HTTPS 2 MB lewat tunnel, serta diblokir saat mencoba mengakses SSH node atau jaringan privat.
 
-> Buka SismulNet di alamat 127.0.0.1 port 8081. Masuk dengan email dan kata sandi akun. Kita sampai di dasbor, tempat kita bisa melihat daftar perangkat, status, dan wilayah. Untuk menambah perangkat, klik tombol Tambah perangkat di kanan atas daftar.
+**Langkah 2 - Cek status hidup & transfer di browser:**
+1. Pindah kembali ke browser (`Alt+Tab`) dan klik **Lihat perangkat** di kanan bawah kartu konfigurasi (jika angka transfer masih `0 B`, tunggu 5 detik lalu tekan `F5` sekali).
+2. Tunjuk badge **Aktif**, label hijau **Baru aktif**, **Handshake terakhir**, dan angka **Transfer** (~2 MB).
 
-## 00:55-01:55 Daftarkan perangkat
+**Ucapkan:**
+> Sekarang kita kembali ke browser dan klik **Lihat perangkat**. Di sini statusnya **Aktif**, aktivitasnya langsung hijau bertuliskan **Baru aktif**, waktu **Handshake terakhir** tampil, dan jumlah data **Transfer** sudah terisi nyata dari node.
 
-**Lakukan.** Klik **+ Tambah perangkat**. Isi **Nama perangkat** dengan `Laptop Tutorial`. Kalau mengulang pengambilan, gunakan `Laptop Tutorial 2` sampai selesai. Klik **Laptop**, pilih **Prototipe WSL2 lokal**, lalu pilih **Seluruh trafik internet**.
+---
 
-**Ucapkan.**
+## 04:10 - 05:15 | Cabut Akses & Verifikasi Koneksi Benar-Benar Terputus
 
-> Saya pakai nama Laptop Tutorial. Pilih jenis perangkat, lalu pilih wilayah tempat tunnel berakhir. Di laptop demo ini pilihannya Prototipe WSL2 lokal. Saya pilih Seluruh trafik internet agar trafik IPv4 klien melewati node. Setelah semua diisi, klik Buat perangkat.
+**Langkah 1 - Cabut akses di browser:**
+1. Di halaman detail **Laptop Tutorial**, klik tombol merah **Cabut akses**, lalu klik **OK**.
+2. Tunggu 1-2 detik hingga badge berubah menjadi **Dicabut** dan **Peer sudah dihapus**, lalu tunjuk **Riwayat status** di bawah.
 
-**Lakukan.** **Jeda sebelum klik Buat perangkat.** Di halaman berikutnya, QR ada di kartu kiri. Klik **Unduh .conf** di kartu kanan. Jika browser menanyakan tempat penyimpanan, pilih **Downloads** lalu klik **Save**. Catat nama file `sn-….conf` yang muncul di daftar unduhan, lalu tutup daftar itu tanpa membuka file. Klik **Lihat perangkat** di kanan bawah kartu konfigurasi. Lanjutkan rekaman saat detail perangkat tampil.
+**Ucapkan:**
+> Kalau perangkat sudah tidak dipakai atau file konfigurasinya hilang, klik **Cabut akses** lalu konfirmasi **OK**. Statusnya otomatis berubah menjadi **Dicabut** dan **Peer sudah dihapus** tanpa perlu refresh, dengan seluruh riwayat status tercatat di bawah.
 
-**Ucapkan.**
+**Langkah 2 - Buktikan ping dari klien uji gagal & bersihkan namespace:**
+1. Pindah ke PowerShell (`Alt+Tab`) dan jalankan ping dari dalam namespace `sismul-client-test`:
 
-> Tadi saya simpan file dari tombol Unduh .conf. Kalau memakai ponsel yang bisa menjangkau node, buka WireGuard, tekan tombol tambah, lalu pilih pindai kode QR. Untuk file, gunakan pilihan impor dari file di aplikasi WireGuard. Di video ini saya tutup halaman konfigurasi karena QR dan file memuat kunci privat. Kalau filenya hilang, cabut akses perangkat lama dan buat yang baru.
+```powershell
+wsl -d Ubuntu -u root -- ip netns exec sismul-client-test ping -c 2 -W 2 10.8.1.1
+```
 
-## 01:55-03:00 Cek status dan sambungan
+2. Tunggu ~2 detik sampai muncul **`0 received, 100% packet loss`**, lalu jalankan `teardown`:
 
-**Lakukan.** Di detail **Laptop Tutorial**, tunjuk **Aktif**, **Belum pernah terdeteksi**, **Handshake terakhir**, dan **Transfer**. Jika masih **Menunggu**, tunggu beberapa detik. Tekan `Win+R`, jalankan `notepad "C:\sismul-net\docs\FINAL_VERIFICATION.md"`, lalu cari `Live end-to-end` dengan `Ctrl+F`. Tunjuk baris **PASS ping VPN gateway**, **PASS recent handshake**, dan **Client transfer**. Kembali ke Edge.
+```powershell
+wsl -d Ubuntu -u root -- bash /mnt/c/sismul-net/scripts/node/client-test.sh teardown
+```
 
-**Ucapkan.**
+**Ucapkan:**
+> Untuk memverifikasi bahwa aksesnya benar-benar terputus, saya coba ping lagi ke `10.8.1.1` dari klien uji yang sama di terminal. Hasilnya **0 received, 100% packet loss** karena peer sudah dihapus dari WireGuard. Setelah itu kita jalankan `teardown` untuk membersihkan lingkungan ujinya.
 
-> Aktif berarti peer sudah dipasang di node. Belum pernah terdeteksi berarti perangkat yang baru dibuat belum melakukan handshake. Di video ini saya tidak mengaktifkan klien baru. Ini hasil uji sebelumnya dengan klien terisolasi. Gateway menjawab, handshake tercatat, dan WireGuard mengirim serta menerima data. Untuk perangkat yang sudah menyambung, waktu handshake terakhir dan angka transfer tadi bisa diperiksa dari halaman detail.
+---
 
-## 03:00-04:10 Cabut akses
+## 05:15 - 06:00 | Cek Menu Admin & Keluar
 
-**Lakukan.** Di detail **Laptop Tutorial**, klik **Cabut akses** di bawah informasi perangkat. Klik **OK**. Tunggu label **Dicabut** dan **Peer sudah dihapus**, lalu tunjuk **Riwayat status**. Pindah sebentar ke laporan yang sudah terbuka. Cari `revoked client can no longer reach` dan tunjuk baris **PASS**. Kembali ke Edge.
+**Langkah 1 - Cek Log audit & Node dan peer:**
+1. Kembali ke browser (`Alt+Tab`), klik **Log audit** di menu atas, dan tunjuk catatan terbaru untuk **Laptop Tutorial** (`Dicabut`, `Sedang dicabut`, `Aktif`, `Menunggu`).
+2. Klik **Node dan peer** di menu atas dan tunjuk **Node beroperasi** (`1/1`) serta kartu **Topologi**.
 
-**Ucapkan.**
+**Ucapkan:**
+> Terakhir, admin bisa mengecek **Log audit** untuk memastikan seluruh siklus pembuatan dan pencabutan **Laptop Tutorial** tercatat, serta memantau kondisi node di menu **Node dan peer**.
 
-> Kalau perangkatnya sudah tidak dipakai, klik Cabut akses dan konfirmasi. Saat muncul Dicabut, node sudah menghapus peer. Riwayatnya tetap ada di bawah. Pada pengujian sebelumnya, klien yang awalnya bisa mencapai gateway kemudian kehilangan akses ke gateway dan internet lewat tunnel setelah peer dicabut.
+**Langkah 2 - Keluar & tutup video:**
+1. Klik tombol **Keluar** di pojok kanan atas.
+2. Tahan di layar **Masuk ke SismulNet** sampai selesai berbicara, lalu hentikan rekaman.
 
-Jika sesudah 15 detik masih **Sedang dicabut**, katakan, “Permintaan sudah masuk. Statusnya masih menunggu konfirmasi node.” Lanjutkan ke langkah berikutnya tanpa menekan tombol lagi.
+**Ucapkan:**
+> Setelah selesai, klik **Keluar** di pojok kanan atas untuk mengakhiri sesi. Itu tadi tutorial lengkap penggunaan SismulNet dari menyalakan sistem, mendaftarkan perangkat, menghubungkan tunnel, memantau trafik, sampai mencabut akses. Terima kasih sudah menonton.
 
-## 04:10-05:30 Cek admin dan keluar
+---
 
-**Lakukan.** Klik **Log audit** di menu atas dan tunjuk kejadian **Dicabut** untuk **Laptop Tutorial** jika sudah muncul. Klik **Node dan peer** dan tunjuk **Node beroperasi**. Terakhir, klik **Keluar** di kanan atas. Tahan layar **Masuk ke SismulNet** sampai narasi selesai, lalu hentikan rekaman.
+## Sesudah Rekaman Berhenti (10 Detik)
 
-**Ucapkan.**
-
-> Dari Log audit, admin bisa melihat kapan perangkat dibuat dan kapan aksesnya dicabut. Menu Node dan peer menunjukkan kondisi node yang dipakai. Terakhir, klik Keluar. Itu tadi alurnya dari menambah perangkat, menyimpan konfigurasi, membaca status, sampai mencabut akses. Terima kasih.
-
-**Sesudah rekaman.** Tekan `Ctrl+J` di Edge. Pada file `sn-….conf` yang tadi diunduh, klik **Show in folder** lalu hapus file yang dipilih. Jangan buka isinya.
+- Buka folder `Downloads` (atau tekan `Ctrl+J` di browser) dan **hapus file `sn-….conf`** yang tadi diunduh.
