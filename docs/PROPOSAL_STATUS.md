@@ -13,10 +13,11 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 Novembe
   server and real kernel WireGuard in isolated namespaces, or by validators, but not
   on a public VPS.
 - **Remote.** Verified on 19 December 2026 with the demonstration control plane in a
-  GitHub Codespace and two Azure Ubuntu 24.04 nodes, Tokyo (10.8.2.0/24) and Auckland
-  (10.8.3.0/24); see [CODESPACE.md](CODESPACE.md). The regions differ from the
-  proposal (Singapore, Frankfurt, Virginia) because the free student cloud offer
-  allows only Asia-Pacific regions; the code is region-agnostic.
+  GitHub Codespace and Azure Ubuntu 24.04 nodes in Tokyo (10.8.2.0/24) and Auckland
+  (10.8.3.0/24), joined by Seoul (10.8.4.0/24) the same day; see
+  [CODESPACE.md](CODESPACE.md). The regions differ from the proposal (Singapore,
+  Frankfurt, Virginia) because the student cloud subscription allows only Asia-Pacific
+  regions; the code is region-agnostic.
 - **Blocked.** Waiting on the external infrastructure listed below.
 
 ## A-B. Overview and goals
@@ -67,7 +68,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 Novembe
 | Restricted SSH: dedicated accounts, forced commands, pinned host keys, no general shell | Live |
 | SSH reachable only from the control plane | Live (listeners on the tunnel gateway, `AllowUsers …@.2`) |
 | `wg-peerctl` in Go with wgctrl, input validation, JSON dump, CAP_NET_ADMIN, **no sudo** | Live (sudo rules removed from the node) |
-| Idempotent `provision-node.sh` (packages, key, forwarding, wg0, NAT/firewall, accounts, helper, persistence) | Live on WSL (second run changed nothing); Remote: fresh runs on Tokyo (ARM) and Auckland (x86), `verify-node.sh` all PASS |
+| Idempotent `provision-node.sh` (packages, key, forwarding, wg0, NAT/firewall, accounts, helper, persistence) | Live on WSL (second run changed nothing); Remote: fresh runs on Tokyo (ARM), Auckland (x86) and Seoul (x86), `verify-node.sh` all PASS; a second run on Seoul changed nothing |
 | Per-region subnets 10.8.1/2/3.0/24, partial unique indexes, transactional allocation | Live (10.8.1.0/24) / Local (multi-region tests) |
 | Nodes store no user data; metadata-only monitoring | Live |
 
@@ -108,7 +109,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 Novembe
 | Requirement | Status |
 |---|---|
 | Stages 1-4 (design, control plane with FakeDriver, real node, reconciler) | Live |
-| Stage 5: more regions on public VPS | Remote: Tokyo and Auckland managed from one control plane through the management tunnel; a device added through the app appeared as a peer on Tokyo, and one added through the `app.github.dev` URL appeared on Auckland; both were removed on revoke, and a cross-site revoke was refused (403). On 19 December an Android phone connected through Tokyo: the device was created in the phone's browser through the `app.github.dev` URL, the QR code imported into the WireGuard app, and with the full tunnel on, ifconfig.me showed Tokyo's address 130.33.99.47 and YouTube served the Japan charts; the node counted 5.1 MB to the phone and 1.7 MB from it. Reconciler interval 30 s there (`reconcile_interval_seconds`). |
+| Stage 5: more regions on public VPS | Remote: three public regions, Tokyo, Auckland and Seoul, managed from one control plane. On Seoul a device created through the app became active on the node and was removed on revoke. Earlier: Tokyo and Auckland managed from one control plane through the management tunnel; a device added through the app appeared as a peer on Tokyo, and one added through the `app.github.dev` URL appeared on Auckland; both were removed on revoke, and a cross-site revoke was refused (403). On 19 December an Android phone connected through Tokyo: the device was created in the phone's browser through the `app.github.dev` URL, the QR code imported into the WireGuard app, and with the full tunnel on, ifconfig.me showed Tokyo's address 130.33.99.47 and YouTube served the Japan charts; the node counted 5.1 MB to the phone and 1.7 MB from it. Reconciler interval 30 s there (`reconcile_interval_seconds`). |
 | Stage 6: hardening, QR, visualisation, attribution, desktop/mobile UI, functional tests | Live |
 | Caddy + TLS + systemd deployment | Local: Caddyfile validated by Caddy, units validated by systemd. **Blocked**: control-plane VPS and a domain name. |
 | Documentation: run, migrate, add node, provision, backup/restore, state vs activity | Done: [DEPLOYMENT.md](DEPLOYMENT.md), [DEMO.md](DEMO.md), README, user and admin guide [MANUAL.md](MANUAL.md) |
@@ -136,9 +137,7 @@ Tokyo and Auckland.
 
 1. **A permanent control-plane VPS.** The codespace is for demonstrations only: it is
    stopped between demos and its database lasts only as long as the codespace.
-2. **A third public region.** The WSL node cannot join the codespace control plane
-   (it is behind NAT), so only Tokyo and Auckland are managed remotely.
-3. **A domain name** pointing at the control-plane VPS (for Caddy's certificate and
+2. **A domain name** pointing at the control-plane VPS (for Caddy's certificate and
    phone access).
 
 Historical stage reports (`STAGE*`, `DEVICE_*`, `CLIENT_TEST_*`, `SETUP.md`) describe the

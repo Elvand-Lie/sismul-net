@@ -10,6 +10,7 @@ only while the codespace exists.
 | Control plane | GitHub Codespace (outbound only) | `.2` of every region |
 | `tyo-1` Tokyo | Azure `japaneast`, Ubuntu 24.04 | 10.8.2.0/24 |
 | `akl-1` Auckland | Azure `newzealandnorth`, Ubuntu 24.04 | 10.8.3.0/24 |
+| `sel-1` Seoul | Azure `koreacentral`, Ubuntu 24.04 (B2ts_v2, paid from student credit) | 10.8.4.0/24 |
 
 Why a codespace works: the management tunnel is dialled *from* the control plane
 (`Endpoint = node:51820`, `PersistentKeepalive = 25`) and each node lists the
@@ -49,7 +50,7 @@ The owner keeps the private originals outside the repository.
 Provision each node as in DEPLOYMENT.md section 1, with an env file such as:
 
 ```bash
-NODE_SUBNET=10.8.2.0/24            # Auckland: 10.8.3.0/24
+NODE_SUBNET=10.8.2.0/24            # Auckland: 10.8.3.0/24, Seoul: 10.8.4.0/24
 MANAGEMENT_PEER_KEY=<public key of SISMULNET_MGMT_WG_KEY>
 EGRESS=yes
 ```
