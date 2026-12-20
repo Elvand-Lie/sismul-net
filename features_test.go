@@ -203,3 +203,18 @@ func TestRegionMapPlacesConfiguredNodes(t *testing.T) {
 		t.Fatal("labels away from the edge sit right of the dot")
 	}
 }
+
+func TestRegionMapSeparatesCloseLabels(t *testing.T) {
+	m := buildRegionMap([]regionView{
+		{Node: store.Node{ID: "sel-1", Region: "Seoul"}, Settings: regionSettings{Located: true, Latitude: 37.57, Longitude: 126.98}},
+		{Node: store.Node{ID: "tyo-1", Region: "Tokyo"}, Settings: regionSettings{Located: true, Latitude: 35.68, Longitude: 139.69}},
+		{Node: store.Node{ID: "akl-1", Region: "Auckland"}, Settings: regionSettings{Located: true, Latitude: -36.85, Longitude: 174.76}},
+	})
+	seoul, tokyo, auckland := m.Nodes[0], m.Nodes[1], m.Nodes[2]
+	if gap := tokyo.LabelY - seoul.LabelY; gap < labelLine {
+		t.Fatalf("Seoul and Tokyo labels %.1f units apart, want at least %v", gap, labelLine)
+	}
+	if auckland.LabelY != auckland.Y+4 {
+		t.Fatalf("a lone label moved: %.1f", auckland.LabelY)
+	}
+}

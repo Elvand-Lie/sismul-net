@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"math"
+	"sort"
 	"strings"
 )
 
@@ -58,7 +60,39 @@ func buildRegionMap(regions []regionView) regionMap {
 		}
 		m.Nodes = append(m.Nodes, n)
 	}
+	separateLabels(m.Nodes)
 	return m
+}
+
+// Label sizes in map units: 12px text is about 14 units tall, and a label such as
+// "Auckland · Beroperasi" is about 140 units wide.
+const (
+	labelLine  = 14.0
+	labelWidth = 140.0
+)
+
+// separateLabels moves apart the labels of nodes that sit close together (Seoul and
+// Tokyo are 25 units apart), so the texts do not overlap: the upper label moves up and
+// the lower one down, keeping each next to its own dot.
+func separateLabels(nodes []mapNode) {
+	order := make([]int, len(nodes))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(a, b int) bool { return nodes[order[a]].Y < nodes[order[b]].Y })
+	for k := 1; k < len(order); k++ {
+		lower := &nodes[order[k]]
+		for j := k - 1; j >= 0; j-- {
+			upper := &nodes[order[j]]
+			if upper.LabelLeft != lower.LabelLeft || math.Abs(upper.X-lower.X) > labelWidth {
+				continue
+			}
+			if gap := lower.LabelY - upper.LabelY; gap < labelLine {
+				mid := (upper.LabelY + lower.LabelY) / 2
+				upper.LabelY, lower.LabelY = mid-labelLine/2, mid+labelLine/2
+			}
+		}
+	}
 }
 
 // landOutlines are coarse continent and island outlines as (longitude, latitude).

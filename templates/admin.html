@@ -70,7 +70,7 @@
   <section class="card sn-card h-100"><div class="card-body">
    <div class="d-flex justify-content-between"><h2 class="h6">Aktivitas terbaru</h2><a class="small" href="/admin/audit">Lihat log audit</a></div>
    <ul class="list-unstyled small mb-0">
-    {{range .Audit}}<li class="sn-row"><span class="badge {{stateClass .Event}}">{{label .Event}}</span> {{label .Actor}}{{with .DeviceName}} · {{.}}{{end}}{{with .Target}} · {{.}}{{end}} <span class="text-body-secondary">{{when .CreatedAt}}</span></li>{{end}}
+    {{range .Audit}}<li class="sn-row"><span class="badge {{stateClass .Event}}">{{label .Event}}</span> {{if eq .Event "login_failed"}}Tidak dikenal{{with .Target}} · {{.}}{{end}}{{with .Detail}} · {{.}}{{end}}{{else}}{{label .Actor}}{{with .DeviceName}} · {{.}}{{end}}{{with .Target}} · {{.}}{{end}}{{end}} <span class="text-body-secondary">{{when .CreatedAt}}</span></li>{{end}}
    </ul>
   </div></section>
  </div>

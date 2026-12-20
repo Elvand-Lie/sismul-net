@@ -164,6 +164,15 @@ func TestAuthenticationSessionsAndRateLimit(t *testing.T) {
 	if failed < perAccountLimit {
 		t.Fatal("failed logins not audited")
 	}
+	// A failed login has no signed-in actor: the log names an unknown visitor, not "Sistem".
+	admin := &browser{t: t, app: w.app}
+	admin.login("admin@sismulnet.test", "admin-password-1")
+	for _, page := range []string{"/admin", "/admin/audit"} {
+		body := admin.do("GET", page, nil, nil).Body.String()
+		if !strings.Contains(body, "Tidak dikenal") || strings.Contains(body, ">Gagal masuk</span> Sistem") {
+			t.Fatalf("%s does not show failed logins as an unknown visitor", page)
+		}
+	}
 }
 
 func TestDeviceOwnershipOneTimeConfigAndRevoke(t *testing.T) {
