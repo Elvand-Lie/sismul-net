@@ -72,4 +72,16 @@ func TestAppAPI(t *testing.T) {
 	if _, ok := w.driver.Peers[d.PublicKey]; !ok {
 		t.Fatal("the app's device was not applied to the node")
 	}
+
+	// The Windows app asks for a computer; an unknown kind is refused.
+	r = appRequest(user, "POST", "/api/app/devices", `{"region":"`+w.Node.ID+`","name":"PC","kind":"desktop"}`, session.CSRF)
+	if r.Code != http.StatusCreated || json.Unmarshal(r.Body.Bytes(), &created) != nil {
+		t.Fatalf("create desktop: %d", r.Code)
+	}
+	if d, err := w.Store.Device(ctx, created.ID); err != nil || d.Kind != "desktop" {
+		t.Fatal("the Windows app's device must be a computer")
+	}
+	if r := appRequest(user, "POST", "/api/app/devices", `{"region":"`+w.Node.ID+`","name":"PC","kind":"toaster"}`, session.CSRF); r.Code != http.StatusBadRequest {
+		t.Fatalf("unknown kind: %d", r.Code)
+	}
 }

@@ -51,6 +51,24 @@ pindah ke wilayah cadangan. Jika perangkat dicabut di web, ketuk **Buat ulang
 konfigurasi perangkat** di aplikasi. **Keluar** menghapus konfigurasi dari ponsel;
 perangkatnya tetap ada di dasbor sampai dicabut.
 
+### Aplikasi Windows (sekali klik)
+
+Untuk PC Windows ada `SismulNet-PC.exe`, dengan cara kerja yang sama seperti aplikasi
+Android. Syaratnya, WireGuard untuk Windows sudah terpasang (wireguard.com/install).
+
+1. Jalankan `SismulNet-PC.exe` dan pilih **Yes** pada pertanyaan izin administrator
+   (dibutuhkan untuk memasang tunnel WireGuard).
+2. Masuk dengan akun yang sama, pilih wilayah, lalu klik tombol bundar besar.
+3. Aplikasi membuat perangkat "PC Tokyo" (jenis Komputer) dan cadangan
+   "PC Auckland (cadangan)" di dasbor, lalu memasang tunnel `sismulnet` di WireGuard.
+   Tunnel itu juga tampil di aplikasi WireGuard.
+4. Klik tombol lagi untuk memutus. Klik wilayah lain untuk pindah.
+
+Jika server tidak merespons, aplikasi pindah ke wilayah cadangan dengan aturan yang sama
+seperti di Android. Menutup jendela tidak memutus VPN; buka aplikasi lagi untuk
+melihat status atau memutusnya. Konfigurasi disimpan di
+`%LOCALAPPDATA%\SismulNet\desktop`. **Keluar** memutus VPN dan menghapus konfigurasi dari PC.
+
 ### Kehilangan konfigurasi
 
 Buka perangkat dari daftar, lalu pilih **Buat konfigurasi baru**. Konfigurasi lama

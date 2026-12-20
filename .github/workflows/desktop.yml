@@ -1,0 +1,22 @@
+name: Windows app
+on:
+  push:
+    branches: [master]
+    paths: ["cmd/sismulnet-desktop/**", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: GOOS=windows go vet ./cmd/sismulnet-desktop/
+      - run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -s -w" -o SismulNet-PC.exe ./cmd/sismulnet-desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SismulNet-PC
+          path: SismulNet-PC.exe

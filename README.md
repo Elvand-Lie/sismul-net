@@ -79,6 +79,7 @@ Dokumen lain: [panduan pengguna dan admin](docs/MANUAL.md),
 [perbedaan dari proposal](docs/DEVIATIONS.md),
 [bahan laporan akhir](docs/LAPORAN_AKHIR.md),
 [aplikasi Android](android/) (APK dari workflow *Android app*),
+[aplikasi Windows](cmd/sismulnet-desktop/) (EXE dari workflow *Windows app*, butuh WireGuard untuk Windows),
 [control plane di VM Tokyo](docs/CONTROL_PLANE.md) (aktif 24 jam di https://sismul-net.vercel.app/), dan
 [status terhadap proposal](docs/PROPOSAL_STATUS.md).
 

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>SismulNet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { --bg:#14121a; --fg:#ece8f2; --muted:#a9a3b5; --green:#1b8a3f; --amber:#b8860b; --red:#b3261e; --chip:#2b2735; --accent:#9db8ff; }
+* { box-sizing: border-box; }
+body { margin:0; font-family:"Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--fg); min-height:100vh; }
+main { max-width:420px; margin:0 auto; padding:28px 24px; }
+header { display:flex; justify-content:space-between; align-items:flex-start; }
+h1 { font-size:26px; margin:0; }
+.muted { color:var(--muted); font-size:14px; }
+a, .link { color:var(--accent); background:none; border:0; font:inherit; cursor:pointer; padding:0; }
+.power { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; width:220px; height:220px;
+  margin:40px auto 22px; border-radius:50%; border:0; cursor:pointer; color:#fff; font:600 18px "Segoe UI"; background:#3a3646; transition:background .2s; }
+.power.on { background:var(--green); } .power.connecting { background:var(--amber); } .power.error { background:var(--red); }
+.power svg { width:64px; height:64px; }
+.status { text-align:center; font-size:22px; margin:0 0 6px; }
+.sub { text-align:center; color:var(--muted); font-size:14px; min-height:20px; }
+h2 { font-size:16px; margin:34px 0 12px; font-weight:600; }
+.chips { display:flex; flex-wrap:wrap; gap:10px; }
+.chip { padding:10px 20px; border-radius:10px; border:1px solid #5b5568; background:transparent; color:var(--fg); font:15px "Segoe UI"; cursor:pointer; }
+.chip.sel { background:var(--chip); border-color:var(--chip); }
+.chip:disabled { opacity:.45; cursor:not-allowed; }
+.note { margin-top:14px; color:var(--muted); font-size:13px; }
+.err { margin-top:16px; padding:10px 12px; border-radius:8px; background:#3b1b1b; color:#ffb4ab; font-size:14px; }
+.warn { margin-top:16px; padding:10px 12px; border-radius:8px; background:#3a3214; color:#ffe08a; font-size:14px; }
+form { margin-top:40px; display:flex; flex-direction:column; gap:12px; }
+label { font-size:14px; color:var(--muted); }
+input { padding:12px; border-radius:8px; border:1px solid #5b5568; background:#1e1b26; color:var(--fg); font:15px "Segoe UI"; }
+.btn { padding:12px; border-radius:20px; border:0; background:var(--accent); color:#10213f; font:600 15px "Segoe UI"; cursor:pointer; }
+.btn:disabled { opacity:.6; }
+.foot { text-align:center; margin-top:40px; }
+.hidden { display:none !important; }
+</style></head>
+<body><main>
+<header>
+  <div><h1>SismulNet</h1><div class="muted" id="email"></div></div>
+  <button class="link hidden" id="logout">Keluar</button>
+</header>
+
+<section id="login" class="hidden">
+  <p class="muted">Masuk dengan akun SismulNet yang sama seperti di web.</p>
+  <form id="loginForm">
+    <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+    <label for="pw">Kata sandi</label><input id="pw" type="password" autocomplete="current-password" required>
+    <button class="btn" id="loginBtn">Masuk</button>
+  </form>
+  <div class="err hidden" id="loginErr"></div>
+</section>
+
+<section id="app" class="hidden">
+  <button class="power" id="power" aria-label="Hubungkan atau putuskan VPN">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 2.18 7 3.11V11c0 4.52-2.98 8.69-7 9.93V12H5V6.3l7-3.12z"/></svg>
+    <span id="powerText">Terputus</span>
+  </button>
+  <p class="status" id="status">Tidak terhubung</p>
+  <div class="sub" id="sub"></div>
+  <h2>Wilayah</h2>
+  <div class="chips" id="chips"></div>
+  <div class="note" id="fallback"></div>
+  <div class="warn hidden" id="noWg">WireGuard untuk Windows belum terpasang. Pasang dari <b>wireguard.com/install</b>, lalu buka aplikasi ini lagi.</div>
+  <div class="err hidden" id="err"></div>
+  <div class="foot"><button class="link" id="reset">Buat ulang konfigurasi perangkat</button></div>
+</section>
+</main>
+<script>
+const token = new URLSearchParams(location.search).get('t');
+const $ = (id) => document.getElementById(id);
+async function call(path, body) {
+  const r = await fetch(path, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-Token': token, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  return r.json();
+}
+function size(n) {
+  if (n < 1024) return n + ' B';
+  const u = ['KB', 'MB', 'GB']; let i = -1;
+  do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
+  return n.toFixed(1).replace('.', ',') + ' ' + u[i];
+}
+function render(v) {
+  $('email').textContent = v.signed_in ? v.email : '';
+  $('logout').classList.toggle('hidden', !v.signed_in);
+  $('login').classList.toggle('hidden', v.signed_in);
+  $('app').classList.toggle('hidden', !v.signed_in);
+  if (!v.signed_in) return;
+  const p = $('power');
+  p.className = 'power ' + v.phase;
+  $('powerText').textContent = { off: 'Terputus', connecting: 'Menghubungkan…', on: 'Terhubung', error: 'Gagal' }[v.phase];
+  $('status').textContent = v.phase === 'on' ? 'Terhubung ke ' + v.region_name
+    : v.phase === 'connecting' ? 'Menghubungkan ke ' + v.region_name : 'Tidak terhubung';
+  let sub = '';
+  if (v.phase === 'on') {
+    const hs = v.handshake_ago < 0 ? 'Jabat tangan belum ada' : 'Jabat tangan ' + v.handshake_ago + ' dtk lalu';
+    sub = hs + ' · ↓ ' + size(v.rx) + ' · ↑ ' + size(v.tx);
+  }
+  $('sub').textContent = sub;
+  const chips = $('chips');
+  chips.replaceChildren(...v.regions.map((r) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (r.id === v.selected ? ' sel' : '');
+    b.textContent = r.name; b.disabled = !r.accepting && r.id !== v.selected;
+    b.onclick = () => call('/api/select', { region: r.id }).then(poll);
+    return b;
+  }));
+  $('fallback').textContent = v.fallback ? 'Jika server tidak merespons, otomatis pindah ke ' + v.fallback + '. Perangkat cadangan "PC ' + v.fallback + ' (cadangan)" dibuat otomatis saat pertama terhubung.' : '';
+  $('noWg').classList.toggle('hidden', v.wireguard);
+  const note = v.phase === 'error' || v.note ? v.note : '';
+  $('err').textContent = note;
+  $('err').classList.toggle('hidden', !note);
+  $('err').className = (v.phase === 'error' ? 'err' : 'warn') + (note ? '' : ' hidden');
+}
+async function poll() { try { render(await call('/api/state')); } catch (e) {} }
+$('power').onclick = () => call('/api/toggle', {}).then(poll);
+$('reset').onclick = () => { if (confirm('Buat ulang konfigurasi? Gunakan ini jika perangkat dicabut di web. Saat menghubungkan berikutnya, perangkat baru dibuat.')) call('/api/reset', {}).then(poll); };
+$('logout').onclick = () => { if (confirm('Keluar? VPN diputus dan konfigurasi dihapus dari PC ini. Perangkatnya tetap ada di dasbor sampai dicabut.')) call('/api/logout', {}).then(poll); };
+$('loginForm').onsubmit = async (e) => {
+  e.preventDefault(); $('loginBtn').disabled = true; $('loginErr').classList.add('hidden');
+  const r = await call('/api/login', { email: $('em').value, password: $('pw').value });
+  $('loginBtn').disabled = false;
+  if (r.error) { $('loginErr').textContent = r.error; $('loginErr').classList.remove('hidden'); } else { $('pw').value = ''; poll(); }
+};
+poll(); setInterval(poll, 1000);
+</script>
+</body></html>

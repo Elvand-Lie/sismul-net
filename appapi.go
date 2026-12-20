@@ -49,14 +49,18 @@ func (a *webApp) appCreateDevice(c *gin.Context) {
 	var body struct {
 		Region string `json:"region"`
 		Name   string `json:"name"`
+		Kind   string `json:"kind"` // optional: "desktop" from the Windows app; default "phone"
 	}
 	if err := json.NewDecoder(c.Request.Body).Decode(&body); err != nil || a.drivers[body.Region] == nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_region"})
 		return
 	}
+	if body.Kind == "" {
+		body.Kind = "phone"
+	}
 	s := a.session(c)
 	tunnel := a.tunnel(body.Region, true)
-	request := store.NewDevice{OwnerID: s.User.ID, Name: strings.TrimSpace(body.Name), Kind: "phone", NodeID: body.Region, FullTunnel: tunnel.Full}
+	request := store.NewDevice{OwnerID: s.User.ID, Name: strings.TrimSpace(body.Name), Kind: body.Kind, NodeID: body.Region, FullTunnel: tunnel.Full}
 	d, config, err := a.store.Create(c.Request.Context(), request, generator(tunnel))
 	switch {
 	case errors.Is(err, store.ErrInvalid):
