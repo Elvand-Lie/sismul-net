@@ -9,7 +9,7 @@
   {{range .Audit}}
    <tr>
     <td class="small text-nowrap">{{when .CreatedAt}}</td>
-    <td class="small">{{if eq .Event "login_failed"}}Tidak dikenal{{with .Detail}}<div class="text-body-secondary">{{.}}</div>{{end}}{{else}}{{label .Actor}}{{end}}</td>
+    <td class="small">{{if eq .Event "login_failed"}}Tidak dikenal{{with .Detail}}<div class="text-body-secondary d-lg-none">{{.}}</div>{{end}}{{else}}{{label .Actor}}{{end}}</td>
     <td><span class="badge {{stateClass .Event}}" data-event="{{.Event}}">{{label .Event}}</span></td>
     <td class="small">{{if .DeviceID.Valid}}<a href="/devices/{{.DeviceID.Int64}}">{{.DeviceName}}</a>{{end}}</td>
     <td class="small d-none d-md-table-cell">{{.Target}}</td>
