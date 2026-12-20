@@ -9,8 +9,8 @@ Angka dan tanggal di bawah berasal dari pengujian nyata yang tercatat di
 SismulNet adalah aplikasi web untuk mengelola VPN WireGuard di beberapa wilayah.
 Pengguna menambah perangkat, memilih wilayah dan jenis tunnel, lalu mendapat
 konfigurasi lewat kode QR atau file. Admin memantau node, mengelola akun, dan melihat
-log audit. Aplikasi Android menyederhanakan koneksi menjadi satu ketukan dan pindah ke
-wilayah cadangan bila server utama tidak merespons.
+log audit. Aplikasi Android dan aplikasi Windows menyederhanakan koneksi menjadi satu
+ketukan atau satu klik, dan pindah ke wilayah cadangan bila server utama tidak merespons.
 
 Alamat publik: **https://sismul-net.vercel.app/** (aktif 24 jam).
 
@@ -19,7 +19,7 @@ Tim: I Made Danur Ari Artha, Elvand Lie Nababan, Wikky Fawwaz Al Maki.
 ## 2. Arsitektur akhir
 
 ```
-Pengguna (browser / aplikasi Android)
+Pengguna (browser / aplikasi Android / aplikasi Windows)
    │ HTTPS
    ▼
 Vercel ── sismul-net.vercel.app (hanya meneruskan permintaan)
@@ -60,7 +60,13 @@ buka atau tutup wilayah untuk perangkat baru; penanganan peer di luar pengelolaa
 
 **Aplikasi Android:** masuk dengan akun yang sama; pilih wilayah; tombol hubungkan
 sekali ketuk; status jabat tangan dan transfer; pindah otomatis ke wilayah cadangan
-(Auckland) bila server tidak merespons 3 menit; mode gelap.
+(Auckland) bila server tidak merespons: aplikasi lebih dulu mengirim paket uji untuk
+memancing handshake, dan baru pindah bila node tetap diam 30 detik; mode gelap.
+
+**Aplikasi Windows:** tampilan dan cara kerja sama dengan aplikasi Android (masuk,
+pilih wilayah, satu klik, status jabat tangan dan transfer, cadangan otomatis).
+Aplikasi memakai WireGuard resmi untuk Windows sebagai tunnel `sismulnet` dan membuat
+perangkat berjenis Komputer ("PC Tokyo") lewat API yang sama.
 
 **Unsur multimedia dan pengalaman pengguna:** peta wilayah SVG dengan indikator status,
 kode QR, pembaruan langsung tanpa memuat ulang (HTMX), tampilan responsif desktop dan
@@ -71,13 +77,14 @@ berbahasa Indonesia.
 
 | Pengujian | Hasil |
 |---|---|
-| Tes otomatis (Go, PostgreSQL nyata) | Semua lulus, termasuk API aplikasi Android |
+| Tes otomatis (Go, PostgreSQL nyata) | Semua lulus, termasuk API aplikasi Android dan Windows |
 | Ponsel Android nyata lewat Tokyo | IP terlihat 130.33.99.47, YouTube menampilkan tren Jepang, node mencatat 5,1 MB ke ponsel |
 | Tiga wilayah publik | Perangkat dibuat dan dicabut di Tokyo, Auckland, Seoul melalui sismul-net.vercel.app |
 | Reboot node Seoul | Peer kembali dalam menit pertama setelah boot, 19 pemeriksaan `verify-node.sh` lulus |
 | Perlindungan lintas situs | Permintaan dari situs lain ditolak (403) |
 | Tutup/buka wilayah | Wilayah tertutup tidak bisa dipilih; dibuka kembali normal; tercatat di log audit |
-| Aplikasi Android | APK dibangun otomatis di GitHub Actions; uji di ponsel: lihat catatan di PROPOSAL_STATUS |
+| Aplikasi Android 1.2 | Diuji di ponsel (20 Des 2026): satu ketukan tersambung ke Tokyo, situs web dan YouTube melihat Jepang, tidak ada pindah wilayah palsu saat ponsel diam |
+| Aplikasi Windows | Diuji di PC (20 Des 2026): satu klik tersambung ke Tokyo, situs web dan Google melihat Jepang (130.33.99.47), dasbor menampilkan "PC Tokyo" Baru aktif, putus koneksi menghapus tunnel. Failover di PC memakai aturan yang sama dengan ponsel, tetapi belum dipicu dalam uji ini |
 
 ## 5. Perbedaan dari proposal
 
@@ -115,7 +122,7 @@ membeli domain.
 3. Solusi: SismulNet dalam satu kalimat dan tangkapan layar dasbor
 4. Arsitektur (diagram bagian 2)
 5. Fitur pengguna (tambah perangkat, QR, status langsung, peta)
-6. Aplikasi Android sekali ketuk dan cadangan otomatis
+6. Aplikasi Android (sekali ketuk) dan Windows (sekali klik), serta cadangan otomatis
 7. Fitur admin dan keamanan (SSH terbatas, kunci privat tidak disimpan, log audit)
 8. Demo langsung (alur di [DEMO.md](DEMO.md))
 9. Hasil pengujian (tabel bagian 4)

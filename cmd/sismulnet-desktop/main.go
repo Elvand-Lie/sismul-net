@@ -80,11 +80,15 @@ func main() {
 	go srv.Serve(ln)
 	openWindow(addr, dir, *noWindow)
 
-	// The window polls every second. Once it has been closed for a while the app exits;
-	// a running tunnel stays up (it is a Windows service) and is picked up on next start.
+	// The window polls every second. While the VPN is on, the app keeps running without its
+	// window so failover keeps working; starting the app again reopens the window. Once the
+	// window has been closed for a while and the VPN is off, the app exits.
 	for {
 		time.Sleep(5 * time.Second)
 		if time.Since(time.Unix(lastSeen.Load(), 0)) > 20*time.Second {
+			if phase := ctl.View().Phase; phase == "on" || phase == "connecting" {
+				continue
+			}
 			return
 		}
 	}

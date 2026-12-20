@@ -17,8 +17,10 @@ Panduan demo lama dengan node WSL2 di laptop ada di riwayat Git (sebelum 19 Dese
 - Siapkan akun demo pengguna biasa di **Pengguna** (admin membuat akun).
 - Pasang `SismulNet.apk` di ponsel Android (unduh dari GitHub Actions, workflow
   *Android app*) bila ingin demo aplikasi.
+- Untuk demo di laptop: pasang WireGuard untuk Windows dan siapkan `SismulNet-PC.exe`
+  (workflow *Windows app*). Matikan tunnel WireGuard lain sebelum demo.
 
-## Alur demo (sekitar 8 menit)
+## Alur demo (sekitar 9 menit)
 
 1. **Tentang** (belum masuk): masalah yang diselesaikan, arsitektur, tim.
 2. **Masuk** sebagai pengguna. Dasbor: peta wilayah (Tokyo, Auckland, Seoul) dengan
@@ -31,15 +33,19 @@ Panduan demo lama dengan node WSL2 di laptop ada di riwayat Git (sebelum 19 Dese
 5. **Aplikasi Android sekali ketuk**: masuk, pilih wilayah, ketuk tombol besar.
    Aplikasi membuat konfigurasi sendiri lewat API dan menyimpannya, jadi koneksi
    berikutnya cukup satu ketukan.
-6. **Cadangan otomatis**: di web, cabut perangkat "Android Tokyo". Dalam sekitar 3 menit
+6. **Aplikasi Windows**: jalankan `SismulNet-PC.exe`, pilih **Yes** pada izin
+   administrator, masuk, pilih Tokyo, klik tombol besar. Perangkat "PC Tokyo" muncul di
+   dasbor sebagai Komputer; whatismycountry.com menampilkan Jepang. Klik lagi untuk
+   memutus.
+7. **Cadangan otomatis**: di web, cabut perangkat "Android Tokyo". Dalam sekitar 3 menit
    aplikasi menampilkan "Tokyo tidak merespons, dialihkan ke Auckland" dan tetap
    terhubung lewat Auckland.
-7. **Buat konfigurasi baru** untuk perangkat yang hilang konfigurasinya: kunci lama
+8. **Buat konfigurasi baru** untuk perangkat yang hilang konfigurasinya: kunci lama
    dicabut, kunci baru dibuat.
-8. **Admin**: kartu wilayah dengan sinkron terakhir, **Uji koneksi SSH**,
+9. **Admin**: kartu wilayah dengan sinkron terakhir, **Uji koneksi SSH**,
    **Sinkronkan sekarang**, **Tutup untuk perangkat baru** (wilayah tidak bisa dipilih
    lagi di form), **Log audit** semua tindakan.
-9. **Cabut akses** perangkat ponsel: internet lewat VPN langsung berhenti, peer hilang
+10. **Cabut akses** perangkat ponsel: internet lewat VPN langsung berhenti, peer hilang
    dari node.
 
 ## Jika ada kendala

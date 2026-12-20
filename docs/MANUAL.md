@@ -46,8 +46,10 @@ Pasang `SismulNet.apk`, lalu masuk dengan akun yang sama. Pilih wilayah dan ketu
 tombol besar. Saat pertama kali, Android meminta izin VPN; aplikasi lalu membuat dua
 perangkat di dasbor ("Android Tokyo" dan "Android Auckland (cadangan)") dan
 menyimpan konfigurasinya di ponsel. Berikutnya cukup satu ketukan, bahkan tanpa
-masuk lagi. Jika server wilayah tidak merespons selama 3 menit, aplikasi otomatis
-pindah ke wilayah cadangan. Jika perangkat dicabut di web, ketuk **Buat ulang
+masuk lagi. Jika server wilayah tidak merespons, aplikasi otomatis pindah ke wilayah
+cadangan: bila handshake sudah lama, aplikasi lebih dulu mengirim paket uji ke node,
+dan baru pindah bila node tetap diam selama 30 detik. Ponsel yang sekadar diam tidak
+dianggap mati. Jika perangkat dicabut di web, ketuk **Buat ulang
 konfigurasi perangkat** di aplikasi. **Keluar** menghapus konfigurasi dari ponsel;
 perangkatnya tetap ada di dasbor sampai dicabut.
 
@@ -56,17 +58,21 @@ perangkatnya tetap ada di dasbor sampai dicabut.
 Untuk PC Windows ada `SismulNet-PC.exe`, dengan cara kerja yang sama seperti aplikasi
 Android. Syaratnya, WireGuard untuk Windows sudah terpasang (wireguard.com/install).
 
-1. Jalankan `SismulNet-PC.exe` dan pilih **Yes** pada pertanyaan izin administrator
-   (dibutuhkan untuk memasang tunnel WireGuard).
+1. Jalankan `SismulNet-PC.exe`. Berkas ini tidak bertanda tangan digital, jadi SmartScreen
+   bisa menampilkan "Windows protected your PC": pilih **More info**, lalu **Run anyway**.
+   Pilih **Yes** pada pertanyaan izin administrator (dibutuhkan untuk memasang tunnel
+   WireGuard).
 2. Masuk dengan akun yang sama, pilih wilayah, lalu klik tombol bundar besar.
-3. Aplikasi membuat perangkat "PC Tokyo" (jenis Komputer) dan cadangan
-   "PC Auckland (cadangan)" di dasbor, lalu memasang tunnel `sismulnet` di WireGuard.
+3. Aplikasi membuat perangkat "PC <wilayah>" (jenis Komputer) dan satu cadangan,
+   misalnya "PC Auckland (cadangan)", di dasbor, lalu memasang tunnel `sismulnet` di WireGuard.
    Tunnel itu juga tampil di aplikasi WireGuard.
 4. Klik tombol lagi untuk memutus. Klik wilayah lain untuk pindah.
 
 Jika server tidak merespons, aplikasi pindah ke wilayah cadangan dengan aturan yang sama
-seperti di Android. Menutup jendela tidak memutus VPN; buka aplikasi lagi untuk
-melihat status atau memutusnya. Konfigurasi disimpan di
+seperti di Android. Menutup jendela tidak memutus VPN: selama VPN aktif, aplikasi tetap
+berjalan di latar belakang agar pindah otomatis tetap bekerja. Jalankan aplikasi lagi
+untuk membuka jendelanya dan memutus VPN. **Buat ulang konfigurasi perangkat** dipakai
+bila perangkat dicabut di web. Konfigurasi disimpan di
 `%LOCALAPPDATA%\SismulNet\desktop`. **Keluar** memutus VPN dan menghapus konfigurasi dari PC.
 
 ### Kehilangan konfigurasi

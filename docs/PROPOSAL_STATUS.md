@@ -1,7 +1,7 @@
 # Proposal status
 
 Checklist against the original proposal *Platform Manajemen Jaringan Privat
-Multi-Region Berbasis VPS dan VPN (SismulNet)*. Last updated 19 December 2026.
+Multi-Region Berbasis VPS dan VPN (SismulNet)*. Last updated 20 December 2026.
 Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 November) and
 [CODESPACE.md](CODESPACE.md) (remote, 19 December).
 
@@ -133,6 +133,7 @@ Tokyo and Auckland.
 | Region map with live node health (coordinates from the configuration) | Local |
 | `go mod tidy`: direct dependencies no longer marked `// indirect` | Done |
 | Android one-tap app with automatic failover (`android/`, JSON API `/api/app/*`) | API Remote: live on sismul-net.vercel.app, tests pass. APK built by GitHub Actions (workflow *Android app*). Tested on an Android phone on 2026-12-20 with app 1.2: one tap connects to Tokyo, websites and YouTube see Japan (IP 130.33.99.47), and the phone stayed on Tokyo with no false failover to Auckland. |
+| Windows one-click app (`cmd/sismulnet-desktop`, drives WireGuard for Windows) | Tested on a Windows PC on 2026-12-20: one click connected through Tokyo, websites and Google saw Japan (IP 130.33.99.47), the dashboard showed "PC Tokyo" as Terdaftar and Baru aktif, and disconnecting removed the tunnel. EXE built by GitHub Actions (workflow *Windows app*). Failover on the PC uses the same rule as the phone app but was not triggered in this test. |
 
 ## Remaining external requirements
 
