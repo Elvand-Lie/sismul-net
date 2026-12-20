@@ -49,7 +49,7 @@ Prinsip desain:
 
 **Pengguna:** masuk; menambah perangkat (laptop, ponsel, tablet, desktop); memilih
 wilayah dan full tunnel atau split tunnel; kode QR dan unduhan `.conf`; status langsung
-(menunggu, aktif, sedang dicabut, dicabut) dengan jabat tangan dan transfer; membuat
+(Menunggu, Terdaftar, Sedang dicabut, Dicabut) dengan jabat tangan dan transfer; membuat
 ulang konfigurasi; mencabut akses; pencarian, filter, dan halaman pada daftar perangkat;
 peta wilayah; ganti kata sandi.
 
@@ -115,15 +115,21 @@ membeli domain.
 - **Domain sendiri** dan login dengan Google atau akun kampus.
 - **Kuota dan statistik pemakaian** per pengguna.
 
-## 8. Kerangka slide presentasi (10 slide)
+## 8. Slide presentasi (13 slide)
 
-1. Judul, nama tim, alamat https://sismul-net.vercel.app/
-2. Masalah: VPN manual itu rumit (kunci, konfigurasi, server di banyak wilayah)
-3. Solusi: SismulNet dalam satu kalimat dan tangkapan layar dasbor
-4. Arsitektur (diagram bagian 2)
-5. Fitur pengguna (tambah perangkat, QR, status langsung, peta)
-6. Aplikasi Android (sekali ketuk) dan Windows (sekali klik), serta cadangan otomatis
-7. Fitur admin dan keamanan (SSH terbatas, kunci privat tidak disimpan, log audit)
-8. Demo langsung (alur di [DEMO.md](DEMO.md))
-9. Hasil pengujian (tabel bagian 4)
-10. Kesimpulan dan saran pengembangan
+Naskah lengkap, pembagian pembicara, dan langkah demo ada di
+[VIDEO_2_PRESENTASI.md](VIDEO_2_PRESENTASI.md).
+
+1. Judul, tim, alamat https://sismul-net.vercel.app/
+2. Masalah: membuat VPN sendiri itu repot
+3. Solusi: kelola VPN dari satu dasbor
+4. Arsitektur: pengelola terpisah dari jalur trafik
+5. Tiga wilayah publik, aktif 24 jam
+6. Tiga langkah untuk pengguna
+7. Status yang bisa dipercaya (rekonsiliasi)
+8. Unsur multimedia
+9. Aplikasi Android dan Windows
+10. Hasil pengujian lewat Tokyo
+11. Admin dan keamanan
+12. Demo
+13. Kesimpulan dan pengembangan

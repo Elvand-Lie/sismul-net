@@ -29,7 +29,7 @@ Evidence is in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md) (local, 27 Novembe
 | Control plane / data plane separation; client traffic never via control plane | Live | Client traffic exits through the node's NAT; the control plane only manages. |
 | Real tunnels on a real server, not CRUD only | Live | Full-tunnel web-issued client: HTTPS + DNS through WireGuard/NAT, 2.3 MB transferred. |
 | Multimedia: interactive dashboard, region visualisation, charts, device icons, QR code, activity/error indicators | Live | Topology SVG, region cards, transfer bar chart, icons, QR, pulse indicators, HTMX status. |
-| About page with group members and course lecturer | Live | Lists Dr. Eng. Ir. Wikky Fawwaz Al Maki, S.T., M.Eng. as the course lecturer. |
+| About page with group members and course lecturer | Live | Lists the makers of the website under "Pembuat website", including the course lecturer Wikky Fawwaz Al Maki. |
 
 ## C.a-b. Actors, authentication, sessions, authorization
 
