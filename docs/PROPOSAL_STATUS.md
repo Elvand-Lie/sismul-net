@@ -132,7 +132,7 @@ Tokyo and Auckland.
 | Device search, status and region filters, 20 per page, kept across HTMX polling | Local |
 | Region map with live node health (coordinates from the configuration) | Local |
 | `go mod tidy`: direct dependencies no longer marked `// indirect` | Done |
-| Android one-tap app with automatic failover (`android/`, JSON API `/api/app/*`) | API Remote: live on sismul-net.vercel.app, tests pass. APK built by GitHub Actions (workflow *Android app*). Not yet tested on a phone. |
+| Android one-tap app with automatic failover (`android/`, JSON API `/api/app/*`) | API Remote: live on sismul-net.vercel.app, tests pass. APK built by GitHub Actions (workflow *Android app*). Tested on an Android phone on 2026-12-20 with app 1.2: one tap connects to Tokyo, websites and YouTube see Japan (IP 130.33.99.47), and the phone stayed on Tokyo with no false failover to Auckland. |
 
 ## Remaining external requirements
 
